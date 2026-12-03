@@ -3,6 +3,7 @@ package com.cavetale.mytems.item.acula;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.event.combat.DamageCalculationEvent;
 import com.cavetale.mytems.util.Attr;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
@@ -10,7 +11,6 @@ import org.bukkit.DyeColor;
 import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier.Operation;
-import org.bukkit.block.Banner;
 import org.bukkit.block.banner.Pattern;
 import org.bukkit.block.banner.PatternType;
 import org.bukkit.entity.Entity;
@@ -18,9 +18,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.EquipmentSlotGroup;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.BlockStateMeta;
+import static io.papermc.paper.datacomponent.item.BannerPatternLayers.bannerPatternLayers;
+import static io.papermc.paper.datacomponent.item.ItemAttributeModifiers.itemAttributes;
+import static io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
@@ -39,21 +40,24 @@ public final class FlameShield extends AculaItem {
 
     @Override @SuppressWarnings("LineLength")
     protected ItemStack getRawItemStack() {
-        ItemStack itemStack = new ItemStack(Material.SHIELD);
-        itemStack.editMeta(meta -> {
-                BlockStateMeta blockStateMeta = (BlockStateMeta) meta;
-                Banner banner = (Banner) blockStateMeta.getBlockState();
-                banner.setBaseColor(DyeColor.BLACK);
-                banner.setPatterns(List.of(new Pattern(DyeColor.ORANGE, PatternType.MOJANG),
-                                           new Pattern(DyeColor.ORANGE, PatternType.TRIANGLE_BOTTOM),
-                                           new Pattern(DyeColor.BLACK, PatternType.RHOMBUS),
-                                           new Pattern(DyeColor.RED, PatternType.GRADIENT_UP)));
-                blockStateMeta.setBlockState(banner);
-                Attr.add(meta, Attribute.ARMOR, "flame_shield_armor", 4, Operation.ADD_NUMBER, EquipmentSlotGroup.OFFHAND);
-                Attr.add(meta, Attribute.ARMOR_TOUGHNESS, "flame_shield_armor_toughness", 1, Operation.ADD_NUMBER, EquipmentSlotGroup.OFFHAND);
-                Attr.add(meta, Attribute.KNOCKBACK_RESISTANCE, "flame_shield_knockback_resistance", 0.1, Operation.ADD_NUMBER, EquipmentSlotGroup.OFFHAND);
-                meta.addItemFlags(ItemFlag.HIDE_ADDITIONAL_TOOLTIP); // hides banner patterns
-            });
+        final ItemStack itemStack = new ItemStack(Material.SHIELD);
+        itemStack.setData(DataComponentTypes.BASE_COLOR, DyeColor.BLACK);
+        itemStack.setData(
+            DataComponentTypes.BANNER_PATTERNS,
+            bannerPatternLayers()
+            .add(new Pattern(DyeColor.ORANGE, PatternType.MOJANG))
+            .add(new Pattern(DyeColor.ORANGE, PatternType.TRIANGLE_BOTTOM))
+            .add(new Pattern(DyeColor.BLACK, PatternType.RHOMBUS))
+            .add(new Pattern(DyeColor.RED, PatternType.GRADIENT_UP))
+        );
+        itemStack.setData(
+            DataComponentTypes.ATTRIBUTE_MODIFIERS,
+            itemAttributes()
+            .addModifier(Attribute.ARMOR, Attr.of("flame_shield_armor", 4, Operation.ADD_NUMBER, EquipmentSlotGroup.OFFHAND))
+            .addModifier(Attribute.ARMOR_TOUGHNESS, Attr.of("flame_shield_armor_toughness", 1, Operation.ADD_NUMBER, EquipmentSlotGroup.OFFHAND))
+            .addModifier(Attribute.KNOCKBACK_RESISTANCE, Attr.of("flame_shield_knockback_resistance", 0.1, Operation.ADD_NUMBER, EquipmentSlotGroup.OFFHAND))
+        );
+        itemStack.setData(DataComponentTypes.TOOLTIP_DISPLAY, tooltipDisplay().addHiddenComponents(DataComponentTypes.BANNER_PATTERNS));
         return itemStack;
     }
 

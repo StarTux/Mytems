@@ -144,7 +144,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     FLAME_SHIELD(FlameShield.class, SHIELD, 741303, (char) 0xE234, ACULA),
     STOMPERS(Stompers.class, NETHERITE_BOOTS, 741304, (char) 0xE235, ACULA),
     GHAST_BOW(GhastBow.class, BOW, 741305, (char) 0xE236, ACULA),
-    BAT_MASK(BatMask.class, PLAYER_HEAD, 741306, (char) 0xE237, ACULA),
+    BAT_MASK(BatMask.class, NETHERITE_HELMET, 741306, (char) 0xE237, ACULA),
     BAT_CAPE(BatCape.class, ELYTRA, 0xF30C, ACULA),
     BAT_PANTS(BatPants.class, NETHERITE_LEGGINGS, 0xF30D, ACULA),
     UNICORN_HORN(UnicornHorn.class, END_ROD, 7413003, (char) 0, UTILITY),

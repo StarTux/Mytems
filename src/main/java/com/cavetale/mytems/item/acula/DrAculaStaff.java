@@ -5,6 +5,7 @@ import com.cavetale.mytems.MytemsPlugin;
 import com.cavetale.mytems.session.Session;
 import com.cavetale.mytems.util.Attr;
 import com.cavetale.worldmarker.entity.EntityMarker;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.time.Duration;
 import java.util.List;
 import lombok.Getter;
@@ -26,6 +27,7 @@ import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
+import static io.papermc.paper.datacomponent.item.ItemAttributeModifiers.itemAttributes;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
@@ -46,11 +48,13 @@ public final class DrAculaStaff extends AculaItem {
 
     @Override
     protected ItemStack getRawItemStack() {
-        ItemStack item = new ItemStack(Material.NETHERITE_SWORD);
-        item.editMeta(meta -> {
-                Attr.add(meta, Attribute.ATTACK_DAMAGE, "dr_acula_staff_damage", 13.0, Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND);
-                Attr.add(meta, Attribute.ATTACK_SPEED, "dr_acula_staff_attack_speed", -0.7, Operation.ADD_SCALAR, EquipmentSlotGroup.MAINHAND);
-            });
+        final ItemStack item = new ItemStack(Material.NETHERITE_SWORD);
+        item.setData(
+            DataComponentTypes.ATTRIBUTE_MODIFIERS,
+            itemAttributes()
+            .addModifier(Attribute.ATTACK_DAMAGE, Attr.of("dr_acula_staff_damage", 13.0, Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND))
+            .addModifier(Attribute.ATTACK_SPEED, Attr.of("dr_acula_staff_attack_speed", -2.0, Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND))
+        );
         return item;
     }
 

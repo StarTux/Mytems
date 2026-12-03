@@ -4,26 +4,25 @@ import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.gear.GearItem;
 import com.cavetale.mytems.gear.ItemSet;
 import com.cavetale.mytems.util.Text;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.Repairable;
 import static com.cavetale.core.font.Unicode.tiny;
 import static com.cavetale.mytems.util.Items.tooltip;
+import static io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay;
 import static net.kyori.adventure.text.Component.empty;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
 
 /**
- * Implementors must set displayName, baseLore, and prototype within
- * the enable() method.
- * The prototype is the base item, before its lore is updated.
+ * Adds the shared components and set tooltip to each Acula item.
  */
 @RequiredArgsConstructor
 abstract class AculaItem implements GearItem {
@@ -41,15 +40,14 @@ abstract class AculaItem implements GearItem {
             baseLore.add(empty());
             baseLore.addAll(getUsage());
         }
-        prototype.editMeta(meta -> {
-                tooltip(meta, createTooltip());
-                meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE);
-                if (meta instanceof Repairable repairable) {
-                    repairable.setRepairCost(9999);
-                    meta.setUnbreakable(true);
-                }
-                key.markItemMeta(meta);
-            });
+        prototype.unsetData(DataComponentTypes.REPAIRABLE);
+        prototype.setData(DataComponentTypes.UNBREAKABLE);
+        prototype.setData(
+            DataComponentTypes.TOOLTIP_DISPLAY,
+            tooltipDisplay().addHiddenComponents(DataComponentTypes.UNBREAKABLE)
+        );
+        tooltip(prototype, createTooltip());
+        key.markItemStack(prototype);
     }
 
     protected abstract String getDescription();
@@ -61,6 +59,16 @@ abstract class AculaItem implements GearItem {
     protected abstract String getRawDisplayName();
 
     protected abstract ItemStack getRawItemStack();
+
+    protected final ItemStack createArmorItem() {
+        final ItemStack item = new ItemStack(key.material);
+        item.setData(
+            DataComponentTypes.EQUIPPABLE,
+            item.getData(DataComponentTypes.EQUIPPABLE)
+            .toBuilder().assetId(Key.key("mytems", "acula"))
+        );
+        return item;
+    }
 
     @Override
     public ItemSet getItemSet() {

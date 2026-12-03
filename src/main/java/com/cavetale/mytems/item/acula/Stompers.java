@@ -2,12 +2,12 @@ package com.cavetale.mytems.item.acula;
 
 import com.cavetale.core.event.entity.PlayerEntityAbilityQuery;
 import com.cavetale.mytems.Mytems;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
@@ -20,6 +20,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import static com.cavetale.core.font.Unicode.tiny;
+import static io.papermc.paper.datacomponent.item.ItemEnchantments.itemEnchantments;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
@@ -41,10 +42,8 @@ public final class Stompers extends AculaItem {
 
     @Override
     protected ItemStack getRawItemStack() {
-        ItemStack item = new ItemStack(Material.NETHERITE_BOOTS);
-        item.editMeta(meta -> {
-                meta.addEnchant(Enchantment.FEATHER_FALLING, 4, true);
-            });
+        final ItemStack item = createArmorItem();
+        item.setData(DataComponentTypes.ENCHANTMENTS, itemEnchantments().add(Enchantment.FEATHER_FALLING, 4));
         return item;
     }
 

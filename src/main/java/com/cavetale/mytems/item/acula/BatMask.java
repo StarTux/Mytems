@@ -2,13 +2,13 @@ package com.cavetale.mytems.item.acula;
 
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.util.Attr;
-import com.cavetale.mytems.util.Skull;
-import java.util.UUID;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import lombok.Getter;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier.Operation;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
+import static io.papermc.paper.datacomponent.item.ItemAttributeModifiers.itemAttributes;
 
 @Getter
 public final class BatMask extends AculaItem {
@@ -21,16 +21,15 @@ public final class BatMask extends AculaItem {
         super(key);
     }
 
-    @Override @SuppressWarnings("LineLength")
+    @Override
     protected ItemStack getRawItemStack() {
-        ItemStack item = Skull.create("BatMask",
-                                      UUID.fromString("62e67882-f5a4-411b-816f-2f704b3feb51"),
-                                      "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjc2NjE5NjUyZmFmZWM5MGNlOThkZjUwMTNjNjNkYzZhNzc3NzZhYjI3ODczYjczZGFmYjJiNmJkZWIxODUifX19",
-                                      null);
-        item.editMeta(meta -> {
-                Attr.add(meta, Attribute.ARMOR, "bat_mask_armor", 3.0, Operation.ADD_NUMBER, EquipmentSlotGroup.HEAD);
-                Attr.add(meta, Attribute.ARMOR_TOUGHNESS, "bat_mask_armor_toughness", 3.0, Operation.ADD_NUMBER, EquipmentSlotGroup.HEAD);
-            });
+        final ItemStack item = createArmorItem();
+        item.setData(
+            DataComponentTypes.ATTRIBUTE_MODIFIERS,
+            itemAttributes()
+            .addModifier(Attribute.ARMOR, Attr.of("bat_mask_armor", 3.0, Operation.ADD_NUMBER, EquipmentSlotGroup.HEAD))
+            .addModifier(Attribute.ARMOR_TOUGHNESS, Attr.of("bat_mask_armor_toughness", 3.0, Operation.ADD_NUMBER, EquipmentSlotGroup.HEAD))
+        );
         return item;
     }
 }

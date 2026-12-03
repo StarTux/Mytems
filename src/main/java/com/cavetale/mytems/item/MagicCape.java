@@ -29,13 +29,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityToggleGlideEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import static com.cavetale.core.font.Unicode.subscript;
 import static com.cavetale.core.font.Unicode.superscript;
 import static com.cavetale.core.font.Unicode.tiny;
 import static com.cavetale.mytems.util.Items.tooltip;
-import static io.papermc.paper.datacomponent.item.Equippable.equippable;
 import static io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay;
 import static java.awt.Color.HSBtoRGB;
 import static net.kyori.adventure.text.Component.empty;
@@ -81,11 +79,8 @@ public final class MagicCape implements Mytem, Listener {
         prototype.setData(DataComponentTypes.UNBREAKABLE);
         prototype.setData(
             DataComponentTypes.EQUIPPABLE,
-            equippable(EquipmentSlot.CHEST)
-            .assetId(Key.key("mytems", "magic_cape"))
-            .damageOnHurt(false)
-            .dispensable(true)
-            .equipOnInteract(true)
+            prototype.getData(DataComponentTypes.EQUIPPABLE)
+            .toBuilder().assetId(Key.key("mytems", "magic_cape"))
         );
         prototype.setData(
             DataComponentTypes.TOOLTIP_DISPLAY,

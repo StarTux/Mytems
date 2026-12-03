@@ -2,6 +2,7 @@ package com.cavetale.mytems.item.acula;
 
 import com.cavetale.core.connect.NetworkServer;
 import com.cavetale.mytems.Mytems;
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
@@ -16,9 +17,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.SmallFireball;
 import org.bukkit.event.entity.EntityShootBowEvent;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionType;
+import static io.papermc.paper.datacomponent.item.ItemEnchantments.itemEnchantments;
+import static io.papermc.paper.datacomponent.item.TooltipDisplay.tooltipDisplay;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
@@ -38,10 +40,8 @@ public final class GhastBow extends AculaItem {
     @Override
     protected ItemStack getRawItemStack() {
         final ItemStack result = new ItemStack(Material.BOW);
-        result.editMeta(meta -> {
-                meta.addEnchant(Enchantment.INFINITY, 1, true);
-                meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
-            });
+        result.setData(DataComponentTypes.ENCHANTMENTS, itemEnchantments().add(Enchantment.INFINITY, 1));
+        result.setData(DataComponentTypes.TOOLTIP_DISPLAY, tooltipDisplay().addHiddenComponents(DataComponentTypes.ENCHANTMENTS));
         return result;
     }
 
