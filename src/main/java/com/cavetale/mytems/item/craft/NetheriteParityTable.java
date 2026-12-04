@@ -4,6 +4,7 @@ import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.event.block.PlayerChangeBlockEvent;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.util.Blocks;
 import com.cavetale.worldmarker.block.BlockMarker;
 import java.util.List;
@@ -29,6 +30,7 @@ public final class NetheriteParityTable implements Mytem {
     private final Mytems key;
     private ItemStack prototype;
     private Component displayName;
+    private BlockType blockType;
 
     @Override
     public void enable() {
@@ -38,7 +40,7 @@ public final class NetheriteParityTable implements Mytem {
                 tooltip(meta, List.of(displayName));
                 key.markItemMeta(meta);
             });
-        blockRegistry().register(key).addEventHandler(new NetheriteParityBlockEventHandler());
+        blockType = blockRegistry().register(key.getId(), new NetheriteParityBlockEventHandler(), BlockType.EditPolicy.ALLOW);
     }
 
     @Override
@@ -65,7 +67,7 @@ public final class NetheriteParityTable implements Mytem {
                     return;
                 }
                 block.setBlockData(Material.BARRIER.createBlockData());
-                BlockMarker.setId(block, key.id);
+                blockRegistry().getPlacements().place(block, blockType);
                 Blocks.place(key, block, e -> { });
                 block.getWorld().playSound(block.getLocation(), Sound.BLOCK_NETHERITE_BLOCK_PLACE, 1.0f, 0.5f);
                 if (player.getGameMode() != GameMode.CREATIVE) {

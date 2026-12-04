@@ -1,7 +1,7 @@
 package com.cavetale.mytems.session;
 
 import com.cavetale.mytems.Mytems;
-import com.cavetale.mytems.block.BlockRegistryEntry;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.event.block.PlayerDamageBlockTickEvent;
 import java.time.Instant;
 import lombok.Data;
@@ -9,6 +9,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 @Data
 public final class BlockDamageSession {
@@ -41,9 +42,9 @@ public final class BlockDamageSession {
         if (handMytems != null) {
             handMytems.getMytem().onCustomBlockDamage(player, block, item, ticks);
         }
-        final BlockRegistryEntry entry = BlockRegistryEntry.at(block);
-        if (entry != null) {
-            entry.applyEventHandlers(handler -> handler.onCustomBlockDamage(player, block, item, ticks));
+        final PlacedBlock placement = blockRegistry().getPlacements().findAt(block);
+        if (placement != null) {
+            placement.type().behavior().onCustomBlockDamage(player, placement, item, ticks);
         }
     }
 

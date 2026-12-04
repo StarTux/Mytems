@@ -4,7 +4,7 @@ import com.cavetale.core.command.CommandArgCompleter;
 import com.cavetale.core.command.CommandNode;
 import com.cavetale.core.command.CommandWarn;
 import com.cavetale.core.struct.Vec3i;
-import com.cavetale.mytems.block.BlockRegistryEntry;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandPlantBlock;
 import com.cavetale.worldmarker.block.BlockMarker;
@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
@@ -39,11 +40,11 @@ public final class MytemsBlockCommand {
         if (block == null) {
             throw new CommandWarn("No target block");
         }
-        final BlockRegistryEntry entry = BlockRegistryEntry.at(block);
-        if (entry == null) {
+        final PlacedBlock placement = blockRegistry().getPlacements().findAt(block);
+        if (placement == null) {
             throw new CommandWarn("No block entry: " + Vec3i.of(block));
         }
-        entry.randomTick(block, Instant.now());
+        placement.type().behavior().randomTick(placement, Instant.now());
         player.sendMessage(textOfChildren(text("Block ticked: ", YELLOW),
                                           text("" + Vec3i.of(block), WHITE)));
     }
@@ -57,12 +58,12 @@ public final class MytemsBlockCommand {
         if (block == null) {
             throw new CommandWarn("No target block");
         }
-        final BlockRegistryEntry entry = BlockRegistryEntry.at(block);
-        if (entry == null) {
+        final PlacedBlock placement = blockRegistry().getPlacements().findAt(block);
+        if (placement == null) {
             throw new CommandWarn("No block entry at " + Vec3i.of(block));
         }
-        if (!(entry.getImplementation() instanceof FarmlandPlantBlock farmPlantBlock)) {
-            throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + entry.getId());
+        if (!(placement.type().behavior() instanceof FarmlandPlantBlock farmPlantBlock)) {
+            throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
         }
         for (int i = 0; i < days; i += 1) {
             final Instant now = Instant.now();
@@ -74,7 +75,7 @@ public final class MytemsBlockCommand {
             if (it == null) {
                 throw new CommandWarn("Block has no tag: " + Vec3i.of(block));
             }
-            entry.randomTick(block, now);
+            placement.type().behavior().randomTick(placement, now);
         }
         player.sendMessage(textOfChildren(text(farmPlantBlock.getType().getDisplayName(), WHITE),
                                           text(" attempted to grow ", YELLOW),
@@ -89,12 +90,12 @@ public final class MytemsBlockCommand {
         if (block == null) {
             throw new CommandWarn("No target block");
         }
-        final BlockRegistryEntry entry = BlockRegistryEntry.at(block);
-        if (entry == null) {
+        final PlacedBlock placement = blockRegistry().getPlacements().findAt(block);
+        if (placement == null) {
             throw new CommandWarn("No block entry at " + Vec3i.of(block));
         }
-        if (!(entry.getImplementation() instanceof FarmlandPlantBlock farmlandPlantBlock)) {
-            throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + entry.getId());
+        if (!(placement.type().behavior() instanceof FarmlandPlantBlock farmlandPlantBlock)) {
+            throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
         }
         final var it = BlockMarker.getTag(block, false, tag -> {
                 final Instant inst = Instant.now().minus(farmlandPlantBlock.getType().getWateringNeed().getDrinkInterval());

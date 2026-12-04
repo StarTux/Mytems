@@ -6,6 +6,9 @@ import com.cavetale.core.event.block.PlayerChangeBlockEvent;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.block.BlockPlacements;
+import com.cavetale.mytems.block.BlockType;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.worldmarker.block.BlockMarker;
 import com.cavetale.worldmarker.entity.EntityMarker;
 import java.util.ArrayList;
@@ -29,8 +32,6 @@ import org.bukkit.event.Event;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.persistence.PersistentDataContainer;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
@@ -56,6 +57,7 @@ public final class Furniture implements Mytem {
     private final Mytems key;
     private final FurnitureType furnitureType;
     private ItemStack prototype;
+    private BlockType blockType;
 
     public Furniture(final Mytems key) {
         this.key = key;
@@ -70,9 +72,7 @@ public final class Furniture implements Mytem {
                 key.markItemMeta(meta);
                 tooltip(meta, List.of(getDisplayName()));
             });
-        blockRegistry().register(key)
-            .setCancelBlockEdits(true)
-            .addEventHandler(new FurnitureBlockEventHandler(this));
+        blockType = blockRegistry().register(key.getId(), new FurnitureBlockEventHandler(this), BlockType.EditPolicy.PROTECT);
     }
 
     @Override
@@ -137,20 +137,18 @@ public final class Furniture implements Mytem {
                 return false;
             }
         }
-        final Vec3i originVector = Vec3i.of(originBlock);
         for (Map.Entry<Vec3i, BlockData> entry : blockDataMap.entrySet()) {
             final Vec3i blockVector = entry.getKey();
             final Block block = originBlock.getRelative(blockVector.x, blockVector.y, blockVector.z);
             final BlockData blockData = entry.getValue();
             new PlayerChangeBlockEvent(player, block, blockData, item).callEvent();
             block.setBlockData(blockData, false);
-            BlockMarker.setId(block, key.id);
-            if (!block.equals(originBlock)) {
-                BlockMarker.getTag(block, true, tag -> {
-                        tag.set(mytemsPlugin().namespacedKey("origin"), PersistentDataType.INTEGER_ARRAY, originVector.toArray());
-                        return true;
-                    });
-            }
+        }
+        final BlockPlacements placements = blockRegistry().getPlacements();
+        placements.place(originBlock, blockType);
+        for (Vec3i blockVector : blockDataMap.keySet()) {
+            if (Vec3i.ZERO.equals(blockVector)) continue;
+            placements.place(originBlock.getRelative(blockVector.x, blockVector.y, blockVector.z), originBlock, blockType);
         }
         furnitureType.getImplementation().spawnItemDisplay(player, originBlock, facing);
         if (player.getGameMode() != GameMode.CREATIVE) {
@@ -166,7 +164,9 @@ public final class Furniture implements Mytem {
      * We use a simple flood fill.
      */
     private List<Block> findFurnitureBlocks(Block originBlock) {
-        if (!originBlock.equals(getOriginBlock(originBlock, true))) return List.of();
+        final BlockPlacements placements = blockRegistry().getPlacements();
+        final PlacedBlock origin = placements.findAt(originBlock);
+        if (origin == null || origin.type() != blockType || !originBlock.equals(origin.root())) return List.of();
         final Set<Vec3i> done = new HashSet<>();
         final List<Block> result = new ArrayList<>();
         result.add(originBlock);
@@ -182,8 +182,8 @@ public final class Furniture implements Mytem {
                         final Vec3i nborVec = Vec3i.of(nbor);
                         if (done.contains(nborVec)) continue;
                         done.add(nborVec);
-                        if (!key.id.equals(BlockMarker.getId(nbor))) continue;
-                        if (!originBlock.equals(getOriginBlock(nbor, false))) continue;
+                        final PlacedBlock part = placements.findAt(nbor);
+                        if (part == null || part.type() != blockType || !originBlock.equals(part.root())) continue;
                         result.add(nbor);
                     }
                 }
@@ -207,7 +207,7 @@ public final class Furniture implements Mytem {
         furnitureType.getImplementation().onBreakFurniture(player, originBlock, blocks);
         for (Block block : blocks) {
             new PlayerBreakBlockEvent(player, block);
-            BlockMarker.clearTag(block);
+            blockRegistry().getPlacements().remove(block, blockType);
             block.setBlockData(Material.AIR.createBlockData());
             for (Entity entity : block.getWorld().getNearbyEntities(BoundingBox.of(block))) {
                 if (EntityMarker.hasId(entity, key.getId())) {
@@ -221,44 +221,5 @@ public final class Furniture implements Mytem {
             originBlock.getWorld().dropItem(originBlock.getLocation().add(0.5, 0.5, 0.5), createItemStack());
         }
         return true;
-    }
-
-    /**
-     * Get the origin block of this furniture block.  May be the same
-     * block if this block is the origin.
-     *
-     * The origin block must have this Mytem's id!
-     *
-     * @param block the block
-     * @param requireConsistency true if we should warn on console if
-     *   the origin block has an unexpected id.
-     *
-     * @return The origin block or null if there is an inconsistency
-     *   (see console)
-     */
-    protected Block getOriginBlock(Block block, boolean requireConsistency) {
-        final PersistentDataContainer tag = BlockMarker.getTag(block);
-        // This should not happen if we previously got a valid id from this block.
-        if (tag == null) return null;
-        final int[] originVectorArray = tag.get(mytemsPlugin().namespacedKey("origin"), PersistentDataType.INTEGER_ARRAY);
-        if (originVectorArray == null) return block;
-        final Vec3i blockVector = Vec3i.of(block);
-        final Vec3i originVector = originVectorArray != null && originVectorArray.length == 3
-            ? Vec3i.of(originVectorArray)
-            : blockVector;
-        final Block originBlock = originVector.toBlock(block.getWorld());
-        final String originBlockId = BlockMarker.getId(originBlock);
-        // Check if origin is consistent
-        if (!originBlock.equals(block) && !key.id.equals(originBlockId)) {
-            if (requireConsistency) {
-                mytemsPlugin().getLogger().severe("[" + key + "] Bad origin block"
-                                                  + " world:" + block.getWorld().getName()
-                                                  + " block: " + blockVector
-                                                  + " origin:" + originVector
-                                                  + " origin.id: " + originBlockId);
-            }
-            return null;
-        }
-        return originBlock;
     }
 }

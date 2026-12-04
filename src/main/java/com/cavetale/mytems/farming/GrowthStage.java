@@ -1,7 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.core.struct.Vec3i;
-import com.cavetale.mytems.block.BlockRegistryEntry;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.worldmarker.block.BlockMarker;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
@@ -15,6 +15,7 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BoundingBox;
 import static com.cavetale.mytems.MytemsPlugin.namespacedKey;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 /**
  * Represent one growth stage of a plant, with everything we need to
@@ -483,12 +484,11 @@ public enum GrowthStage {
         for (Vec3i v : model.getAdditionalBlockVectors()) {
             final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
             // If this block already belongs to us, we skip the check
-            if (farmland.equals(farmingPlantType.getBlockRegistryEntry().getRecursiveParentBlock(additionalBlock))) {
+            if (belongsTo(additionalBlock, farmland)) {
                 continue;
             }
             // Check if block is empty and not marked
             if (!additionalBlock.isEmpty()) return false;
-            if (BlockRegistryEntry.at(additionalBlock) != null) return false;
             if (BlockMarker.hasId(additionalBlock)) return false;
         }
         return true;
@@ -497,7 +497,7 @@ public enum GrowthStage {
     public boolean checkAdditionalBlocksConsistency(Block farmland) {
         for (Vec3i v : model.getAdditionalBlockVectors()) {
             final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
-            if (!farmland.equals(farmingPlantType.getBlockRegistryEntry().getRecursiveParentBlock(additionalBlock))) {
+            if (!belongsTo(additionalBlock, farmland)) {
                 return false;
             }
             if (!additionalBlock.isEmpty()) {
@@ -505,6 +505,11 @@ public enum GrowthStage {
             }
         }
         return true;
+    }
+
+    private boolean belongsTo(final Block block, final Block farmland) {
+        final PlacedBlock placement = blockRegistry().getPlacements().findAt(block);
+        return placement != null && placement.type() == farmingPlantType.getBlockType() && farmland.equals(placement.root());
     }
 
     /**
@@ -519,8 +524,7 @@ public enum GrowthStage {
     public void place(Block farmland) {
         for (Vec3i v : model.getAdditionalBlockVectors()) {
             final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
-            farmingPlantType.getBlockRegistryEntry().setBlockId(additionalBlock);
-            farmingPlantType.getBlockRegistryEntry().setParentBlock(additionalBlock, farmland);
+            blockRegistry().getPlacements().place(additionalBlock, farmland, farmingPlantType.getBlockType());
         }
         final ItemDisplay itemDisplay = farmland.getWorld().spawn(farmland.getLocation().add(0.5, 1.5 + model.getOffsetY() - 0.0625, 0.5), ItemDisplay.class, e -> {
                 final ItemStack plantItem = new ItemStack(Material.SHORT_GRASS);
@@ -537,7 +541,8 @@ public enum GrowthStage {
     public void remove(Block farmland) {
         for (Vec3i v : model.getAdditionalBlockVectors()) {
             final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
-            farmingPlantType.getBlockRegistryEntry().clearBlock(additionalBlock);
+            if (BlockMarker.hasId(additionalBlock) && !belongsTo(additionalBlock, farmland)) continue;
+            blockRegistry().getPlacements().remove(additionalBlock, farmingPlantType.getBlockType());
             for (Entity entity : additionalBlock.getWorld().getNearbyEntities(BoundingBox.of(additionalBlock))) {
                 if (!farmingPlantType.getCropItem().isEntity(entity)) continue;
                 entity.remove();

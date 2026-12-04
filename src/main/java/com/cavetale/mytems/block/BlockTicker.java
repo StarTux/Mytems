@@ -17,6 +17,7 @@ import org.bukkit.block.Block;
 @RequiredArgsConstructor
 public final class BlockTicker {
     private final MytemsPlugin plugin;
+    private final BlockPlacements placements;
     private final Random random = new Random();
 
     public void enable() {
@@ -39,9 +40,9 @@ public final class BlockTicker {
                     final int x = random.nextInt(16);
                     final int z = random.nextInt(16);
                     final Block block = chunk.getBlock(x, y, z);
-                    final BlockRegistryEntry entry = BlockRegistryEntry.at(block);
-                    if (entry == null) continue;
-                    entry.randomTick(block, now);
+                    final PlacedBlock placement = placements.findAt(block);
+                    if (placement == null) continue;
+                    placement.type().behavior().randomTick(placement, now);
                 }
             }
         }

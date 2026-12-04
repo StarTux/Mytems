@@ -1,7 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.Mytems;
-import com.cavetale.mytems.block.BlockRegistryEntry;
+import com.cavetale.mytems.block.BlockType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -102,7 +102,7 @@ public enum FarmingPlantType {
     private final Mytems cropItem;
     private final Mytems seedItem;
     private List<GrowthStage> growthStages;
-    private BlockRegistryEntry blockRegistryEntry;
+    private BlockType blockType;
     private AbstractPlantBlock plantBlock;
 
     /**
@@ -114,9 +114,6 @@ public enum FarmingPlantType {
         } else {
             plantBlock = new AbstractPlantBlock(this) { };
         }
-        blockRegistryEntry = blockRegistry().register(cropItem, plantBlock);
-        blockRegistryEntry.setCancelBlockEdits(true);
-        blockRegistryEntry.addEventHandler(plantBlock);
         final List<GrowthStage> tmpGrowthStages = new ArrayList<>();
         for (GrowthStage it : GrowthStage.values()) {
             if (it.getFarmingPlantType() == this) {
@@ -124,6 +121,7 @@ public enum FarmingPlantType {
             }
         }
         this.growthStages = List.copyOf(tmpGrowthStages);
+        blockType = blockRegistry().register(cropItem.getId(), plantBlock, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
     }
 
     public static FarmingPlantType find(String name) {

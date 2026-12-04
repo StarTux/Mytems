@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Instant;
 import org.bukkit.Location;
@@ -15,6 +16,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 /**
  * This represents each block belonging to a plant, from the farmland
@@ -26,11 +28,9 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock {
     }
 
     @Override
-    public void randomTick(Block block, Instant now) {
-        if (type.getBlockRegistryEntry().getRelativeParentVector(block) != null) {
-            // This is not the main block
-            return;
-        }
+    public void randomTick(final PlacedBlock placement, final Instant now) {
+        final Block block = placement.block();
+        if (!block.equals(placement.root())) return;
         if (!(block.getBlockData() instanceof Farmland farmland)) {
             warn(block, "Is not farmland");
             removeBlock(block);
@@ -50,19 +50,17 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock {
         final int growthStageIndex = FarmingKeys.GROWTH_STAGE.getInt(BlockMarker.getTag(block), 0);
         final GrowthStage growthStage = type.getGrowthStages().get(growthStageIndex);
         growthStage.remove(block);
-        final boolean ripe = FarmingKeys.RIPE.getBoolean(BlockMarker.getTag(block));
-        type.getBlockRegistryEntry().clearBlock(block);
+        blockRegistry().getPlacements().remove(block, type.getBlockType());
     }
 
     /**
      * If the ripe farmland is broken, we drop the crop.
-     *
-     * The event gets cancelled by the BlockRegistryEntry, so here we
-     * uncancel it.
      */
     @Override
-    public void onBlockBreak(BlockBreakEvent event, Block block) {
-        if (!PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) {
+    public void onBlockBreak(final BlockBreakEvent event, final PlacedBlock placement) {
+        final Block block = placement.block();
+        if (!block.equals(placement.root()) || !PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) {
+            event.setCancelled(true);
             return;
         }
         final boolean ripe = FarmingKeys.RIPE.getBoolean(BlockMarker.getTag(block));
@@ -77,14 +75,13 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock {
             amount = 0;
         }
         log(block, event.getPlayer().getName() + " break yield: " + amount);
-        event.setCancelled(false);
     }
 
     @Override
-    public void onPlayerInteract(PlayerInteractEvent event, Block block) {
-        if (event.getHand() != EquipmentSlot.HAND) {
-            return;
-        }
+    public void onPlayerInteract(final PlayerInteractEvent event, final PlacedBlock placement) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        final Block block = placement.root();
+        if (block == null) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) {
             return;
         }

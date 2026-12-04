@@ -4,7 +4,8 @@ import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.event.block.PlayerChangeBlockEvent;
 import com.cavetale.core.event.item.PlayerReceiveItemsEvent;
 import com.cavetale.mytems.Mytems;
-import com.cavetale.mytems.block.BlockEventHandler;
+import com.cavetale.mytems.block.BlockBehavior;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.custom.NetheriteParityGui;
 import com.cavetale.worldmarker.block.BlockMarker;
 import java.util.List;
@@ -24,31 +25,34 @@ import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 @RequiredArgsConstructor
-public final class NetheriteParityBlockEventHandler implements BlockEventHandler {
+public final class NetheriteParityBlockEventHandler implements BlockBehavior {
     @Override
-    public void onBlockDamage(BlockDamageEvent event, Block block) {
+    public void onBlockDamage(final BlockDamageEvent event, final PlacedBlock placement) {
         if (event.isCancelled()) return;
         event.setCancelled(true);
-        Bukkit.getScheduler().runTask(plugin(), () -> breakBlock(event.getPlayer(), block));
+        Bukkit.getScheduler().runTask(plugin(), () -> breakBlock(event.getPlayer(), placement));
     }
 
     @Override
-    public void onBlockBreak(BlockBreakEvent event, Block block) {
+    public void onBlockBreak(final BlockBreakEvent event, final PlacedBlock placement) {
         if (event.isCancelled()) return;
         event.setCancelled(true);
-        Bukkit.getScheduler().runTask(plugin(), () -> breakBlock(event.getPlayer(), block));
+        Bukkit.getScheduler().runTask(plugin(), () -> breakBlock(event.getPlayer(), placement));
     }
 
-    private void breakBlock(Player player, Block block) {
+    private void breakBlock(final Player player, final PlacedBlock placement) {
+        final Block block = placement.block();
+        if (!BlockMarker.hasId(block, placement.type().id())) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) {
             return;
         }
         if (!new PlayerChangeBlockEvent(player, block, Material.AIR.createBlockData()).callEvent()) {
             return;
         }
-        BlockMarker.resetId(block);
+        if (!blockRegistry().getPlacements().remove(block, placement.type())) return;
         block.setBlockData(Material.AIR.createBlockData());
         if (player.getGameMode() != GameMode.CREATIVE) {
             PlayerReceiveItemsEvent prie = new PlayerReceiveItemsEvent(player, List.of(Mytems.NETHERITE_PARITY_TABLE.createItemStack()));
@@ -65,13 +69,14 @@ public final class NetheriteParityBlockEventHandler implements BlockEventHandler
     }
 
     @Override
-    public void onPlayerInteract(PlayerInteractEvent event, Block block) {
+    public void onPlayerInteract(final PlayerInteractEvent event, final PlacedBlock placement) {
         if (event.useInteractedBlock() == Event.Result.DENY) {
             return;
         }
         if (event.getHand() != EquipmentSlot.HAND) return;
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
         if (event.getPlayer().isSneaking()) return;
+        final Block block = placement.block();
         new NetheriteParityGui(event.getPlayer()).open();
         event.setCancelled(true);
         block.getWorld().playSound(block.getLocation(), Sound.BLOCK_NETHERITE_BLOCK_STEP, 1.0f, 0.5f);

@@ -63,7 +63,7 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
     private List<CustomMytemSlot> customMytemSlots = new ArrayList<>();
     private boolean fixAllPlayerInventoriesScheduled = false;
     private final BlockRegistry blockRegistry = new BlockRegistry();
-    private final BlockTicker blockTicker = new BlockTicker(this);
+    private final BlockTicker blockTicker = new BlockTicker(this, blockRegistry.getPlacements());
 
     @Override
     public void onLoad() {
@@ -114,6 +114,7 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
 
     @Override
     public void onDisable() {
+        blockRegistry.disable();
         sessions.disable();
         for (Mytem mytem : mytems.values()) {
             try {

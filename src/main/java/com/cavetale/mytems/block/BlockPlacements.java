@@ -1,0 +1,144 @@
+package com.cavetale.mytems.block;
+
+import com.cavetale.core.struct.Vec3i;
+import com.cavetale.worldmarker.block.BlockMarker;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
+import static com.cavetale.mytems.MytemsPlugin.plugin;
+
+@RequiredArgsConstructor
+public final class BlockPlacements implements Listener {
+    private final BlockRegistry registry;
+
+    void enable() {
+        Bukkit.getPluginManager().registerEvents(this, plugin());
+        for (World world : Bukkit.getWorlds()) {
+            for (Chunk chunk : world.getLoadedChunks()) {
+                onChunkLoad(chunk);
+            }
+        }
+    }
+
+    void disable() {
+        for (World world : Bukkit.getWorlds()) {
+            for (Chunk chunk : world.getLoadedChunks()) {
+                onChunkUnload(chunk);
+            }
+        }
+    }
+
+    public PlacedBlock findAt(final Block block) {
+        final BlockType type = registry.getType(BlockMarker.getId(block));
+        return type != null ? new PlacedBlock(block, type) : null;
+    }
+
+    /** Mark a root or a standalone block. */
+    public void place(final Block block, final BlockType type) {
+        place(block, block, type);
+    }
+
+    /** Mark a part and save its root link before announcing placement. */
+    public void place(final Block block, final Block root, final BlockType type) {
+        if (registry.getType(type.id()) != type) {
+            throw new IllegalArgumentException("Unregistered block type: " + type.id());
+        }
+        if (!block.getWorld().equals(root.getWorld())) {
+            throw new IllegalArgumentException("Block and root are in different worlds");
+        }
+        final String existingId = BlockMarker.getId(block);
+        if (existingId != null) {
+            if (type.id().equals(existingId) && root.equals(new PlacedBlock(block, type).root())) return;
+            throw new IllegalStateException("Block already marked: " + block + " (" + existingId + ")");
+        }
+        final boolean part = !block.equals(root);
+        if (part && (!BlockMarker.hasId(root, type.id()) || !root.equals(new PlacedBlock(root, type).root()))) {
+            throw new IllegalArgumentException("Unmarked root for " + type.id() + ": " + root);
+        }
+        BlockMarker.getTag(block, part, tag -> {
+                if (part) {
+                    final Vec3i offset = Vec3i.of(root).subtract(Vec3i.of(block));
+                    tag.set(plugin().namespacedKey("parent"), PersistentDataType.INTEGER_ARRAY, offset.toArray());
+                } else {
+                    tag.remove(plugin().namespacedKey("parent"));
+                }
+                tag.remove(plugin().namespacedKey("origin"));
+                return true;
+            });
+        BlockMarker.setId(block, type.id());
+        type.behavior().onPlaced(new PlacedBlock(block, type));
+    }
+
+    /** Clear the placement's marker and metadata if its type still matches. */
+    public boolean remove(final Block block, final BlockType type) {
+        if (registry.getType(type.id()) != type) return false;
+        if (!BlockMarker.hasId(block, type.id())) return false;
+        if (!BlockMarker.clearTag(block)) return false;
+        type.behavior().onRemoved(new PlacedBlock(block, type));
+        return true;
+    }
+
+    static Block findRoot(final PlacedBlock placement) {
+        final World world = placement.block().getWorld();
+        final String id = placement.type().id();
+        final Set<Block> visited = new HashSet<>();
+        Block current = placement.block();
+        while (visited.add(current)) {
+            final PersistentDataContainer tag = BlockMarker.getTag(current);
+            if (tag == null) return null;
+            final int[] parent = tag.get(plugin().namespacedKey("parent"), PersistentDataType.INTEGER_ARRAY);
+            final int[] link = parent != null
+                ? parent
+                : tag.get(plugin().namespacedKey("origin"), PersistentDataType.INTEGER_ARRAY);
+            if (link == null) return current;
+            if (link.length != 3) return null;
+            final Vec3i vector = Vec3i.of(link);
+            final Vec3i target = parent != null ? Vec3i.of(current).add(vector) : vector;
+            if (target.y < world.getMinHeight() || target.y >= world.getMaxHeight()) return null;
+            if (!world.isChunkLoaded(target.x >> 4, target.z >> 4)) return null;
+            final Block next = target.toBlock(world);
+            if (!BlockMarker.hasId(next, id)) return null;
+            current = next;
+        }
+        return null;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    private void onChunkLoad(final ChunkLoadEvent event) {
+        onChunkLoad(event.getChunk());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    private void onChunkUnload(final ChunkUnloadEvent event) {
+        onChunkUnload(event.getChunk());
+    }
+
+    private void onChunkLoad(final Chunk chunk) {
+        forEachPlacement(chunk, placement -> placement.type().behavior().onLoad(placement));
+    }
+
+    private void onChunkUnload(final Chunk chunk) {
+        forEachPlacement(chunk, placement -> placement.type().behavior().onUnload(placement));
+    }
+
+    private void forEachPlacement(final Chunk chunk, final Consumer<PlacedBlock> callback) {
+        for (Map.Entry<Block, String> entry : BlockMarker.getAllBlockIds(chunk).entrySet()) {
+            final BlockType type = registry.getType(entry.getValue());
+            if (type == null || !BlockMarker.hasId(entry.getKey(), type.id())) continue;
+            callback.accept(new PlacedBlock(entry.getKey(), type));
+        }
+    }
+}

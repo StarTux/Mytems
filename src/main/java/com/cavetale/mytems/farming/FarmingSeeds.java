@@ -2,7 +2,7 @@ package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
-import com.cavetale.mytems.block.BlockRegistryEntry;
+import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +20,7 @@ import org.bukkit.event.Event;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import static com.cavetale.core.util.CamelCase.toCamelCase;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.util.Items.tooltip;
 import static com.cavetale.mytems.util.Text.wrapLore;
 import static net.kyori.adventure.text.Component.empty;
@@ -106,7 +107,7 @@ public final class FarmingSeeds implements Mytem {
             final Block farmland = event.getClickedBlock();
             if (farmland.getType() != Material.FARMLAND) return;
             if (event.getBlockFace() != BlockFace.UP) return;
-            if (BlockRegistryEntry.at(farmland) != null) return;
+            if (BlockMarker.hasId(farmland)) return;
             final Season season = Season.getCurrentSeason(Instant.now());
             if (!farmingPlantType.getSeasons().contains(season)) {
                 player.sendMessage(textOfChildren(text("Cannot plant ", RED),
@@ -134,7 +135,7 @@ public final class FarmingSeeds implements Mytem {
             if (player.getGameMode() != GameMode.CREATIVE) {
                 item.subtract(1);
             }
-            farmingPlantType.getBlockRegistryEntry().setBlockId(farmland);
+            blockRegistry().getPlacements().place(farmland, farmingPlantType.getBlockType());
             growthStage.place(farmland);
             farmland.getWorld().playSound(farmland.getLocation().add(0.5, 1.5, 0.5), Sound.ITEM_CROP_PLANT, SoundCategory.MASTER, 1f, 1f);
         }

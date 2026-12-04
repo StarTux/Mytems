@@ -1,9 +1,8 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.core.struct.Vec3i;
-import com.cavetale.mytems.block.BlockEventHandler;
-import com.cavetale.mytems.block.BlockImplementation;
-import java.time.Instant;
+import com.cavetale.mytems.block.BlockBehavior;
+import com.cavetale.mytems.block.PlacedBlock;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;
@@ -12,22 +11,16 @@ import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 
 @Getter
 @RequiredArgsConstructor
-public abstract class AbstractPlantBlock implements BlockImplementation, BlockEventHandler {
+public abstract class AbstractPlantBlock implements BlockBehavior {
     protected final FarmingPlantType type;
 
     /**
      * Default implementation just cancels.
      */
     @Override
-    public void onBlockBreak(BlockBreakEvent event, Block block) {
+    public void onBlockBreak(final BlockBreakEvent event, final PlacedBlock placement) {
         event.setCancelled(true);
     }
-
-    /**
-     * Default implementation does nothing.
-     */
-    @Override
-    public void randomTick(Block block, Instant now) { }
 
     public final void log(Block block, String msg) {
         mytemsPlugin().getLogger().info("[FarmingPlantBlock] [" + type.getDisplayName() + "] [" + Vec3i.of(block) + "] " + msg);
