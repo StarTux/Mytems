@@ -1,12 +1,16 @@
 package com.cavetale.mytems.block;
 
+import com.destroystokyo.paper.event.block.BlockDestroyEvent;
+import io.papermc.paper.event.block.DragonEggFormEvent;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import lombok.Getter;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.event.Cancellable;
@@ -14,16 +18,29 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockDamageEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFadeEvent;
+import org.bukkit.event.block.BlockFertilizeEvent;
+import org.bukkit.event.block.BlockFormEvent;
+import org.bukkit.event.block.BlockFromToEvent;
+import org.bukkit.event.block.BlockGrowEvent;
+import org.bukkit.event.block.BlockIgniteEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockSpreadEvent;
+import org.bukkit.event.block.FluidLevelChangeEvent;
 import org.bukkit.event.block.MoistureChangeEvent;
+import org.bukkit.event.block.SpongeAbsorbEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.world.StructureGrowEvent;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
 
 /**
@@ -92,10 +109,7 @@ public final class BlockRegistry implements Listener {
 
     @EventHandler(priority = EventPriority.LOW)
     private void onBlockMultiPlace(final BlockMultiPlaceEvent event) {
-        for (BlockState blockState : event.getReplacedBlockStates()) {
-            final Block block = blockState.getBlock();
-            handle(block, event, null);
-        }
+        protectChanges(event.getReplacedBlockStates(), event);
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -146,6 +160,93 @@ public final class BlockRegistry implements Listener {
     @EventHandler(priority = EventPriority.LOW)
     private void onMoistureChange(final MoistureChangeEvent event) {
         handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onBlockFromTo(final BlockFromToEvent event) {
+        handle(event.getToBlock(), event, null);
+        // A teleport moves the egg itself. Liquid spread leaves its source alone.
+        if (!event.isCancelled() && event.getBlock().getType() == Material.DRAGON_EGG) {
+            handle(event.getBlock(), event, null);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onPlayerBucketEmpty(final PlayerBucketEmptyEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onPlayerBucketFill(final PlayerBucketFillEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onFluidLevelChange(final FluidLevelChangeEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onSpongeAbsorb(final SpongeAbsorbEvent event) {
+        protectChanges(event.getBlocks(), event);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onBlockFade(final BlockFadeEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onBlockIgnite(final BlockIgniteEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onBlockBurn(final BlockBurnEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onBlockDestroy(final BlockDestroyEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    // Grow, form, spread, and dragon egg formation have separate handler lists.
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onBlockGrow(final BlockGrowEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onBlockForm(final BlockFormEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onBlockSpread(final BlockSpreadEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onDragonEggForm(final DragonEggFormEvent event) {
+        handle(event.getBlock(), event, null);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onStructureGrow(final StructureGrowEvent event) {
+        protectChanges(event.getBlocks(), event);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onBlockFertilize(final BlockFertilizeEvent event) {
+        protectChanges(event.getBlocks(), event);
+    }
+
+    private void protectChanges(final List<BlockState> changes, final Cancellable event) {
+        for (BlockState state : changes) {
+            if (event.isCancelled()) return;
+            handle(state.getBlock(), event, null);
+        }
     }
 
     private void handle(final Block block, final Cancellable edit,

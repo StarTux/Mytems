@@ -3,6 +3,7 @@ package com.cavetale.mytems.item.craft;
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.event.block.PlayerChangeBlockEvent;
 import com.cavetale.core.event.item.PlayerReceiveItemsEvent;
+import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.PlacedBlock;
@@ -29,6 +30,16 @@ import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 @RequiredArgsConstructor
 public final class NetheriteParityBlockEventHandler implements BlockBehavior {
+    @Override
+    public void onLoad(final PlacedBlock placement) {
+        final Block block = placement.block();
+        if (block.getType() == Material.BARRIER) return;
+        if (blockRegistry().getPlacements().remove(block, placement.type())) {
+            plugin().getLogger().info(placement.type().id() + " at " + block.getWorld().getName() + " " + Vec3i.of(block)
+                                      + " is not a " + Material.BARRIER);
+        }
+    }
+
     @Override
     public void onBlockDamage(final BlockDamageEvent event, final PlacedBlock placement) {
         if (event.isCancelled()) return;
