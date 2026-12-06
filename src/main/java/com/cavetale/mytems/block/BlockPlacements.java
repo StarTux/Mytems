@@ -16,6 +16,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
+import org.bukkit.event.world.WorldUnloadEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
@@ -23,6 +24,7 @@ import static com.cavetale.mytems.MytemsPlugin.plugin;
 @RequiredArgsConstructor
 public final class BlockPlacements implements Listener {
     private final BlockRegistry registry;
+    private final BlockTicker ticker = new BlockTicker(placement -> BlockMarker.hasId(placement.block(), placement.type().id()));
 
     void enable() {
         Bukkit.getPluginManager().registerEvents(this, plugin());
@@ -31,9 +33,11 @@ public final class BlockPlacements implements Listener {
                 onChunkLoad(chunk);
             }
         }
+        ticker.enable();
     }
 
     void disable() {
+        ticker.disable();
         for (World world : Bukkit.getWorlds()) {
             for (Chunk chunk : world.getLoadedChunks()) {
                 onChunkUnload(chunk);
@@ -79,7 +83,9 @@ public final class BlockPlacements implements Listener {
                 return true;
             });
         BlockMarker.setId(block, type.id());
-        type.behavior().onPlaced(new PlacedBlock(block, type));
+        final PlacedBlock placement = new PlacedBlock(block, type);
+        if (!part) ticker.track(placement);
+        type.behavior().onPlaced(placement);
     }
 
     /** Clear the placement's marker and metadata if its type still matches. */
@@ -87,6 +93,7 @@ public final class BlockPlacements implements Listener {
         if (registry.getType(type.id()) != type) return false;
         if (!BlockMarker.hasId(block, type.id())) return false;
         if (!BlockMarker.clearTag(block)) return false;
+        ticker.untrack(block);
         type.behavior().onRemoved(new PlacedBlock(block, type));
         return true;
     }
@@ -121,16 +128,27 @@ public final class BlockPlacements implements Listener {
         onChunkLoad(event.getChunk());
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private void onChunkUnload(final ChunkUnloadEvent event) {
         onChunkUnload(event.getChunk());
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    private void onWorldUnload(final WorldUnloadEvent event) {
+        ticker.untrackWorld(event.getWorld().getUID());
+    }
+
     private void onChunkLoad(final Chunk chunk) {
-        forEachPlacement(chunk, placement -> placement.type().behavior().onLoad(placement));
+        forEachPlacement(chunk, placement -> {
+                if (placement.type().behavior() instanceof BlockBehavior.RandomTicking && placement.block().equals(placement.root())) {
+                    ticker.track(placement);
+                }
+                placement.type().behavior().onLoad(placement);
+            });
     }
 
     private void onChunkUnload(final Chunk chunk) {
+        ticker.untrack(chunk);
         forEachPlacement(chunk, placement -> placement.type().behavior().onUnload(placement));
     }
 

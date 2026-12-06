@@ -24,7 +24,6 @@ public interface BlockBehavior {
     /** Called for each marker leaving loaded chunks or when the framework shuts down. */
     default void onUnload(PlacedBlock placement) { }
 
-    default void randomTick(PlacedBlock placement, Instant now) { }
     default void onPlayerInteract(PlayerInteractEvent event, PlacedBlock placement) { }
     default void onBlockBreak(BlockBreakEvent event, PlacedBlock placement) { }
     default void onBlockDamage(BlockDamageEvent event, PlacedBlock placement) { }
@@ -35,4 +34,9 @@ public interface BlockBehavior {
     default void onBlockExplode(BlockExplodeEvent event, PlacedBlock placement) { }
     default void onEntityExplode(EntityExplodeEvent event, PlacedBlock placement) { }
     default void onCustomBlockDamage(Player player, PlacedBlock placement, ItemStack item, int ticks) { }
+
+    /** Opt in to scheduled random ticks for root blocks of this type. */
+    interface RandomTicking extends BlockBehavior {
+        void randomTick(PlacedBlock placement, Instant now);
+    }
 }

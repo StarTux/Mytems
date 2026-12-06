@@ -4,6 +4,7 @@ import com.cavetale.core.command.CommandArgCompleter;
 import com.cavetale.core.command.CommandNode;
 import com.cavetale.core.command.CommandWarn;
 import com.cavetale.core.struct.Vec3i;
+import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandPlantBlock;
@@ -44,7 +45,10 @@ public final class MytemsBlockCommand {
         if (placement == null) {
             throw new CommandWarn("No block entry: " + Vec3i.of(block));
         }
-        placement.type().behavior().randomTick(placement, Instant.now());
+        if (!(placement.type().behavior() instanceof BlockBehavior.RandomTicking ticking)) {
+            throw new CommandWarn("Block type has no random tick: " + placement.type().id());
+        }
+        ticking.randomTick(placement, Instant.now());
         player.sendMessage(textOfChildren(text("Block ticked: ", YELLOW),
                                           text("" + Vec3i.of(block), WHITE)));
     }
@@ -75,7 +79,7 @@ public final class MytemsBlockCommand {
             if (it == null) {
                 throw new CommandWarn("Block has no tag: " + Vec3i.of(block));
             }
-            placement.type().behavior().randomTick(placement, now);
+            farmPlantBlock.randomTick(placement, now);
         }
         player.sendMessage(textOfChildren(text(farmPlantBlock.getType().getDisplayName(), WHITE),
                                           text(" attempted to grow ", YELLOW),

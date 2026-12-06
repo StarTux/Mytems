@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
+import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Instant;
@@ -22,7 +23,7 @@ import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
  * This represents each block belonging to a plant, from the farmland
  * to the growth above.
  */
-public final class FarmlandPlantBlock extends AbstractPlantBlock {
+public final class FarmlandPlantBlock extends AbstractPlantBlock implements BlockBehavior.RandomTicking {
     public FarmlandPlantBlock(final FarmingPlantType type) {
         super(type);
     }
