@@ -12,6 +12,7 @@ import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.worldmarker.entity.EntityMarker;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.Getter;
@@ -47,7 +48,7 @@ import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.format.TextColor.color;
 
 @RequiredArgsConstructor
-public final class Toilet implements Mytem, BlockBehavior, Listener {
+public final class Toilet implements Mytem, BlockBehavior.Rendered, Listener {
     @Getter private final Mytems key;
     @Getter private Component displayName;
     private ItemStack emptyPrototype;
@@ -78,11 +79,21 @@ public final class Toilet implements Mytem, BlockBehavior, Listener {
     }
 
     @Override
-    public void onLoad(final PlacedBlock placement) {
+    public void onRenderersLoad(final PlacedBlock placement) {
         final Block block = placement.block();
+        final List<ItemFrame> frames = findFrames(block);
         if (block.getType() == Material.BARRIER) return;
-        MytemsPlugin.getInstance().getLogger().info(key + " at " + block.getWorld().getName() + " " + Vec3i.of(block)
-                                                  + " is not a " + Material.BARRIER);
+        if (blockRegistry().getPlacements().remove(block, placement.type())) {
+            frames.forEach(ItemFrame::remove);
+            MytemsPlugin.getInstance().getLogger().info(key + " at " + block.getWorld().getName() + " " + Vec3i.of(block)
+                                                      + " is not a " + Material.BARRIER);
+        }
+    }
+
+    private List<ItemFrame> findFrames(final Block block) {
+        return blockRegistry().getPlacements().getRenderers().findNearby(block, block.getLocation().add(0.5, 0.5, 0.5), ItemFrame.class, frame ->
+                frame.isFixed() && !frame.isVisible() && block.equals(frame.getLocation().getBlock())
+                && EntityMarker.hasId(frame, key.id) && Mytems.forItem(frame.getItem()) == key);
     }
 
     @Override
@@ -147,6 +158,7 @@ public final class Toilet implements Mytem, BlockBehavior, Listener {
                 EntityMarker.setId(itemFrame, key.id);
                 block.setType(Material.BARRIER);
                 placements.place(block, blockType);
+                placements.getRenderers().bind(itemFrame, block);
                 if (player.getGameMode() != GameMode.CREATIVE) {
                     itemStack.subtract();
                 }
@@ -170,12 +182,9 @@ public final class Toilet implements Mytem, BlockBehavior, Listener {
         if (isOccupied(block)) return;
         if (!blockRegistry().getPlacements().isAt(block, blockType)) return;
         Location loc = block.getLocation().add(0.5, 0.5, 0.5);
-        BlockFace face = null;
-        for (ItemFrame itemFrame : loc.getWorld().getNearbyEntitiesByType(ItemFrame.class, loc, 0.5)) {
-            face = itemFrame.getFacing();
-            break;
-        }
-        if (face == null) return;
+        final List<ItemFrame> frames = findFrames(block);
+        if (frames.size() != 1) return;
+        final BlockFace face = frames.getFirst().getFacing();
         event.setCancelled(true);
         Vector dir = face.getDirection();
         loc = loc.setDirection(face.getDirection());
@@ -206,19 +215,16 @@ public final class Toilet implements Mytem, BlockBehavior, Listener {
         if (!placements.isAt(block, blockType)) return;
         final Player player = event.getPlayer();
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
+        final List<ItemFrame> frames = findFrames(block);
         if (!placements.remove(block, blockType)) return;
         event.setCancelled(true);
         disableSeat(block);
         Location loc = block.getLocation().add(0.5, 0.5, 0.5);
-        ItemFrame itemFrame = null;
-        for (ItemFrame it : loc.getWorld().getNearbyEntitiesByType(ItemFrame.class, loc, 0.5)) {
-            itemFrame = it;
-            it.remove();
-        }
+        frames.forEach(ItemFrame::remove);
         if (block.getType() == Material.BARRIER) {
             block.setType(Material.AIR);
         }
-        if (itemFrame != null && block.getWorld().getGameRuleValue(GameRule.DO_TILE_DROPS)) {
+        if (!frames.isEmpty() && block.getWorld().getGameRuleValue(GameRule.DO_TILE_DROPS)) {
             loc.getWorld().dropItem(loc, createItemStack());
         }
     }
@@ -226,12 +232,12 @@ public final class Toilet implements Mytem, BlockBehavior, Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onBlockBreak(BlockBreakEvent event) {
         final Block block = event.getBlock();
-        if (!blockRegistry().getPlacements().remove(block, blockType)) return;
+        final BlockPlacements placements = blockRegistry().getPlacements();
+        if (!placements.isAt(block, blockType)) return;
+        final List<ItemFrame> frames = findFrames(block);
+        if (!placements.remove(block, blockType)) return;
         disableSeat(block);
-        Location loc = block.getLocation().add(0.5, 0.5, 0.5);
-        for (ItemFrame it : loc.getWorld().getNearbyEntitiesByType(ItemFrame.class, loc, 0.5)) {
-            it.remove();
-        }
+        frames.forEach(ItemFrame::remove);
     }
 
     @EventHandler

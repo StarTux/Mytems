@@ -7,13 +7,12 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.BoundingBox;
 import static com.cavetale.mytems.MytemsPlugin.namespacedKey;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
@@ -526,11 +525,24 @@ public enum GrowthStage {
             final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
             blockRegistry().getPlacements().place(additionalBlock, farmland, farmingPlantType.getBlockType());
         }
-        final ItemDisplay itemDisplay = farmland.getWorld().spawn(farmland.getLocation().add(0.5, 1.5 + model.getOffsetY() - 0.0625, 0.5), ItemDisplay.class, e -> {
+        farmland.getWorld().spawn(displayLocation(farmland), ItemDisplay.class, e -> {
                 final ItemStack plantItem = new ItemStack(Material.SHORT_GRASS);
                 plantItem.setData(DataComponentTypes.ITEM_MODEL, getNamespacedKey());
                 e.setItemStack(plantItem);
                 farmingPlantType.getCropItem().markEntity(e);
+                blockRegistry().getPlacements().getRenderers().bind(e, farmland);
+            });
+    }
+
+    private Location displayLocation(final Block farmland) {
+        return farmland.getLocation().add(0.5, 1.5 + model.getOffsetY() - 0.0625, 0.5);
+    }
+
+    List<ItemDisplay> findDisplays(final Block farmland) {
+        return blockRegistry().getPlacements().getRenderers().findItemDisplays(farmland, displayLocation(farmland), display -> {
+                final ItemStack item = display.getItemStack();
+                return farmingPlantType.getCropItem().isEntity(display) && item.getType() == Material.SHORT_GRASS
+                    && getNamespacedKey().equals(item.getItemMeta().getItemModel());
             });
     }
 
@@ -539,14 +551,12 @@ public enum GrowthStage {
      * that was done in the setup method.
      */
     public void remove(Block farmland) {
+        final List<ItemDisplay> displays = findDisplays(farmland);
         for (Vec3i v : model.getAdditionalBlockVectors()) {
             final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
             if (BlockMarker.hasId(additionalBlock) && !belongsTo(additionalBlock, farmland)) continue;
             blockRegistry().getPlacements().remove(additionalBlock, farmingPlantType.getBlockType());
-            for (Entity entity : additionalBlock.getWorld().getNearbyEntities(BoundingBox.of(additionalBlock))) {
-                if (!farmingPlantType.getCropItem().isEntity(entity)) continue;
-                entity.remove();
-            }
         }
+        displays.forEach(ItemDisplay::remove);
     }
 }

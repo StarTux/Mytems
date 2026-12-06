@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
@@ -25,6 +26,7 @@ import static com.cavetale.mytems.MytemsPlugin.plugin;
 public final class BlockPlacements implements Listener {
     private final BlockRegistry registry;
     private final BlockTicker ticker = new BlockTicker(placement -> BlockMarker.hasId(placement.block(), placement.type().id()));
+    @Getter private final BlockRenderers renderers = new BlockRenderers(this);
 
     void enable() {
         Bukkit.getPluginManager().registerEvents(this, plugin());
@@ -33,11 +35,13 @@ public final class BlockPlacements implements Listener {
                 onChunkLoad(chunk);
             }
         }
+        renderers.enable();
         ticker.enable();
     }
 
     void disable() {
         ticker.disable();
+        renderers.disable();
         for (World world : Bukkit.getWorlds()) {
             for (Chunk chunk : world.getLoadedChunks()) {
                 onChunkUnload(chunk);
@@ -94,6 +98,7 @@ public final class BlockPlacements implements Listener {
             });
         BlockMarker.setId(block, type.id());
         final PlacedBlock placement = new PlacedBlock(block, type);
+        if (!part && type.behavior() instanceof BlockBehavior.Rendered) renderers.prepare(placement);
         if (!part) ticker.track(placement);
         type.behavior().onPlaced(placement);
     }
@@ -149,10 +154,13 @@ public final class BlockPlacements implements Listener {
 
     private void onChunkLoad(final Chunk chunk) {
         forEachPlacement(chunk, placement -> {
-                if (placement.type().behavior() instanceof BlockBehavior.RandomTicking && placement.block().equals(placement.root())) {
-                    ticker.track(placement);
+                final BlockBehavior behavior = placement.type().behavior();
+                if ((behavior instanceof BlockBehavior.Rendered || behavior instanceof BlockBehavior.RandomTicking)
+                    && placement.block().equals(placement.root())) {
+                    if (behavior instanceof BlockBehavior.Rendered) renderers.prepare(placement);
+                    if (behavior instanceof BlockBehavior.RandomTicking) ticker.track(placement);
                 }
-                placement.type().behavior().onLoad(placement);
+                behavior.onLoad(placement);
             });
     }
 
@@ -161,7 +169,7 @@ public final class BlockPlacements implements Listener {
         forEachPlacement(chunk, placement -> placement.type().behavior().onUnload(placement));
     }
 
-    private void forEachPlacement(final Chunk chunk, final Consumer<PlacedBlock> callback) {
+    void forEachPlacement(final Chunk chunk, final Consumer<PlacedBlock> callback) {
         for (Map.Entry<Block, String> entry : BlockMarker.getAllBlockIds(chunk).entrySet()) {
             final BlockType type = registry.getType(entry.getValue());
             if (type == null || !BlockMarker.hasId(entry.getKey(), type.id())) continue;

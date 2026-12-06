@@ -23,9 +23,17 @@ import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
  * This represents each block belonging to a plant, from the farmland
  * to the growth above.
  */
-public final class FarmlandPlantBlock extends AbstractPlantBlock implements BlockBehavior.RandomTicking {
+public final class FarmlandPlantBlock extends AbstractPlantBlock implements BlockBehavior.RandomTicking, BlockBehavior.Rendered {
     public FarmlandPlantBlock(final FarmingPlantType type) {
         super(type);
+    }
+
+    @Override
+    public void onRenderersLoad(final PlacedBlock placement) {
+        final int index = FarmingKeys.GROWTH_STAGE.getInt(BlockMarker.getTag(placement.block()), 0);
+        if (index >= 0 && index < type.getGrowthStages().size()) {
+            type.getGrowthStages().get(index).findDisplays(placement.block());
+        }
     }
 
     @Override

@@ -16,8 +16,13 @@ import org.bukkit.inventory.ItemStack;
  * One of these exists for every instance of Furniture.
  */
 @RequiredArgsConstructor
-public final class FurnitureBlockEventHandler implements BlockBehavior {
+public final class FurnitureBlockEventHandler implements BlockBehavior.Rendered {
     private final Furniture furniture;
+
+    @Override
+    public void onRenderersLoad(final PlacedBlock placement) {
+        furniture.getFurnitureType().getImplementation().findItemDisplays(placement.block());
+    }
 
     @Override
     public void onCustomBlockDamage(final Player player, final PlacedBlock placement, final ItemStack item, final int ticks) {

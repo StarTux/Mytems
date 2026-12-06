@@ -68,7 +68,7 @@ public final class NetheriteParityTable implements Mytem {
                 }
                 block.setBlockData(Material.BARRIER.createBlockData());
                 blockRegistry().getPlacements().place(block, blockType);
-                Blocks.place(key, block, e -> { });
+                Blocks.place(key, block, display -> blockRegistry().getPlacements().getRenderers().bind(display, block));
                 block.getWorld().playSound(block.getLocation(), Sound.BLOCK_NETHERITE_BLOCK_PLACE, 1.0f, 0.5f);
                 if (player.getGameMode() != GameMode.CREATIVE) {
                     item.subtract(1);

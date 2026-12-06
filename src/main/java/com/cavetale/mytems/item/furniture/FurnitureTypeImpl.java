@@ -1,6 +1,7 @@
 package com.cavetale.mytems.item.furniture;
 
 import com.cavetale.core.struct.Vec3i;
+import com.cavetale.mytems.Mytems;
 import com.cavetale.worldmarker.entity.EntityMarker;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 public interface FurnitureTypeImpl {
     FurnitureType getType();
@@ -36,7 +38,15 @@ public interface FurnitureTypeImpl {
         location.getWorld().spawn(location, ItemDisplay.class, e -> {
                 e.setItemStack(getType().getMytems().createItemStack());
                 EntityMarker.setId(e, getType().getMytems().getId());
+                blockRegistry().getPlacements().getRenderers().bind(e, block);
             });
+    }
+
+    default List<ItemDisplay> findItemDisplays(final Block block) {
+        final Location center = block.getLocation().add(0.5, 0.5, 0.5);
+        final Mytems key = getType().getMytems();
+        return blockRegistry().getPlacements().getRenderers().findItemDisplays(block, center,
+                                                                              display -> Mytems.forItem(display.getItemStack()) == key);
     }
 
     default void onPlayerRightClick(Player player, Block clickedBlock, Block originBlock) { }

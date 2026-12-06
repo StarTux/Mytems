@@ -10,7 +10,6 @@ import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.worldmarker.block.BlockMarker;
-import com.cavetale.worldmarker.entity.EntityMarker;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -25,14 +24,12 @@ import org.bukkit.Sound;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
@@ -204,19 +201,14 @@ public final class Furniture implements Mytem {
         }
         final List<Block> blocks = findFurnitureBlocks(originBlock);
         if (blocks.isEmpty()) return false;
+        final List<ItemDisplay> displays = furnitureType.getImplementation().findItemDisplays(originBlock);
         furnitureType.getImplementation().onBreakFurniture(player, originBlock, blocks);
         for (Block block : blocks) {
             new PlayerBreakBlockEvent(player, block);
             blockRegistry().getPlacements().remove(block, blockType);
             block.setBlockData(Material.AIR.createBlockData());
-            for (Entity entity : block.getWorld().getNearbyEntities(BoundingBox.of(block))) {
-                if (EntityMarker.hasId(entity, key.getId())) {
-                    entity.remove();
-                } else if (entity instanceof ItemDisplay display && Mytems.forItem(display.getItemStack()) == key) {
-                    display.remove();
-                }
-            }
         }
+        displays.forEach(ItemDisplay::remove);
         if (player.getGameMode() != GameMode.CREATIVE) {
             originBlock.getWorld().dropItem(originBlock.getLocation().add(0.5, 0.5, 0.5), createItemStack());
         }

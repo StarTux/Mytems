@@ -39,4 +39,9 @@ public interface BlockBehavior {
     interface RandomTicking extends BlockBehavior {
         void randomTick(PlacedBlock placement, Instant now);
     }
+
+    /** A root with persistent renderers that can be reconciled once entities load. */
+    interface Rendered extends BlockBehavior {
+        void onRenderersLoad(PlacedBlock placement);
+    }
 }

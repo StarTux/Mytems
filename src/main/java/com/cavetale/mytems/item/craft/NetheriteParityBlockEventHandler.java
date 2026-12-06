@@ -8,11 +8,11 @@ import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.custom.NetheriteParityGui;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -29,15 +29,23 @@ import static com.cavetale.mytems.MytemsPlugin.plugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 @RequiredArgsConstructor
-public final class NetheriteParityBlockEventHandler implements BlockBehavior {
+public final class NetheriteParityBlockEventHandler implements BlockBehavior.Rendered {
     @Override
-    public void onLoad(final PlacedBlock placement) {
+    public void onRenderersLoad(final PlacedBlock placement) {
         final Block block = placement.block();
+        final List<ItemDisplay> displays = findDisplays(block);
         if (block.getType() == Material.BARRIER) return;
         if (blockRegistry().getPlacements().remove(block, placement.type())) {
+            displays.forEach(ItemDisplay::remove);
             plugin().getLogger().info(placement.type().id() + " at " + block.getWorld().getName() + " " + Vec3i.of(block)
                                       + " is not a " + Material.BARRIER);
         }
+    }
+
+    private List<ItemDisplay> findDisplays(final Block block) {
+        final Location center = block.getLocation().add(0.5, 0.5, 0.5);
+        return blockRegistry().getPlacements().getRenderers().findItemDisplays(block, center,
+                                                                              display -> Mytems.forItem(display.getItemStack()) == Mytems.NETHERITE_PARITY_TABLE);
     }
 
     @Override
@@ -56,13 +64,14 @@ public final class NetheriteParityBlockEventHandler implements BlockBehavior {
 
     private void breakBlock(final Player player, final PlacedBlock placement) {
         final Block block = placement.block();
-        if (!BlockMarker.hasId(block, placement.type().id())) return;
+        if (!blockRegistry().getPlacements().isAt(block, placement.type())) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) {
             return;
         }
         if (!new PlayerChangeBlockEvent(player, block, Material.AIR.createBlockData()).callEvent()) {
             return;
         }
+        final List<ItemDisplay> displays = findDisplays(block);
         if (!blockRegistry().getPlacements().remove(block, placement.type())) return;
         block.setBlockData(Material.AIR.createBlockData());
         if (player.getGameMode() != GameMode.CREATIVE) {
@@ -71,9 +80,7 @@ public final class NetheriteParityBlockEventHandler implements BlockBehavior {
             prie.callEvent();
             prie.dropItems();
         }
-        for (ItemDisplay id : block.getLocation().add(0.5, 0.5, 0.5).getNearbyEntitiesByType(ItemDisplay.class, 0.5)) {
-            id.remove();
-        }
+        displays.forEach(ItemDisplay::remove);
         block.getWorld().playSound(block.getLocation(), Sound.BLOCK_NETHERITE_BLOCK_BREAK, 1.0f, 0.5f);
         block.getWorld().spawnParticle(Particle.BLOCK, block.getLocation().add(0.5, 0.5, 0.5), 32, 0.25, 0.25, 0.25, 0.0,
                                        Material.NETHERITE_BLOCK.createBlockData());
