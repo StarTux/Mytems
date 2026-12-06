@@ -40,6 +40,8 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock implements Bloc
     public void randomTick(final PlacedBlock placement, final Instant now) {
         final Block block = placement.block();
         if (!block.equals(placement.root())) return;
+        // Every growth-stage display is in the farmland's chunk.
+        if (!block.getChunk().isEntitiesLoaded()) return;
         if (!(block.getBlockData() instanceof Farmland farmland)) {
             warn(block, "Is not farmland");
             removeBlock(block);
@@ -106,6 +108,7 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock implements Bloc
     }
 
     public void harvest(Player player, Block block) {
+        if (type.doesRegrow() && !block.getChunk().isEntitiesLoaded()) return;
         final String playerName = player != null
             ? player.getName()
             : "N/A";

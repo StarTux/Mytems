@@ -48,6 +48,7 @@ public final class MytemsBlockCommand {
         if (!(placement.type().behavior() instanceof BlockBehavior.RandomTicking ticking)) {
             throw new CommandWarn("Block type has no random tick: " + placement.type().id());
         }
+        requireEntitiesLoaded(block);
         ticking.randomTick(placement, Instant.now());
         player.sendMessage(textOfChildren(text("Block ticked: ", YELLOW),
                                           text("" + Vec3i.of(block), WHITE)));
@@ -70,6 +71,7 @@ public final class MytemsBlockCommand {
             throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
         }
         for (int i = 0; i < days; i += 1) {
+            requireEntitiesLoaded(block);
             final Instant now = Instant.now();
             final Instant then = now.minus(Duration.ofHours(1));
             final var it = BlockMarker.getTag(block, false, tag -> {
@@ -87,6 +89,12 @@ public final class MytemsBlockCommand {
                                           text(" day" + (days != 1 ? "s" : "") + ": ", YELLOW),
                                           text("" + Vec3i.of(block), WHITE)));
         return true;
+    }
+
+    private static void requireEntitiesLoaded(final Block block) {
+        if (!block.getChunk().isEntitiesLoaded()) {
+            throw new CommandWarn("Chunk entities are still loading at " + Vec3i.of(block));
+        }
     }
 
     private void cheatWater(Player player) {
