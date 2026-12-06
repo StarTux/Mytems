@@ -83,7 +83,6 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
         sessions.enable();
         Gui.enable();
         blockRegistry.enable();
-        new MytemsBlockMarkerHook(this).enable();
         for (Mytems it : Mytems.values()) {
             it.preprocessAnimationFrames();
             if (it.component.equals(Component.empty())) continue;

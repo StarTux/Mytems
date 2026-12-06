@@ -1,15 +1,18 @@
 package com.cavetale.mytems.item;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
+import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.MytemsPlugin;
-import com.cavetale.worldmarker.block.BlockMarker;
+import com.cavetale.mytems.block.BlockBehavior;
+import com.cavetale.mytems.block.BlockPlacements;
+import com.cavetale.mytems.block.BlockType;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.worldmarker.entity.EntityMarker;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Random;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -39,18 +42,19 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.Vector;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.format.TextColor.color;
 
 @RequiredArgsConstructor
-public final class Toilet implements Mytem, Listener {
+public final class Toilet implements Mytem, BlockBehavior, Listener {
     @Getter private final Mytems key;
     @Getter private Component displayName;
     private ItemStack emptyPrototype;
     private ItemStack prototype;
+    private BlockType blockType;
     Map<Block, Seat> blockMap = new HashMap<>();
     Map<UUID, Seat> uuidMap = new HashMap<>();
-    Random random = new Random();
 
     @RequiredArgsConstructor
     static final class Seat {
@@ -69,7 +73,16 @@ public final class Toilet implements Mytem, Listener {
         prototype.setItemMeta(meta);
         emptyPrototype = new ItemStack(key.material);
         key.markItemStack(emptyPrototype);
+        blockType = blockRegistry().register(key.getId(), this, BlockType.EditPolicy.ALLOW);
         Bukkit.getPluginManager().registerEvents(this, MytemsPlugin.getInstance());
+    }
+
+    @Override
+    public void onLoad(final PlacedBlock placement) {
+        final Block block = placement.block();
+        if (block.getType() == Material.BARRIER) return;
+        MytemsPlugin.getInstance().getLogger().info(key + " at " + block.getWorld().getName() + " " + Vec3i.of(block)
+                                                  + " is not a " + Material.BARRIER);
     }
 
     @Override
@@ -112,6 +125,8 @@ public final class Toilet implements Mytem, Listener {
                 // albeit cancelled, does not interfere.
                 if (!player.isValid()) return;
                 if (!block.isEmpty()) return;
+                final BlockPlacements placements = blockRegistry().getPlacements();
+                if (placements.isMarked(block)) return;
                 ItemStack itemStack = player.getInventory().getItem(hand);
                 if (Mytems.forItem(itemStack) != key) return;
                 ItemFrame itemFrame;
@@ -131,7 +146,7 @@ public final class Toilet implements Mytem, Listener {
                 }
                 EntityMarker.setId(itemFrame, key.id);
                 block.setType(Material.BARRIER);
-                BlockMarker.setId(block, key.id);
+                placements.place(block, blockType);
                 if (player.getGameMode() != GameMode.CREATIVE) {
                     itemStack.subtract();
                 }
@@ -153,7 +168,7 @@ public final class Toilet implements Mytem, Listener {
         if (player.getGameMode() == GameMode.SPECTATOR) return;
         if (player.isInsideVehicle()) return;
         if (isOccupied(block)) return;
-        if (!BlockMarker.hasId(block, key.id)) return;
+        if (!blockRegistry().getPlacements().isAt(block, blockType)) return;
         Location loc = block.getLocation().add(0.5, 0.5, 0.5);
         BlockFace face = null;
         for (ItemFrame itemFrame : loc.getWorld().getNearbyEntitiesByType(ItemFrame.class, loc, 0.5)) {
@@ -181,22 +196,19 @@ public final class Toilet implements Mytem, Listener {
         }
         Seat seat = new Seat(block, armorStand, face);
         enableSeat(seat);
-        if (random.nextBoolean()) {
-            loc.getWorld().playSound(loc, Sound.ENTITY_PLAYER_BURP, SoundCategory.PLAYERS, 1.0f, 0.5f);
-        } else {
-            loc.getWorld().playSound(loc, Sound.ENTITY_FISH_SWIM, SoundCategory.PLAYERS, 1.0f, 0.9f);
-        }
+        loc.getWorld().playSound(loc, Sound.BLOCK_NOTE_BLOCK_TRUMPET_OXIDIZED, SoundCategory.PLAYERS, 1.0f, 0.5f);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     public void onBlockDamage(BlockDamageEvent event) {
-        Block block = event.getBlock();
-        if (!BlockMarker.hasId(block, key.id)) return;
-        Player player = event.getPlayer();
+        final Block block = event.getBlock();
+        final BlockPlacements placements = blockRegistry().getPlacements();
+        if (!placements.isAt(block, blockType)) return;
+        final Player player = event.getPlayer();
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
+        if (!placements.remove(block, blockType)) return;
         event.setCancelled(true);
         disableSeat(block);
-        BlockMarker.resetId(block);
         Location loc = block.getLocation().add(0.5, 0.5, 0.5);
         ItemFrame itemFrame = null;
         for (ItemFrame it : loc.getWorld().getNearbyEntitiesByType(ItemFrame.class, loc, 0.5)) {
@@ -213,11 +225,9 @@ public final class Toilet implements Mytem, Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onBlockBreak(BlockBreakEvent event) {
-        Block block = event.getBlock();
-        if (!BlockMarker.hasId(block, key.id)) return;
-        BlockMarker.resetId(block);
+        final Block block = event.getBlock();
+        if (!blockRegistry().getPlacements().remove(block, blockType)) return;
         disableSeat(block);
-        Player player = event.getPlayer();
         Location loc = block.getLocation().add(0.5, 0.5, 0.5);
         for (ItemFrame it : loc.getWorld().getNearbyEntitiesByType(ItemFrame.class, loc, 0.5)) {
             it.remove();

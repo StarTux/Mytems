@@ -1,11 +1,15 @@
 package com.cavetale.mytems.item;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
+import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.MytemsPlugin;
+import com.cavetale.mytems.block.BlockBehavior;
+import com.cavetale.mytems.block.BlockPlacements;
+import com.cavetale.mytems.block.BlockType;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.util.Text;
-import com.cavetale.worldmarker.block.BlockMarker;
 import com.cavetale.worldmarker.entity.EntityMarker;
 import java.util.Iterator;
 import lombok.Getter;
@@ -39,14 +43,16 @@ import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.Vector;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.TextColor.color;
 
 @RequiredArgsConstructor
-public final class Enderball implements Mytem, Listener {
+public final class Enderball implements Mytem, BlockBehavior, Listener {
     @Getter private final Mytems key;
     private ItemStack prototype;
+    private BlockType blockType;
     @Getter private Component displayName;
 
     @Override
@@ -71,7 +77,17 @@ public final class Enderball implements Mytem, Listener {
         meta.addItemFlags(ItemFlag.values());
         key.markItemMeta(meta);
         prototype.setItemMeta(meta);
+        blockType = blockRegistry().register(key.getId(), this, BlockType.EditPolicy.ALLOW);
         Bukkit.getPluginManager().registerEvents(this, MytemsPlugin.getInstance());
+    }
+
+    @Override
+    public void onLoad(final PlacedBlock placement) {
+        final Block block = placement.block();
+        if (block.getType() == Material.DRAGON_EGG) return;
+        MytemsPlugin.getInstance().getLogger().info(key + " at " + block.getWorld().getName() + " " + Vec3i.of(block)
+                                                  + " is not a " + Material.DRAGON_EGG);
+        blockRegistry().getPlacements().remove(block, blockType);
     }
 
     @Override
@@ -80,19 +96,19 @@ public final class Enderball implements Mytem, Listener {
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    void onEntityChangeBlock(EntityChangeBlockEvent event) {
-        if (!(event.getEntity() instanceof FallingBlock)) return;
-        FallingBlock fallingBlock = (FallingBlock) event.getEntity();
+    void onEntityChangeBlock(final EntityChangeBlockEvent event) {
+        if (!(event.getEntity() instanceof FallingBlock fallingBlock)) return;
         if (fallingBlock.getBlockData().getMaterial() != Material.DRAGON_EGG) return;
-        Block block = event.getBlock();
+        final Block block = event.getBlock();
+        final BlockPlacements placements = blockRegistry().getPlacements();
         if (event.getTo().isEmpty()) {
-            if (!BlockMarker.hasId(block, key.id)) return;
-            BlockMarker.resetId(block);
+            if (!placements.remove(block, blockType)) return;
             EntityMarker.setId(fallingBlock, key.id);
         } else {
             if (!EntityMarker.hasId(fallingBlock, key.id)) return;
+            if (placements.isMarked(block)) return;
+            placements.place(block, blockType);
             EntityMarker.resetId(fallingBlock);
-            BlockMarker.setId(block, key.id);
         }
     }
 
@@ -120,9 +136,10 @@ public final class Enderball implements Mytem, Listener {
         default:
             return;
         }
-        Block block = event.getClickedBlock();
+        final Block block = event.getClickedBlock();
         if (block.getType() != Material.DRAGON_EGG) return;
-        if (!BlockMarker.hasId(block, key.id)) return;
+        final BlockPlacements placements = blockRegistry().getPlacements();
+        if (!placements.isAt(block, blockType)) return;
         event.setCancelled(true);
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
         boolean strong = player.isSprinting();
@@ -134,9 +151,12 @@ public final class Enderball implements Mytem, Listener {
                 fb.setBlockData(Material.DRAGON_EGG.createBlockData());
             });
         if (fallingBlock == null) return;
+        if (!placements.remove(block, blockType)) {
+            fallingBlock.remove();
+            return;
+        }
         EntityMarker.setId(fallingBlock, key.id);
         block.setType(Material.AIR, false);
-        BlockMarker.resetId(block);
         fallingBlock.setDropItem(true);
         fallingBlock.setVelocity(vec);
         if (strong) {
@@ -151,8 +171,15 @@ public final class Enderball implements Mytem, Listener {
         if (event.getPlayer().getGameMode() == GameMode.CREATIVE) return;
         Block block = event.getBlock();
         if (block.getType() != Material.DRAGON_EGG) return;
-        if (!BlockMarker.hasId(block, key.id)) return;
+        if (!blockRegistry().getPlacements().isAt(block, blockType)) return;
         event.setCancelled(true);
+    }
+
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onBlockBroken(final BlockBreakEvent event) {
+        final Block block = event.getBlock();
+        if (block.getType() != Material.DRAGON_EGG) return;
+        blockRegistry().getPlacements().remove(block, blockType);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
@@ -160,7 +187,7 @@ public final class Enderball implements Mytem, Listener {
         if (event.getPlayer().getGameMode() == GameMode.CREATIVE) return;
         Block block = event.getBlock();
         if (block.getType() != Material.DRAGON_EGG) return;
-        if (!BlockMarker.hasId(block, key.id)) return;
+        if (!blockRegistry().getPlacements().isAt(block, blockType)) return;
         event.setCancelled(true);
     }
 
@@ -168,21 +195,26 @@ public final class Enderball implements Mytem, Listener {
     public void onBlockFromTo(BlockFromToEvent event) {
         Block block = event.getBlock();
         if (block.getType() != Material.DRAGON_EGG) return;
-        if (!BlockMarker.hasId(block, key.id)) return;
+        if (!blockRegistry().getPlacements().isAt(block, blockType)) return;
         event.setCancelled(true);
     }
 
-    @Override
-    public void onBlockPlace(BlockPlaceEvent event, Player player, ItemStack itemStack) {
-        Block block = event.getBlock();
-        if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
-        BlockMarker.setId(block, key.id);
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
+    public void onBlockPlaced(final BlockPlaceEvent event) {
+        if (Mytems.forItem(event.getItemInHand()) != key || !event.canBuild()) return;
+        final Block block = event.getBlock();
+        if (block.getType() != Material.DRAGON_EGG) return;
+        if (!PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) return;
+        final BlockPlacements placements = blockRegistry().getPlacements();
+        if (placements.isMarked(block)) return;
+        placements.place(block, blockType);
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onBlockPistonExtend(BlockPistonExtendEvent event) {
+        final BlockPlacements placements = blockRegistry().getPlacements();
         for (Block block : event.getBlocks()) {
-            if (BlockMarker.hasId(block, key.id)) {
+            if (placements.isAt(block, blockType)) {
                 event.setCancelled(true);
                 return;
             }
@@ -191,8 +223,9 @@ public final class Enderball implements Mytem, Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onBlockPistonRetract(BlockPistonRetractEvent event) {
+        final BlockPlacements placements = blockRegistry().getPlacements();
         for (Block block : event.getBlocks()) {
-            if (BlockMarker.hasId(block, key.id)) {
+            if (placements.isAt(block, blockType)) {
                 event.setCancelled(true);
                 return;
             }
@@ -201,8 +234,9 @@ public final class Enderball implements Mytem, Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onBlockExplode(BlockExplodeEvent event) {
+        final BlockPlacements placements = blockRegistry().getPlacements();
         for (Iterator<Block> iter = event.blockList().iterator(); iter.hasNext();) {
-            if (BlockMarker.hasId(iter.next(), key.id)) {
+            if (placements.isAt(iter.next(), blockType)) {
                 iter.remove();
             }
         }
@@ -210,8 +244,9 @@ public final class Enderball implements Mytem, Listener {
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onEntityExplode(EntityExplodeEvent event) {
+        final BlockPlacements placements = blockRegistry().getPlacements();
         for (Iterator<Block> iter = event.blockList().iterator(); iter.hasNext();) {
-            if (BlockMarker.hasId(iter.next(), key.id)) {
+            if (placements.isAt(iter.next(), blockType)) {
                 iter.remove();
             }
         }

@@ -50,6 +50,16 @@ public final class BlockPlacements implements Listener {
         return type != null ? new PlacedBlock(block, type) : null;
     }
 
+    /** Check whether this block is marked with the given registered type. */
+    public boolean isAt(final Block block, final BlockType type) {
+        return registry.getType(type.id()) == type && BlockMarker.hasId(block, type.id());
+    }
+
+    /** Check for any marker ID, including one owned by another plugin. */
+    public boolean isMarked(final Block block) {
+        return BlockMarker.hasId(block);
+    }
+
     /** Mark a root or a standalone block. */
     public void place(final Block block, final BlockType type) {
         place(block, block, type);
@@ -90,8 +100,7 @@ public final class BlockPlacements implements Listener {
 
     /** Clear the placement's marker and metadata if its type still matches. */
     public boolean remove(final Block block, final BlockType type) {
-        if (registry.getType(type.id()) != type) return false;
-        if (!BlockMarker.hasId(block, type.id())) return false;
+        if (!isAt(block, type)) return false;
         if (!BlockMarker.clearTag(block)) return false;
         ticker.untrack(block);
         type.behavior().onRemoved(new PlacedBlock(block, type));
