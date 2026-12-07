@@ -71,24 +71,35 @@ public final class BlockPlacements implements Listener {
 
     /** Mark a part and save its root link before announcing placement. */
     public void place(final Block block, final Block root, final BlockType type) {
+        if (isAt(block, type) && root.equals(new PlacedBlock(block, type).root())) return;
+        if (!block.equals(root) && !root.equals(new PlacedBlock(root, type).root())) {
+            throw new IllegalArgumentException("Invalid root for " + type.id() + ": " + root);
+        }
+        placeWithParent(block, root, type);
+    }
+
+    /** Mark a part and link it to an existing part of the same placement. */
+    public void placeWithParent(final Block block, final Block parent, final BlockType type) {
         if (registry.getType(type.id()) != type) {
             throw new IllegalArgumentException("Unregistered block type: " + type.id());
         }
-        if (!block.getWorld().equals(root.getWorld())) {
-            throw new IllegalArgumentException("Block and root are in different worlds");
+        if (!block.getWorld().equals(parent.getWorld())) {
+            throw new IllegalArgumentException("Block and parent are in different worlds");
         }
         final String existingId = BlockMarker.getId(block);
         if (existingId != null) {
-            if (type.id().equals(existingId) && root.equals(new PlacedBlock(block, type).root())) return;
+            if (type.id().equals(existingId) && (block.equals(parent)
+                                                ? block.equals(new PlacedBlock(block, type).root())
+                                                : parent.equals(new PlacedBlock(block, type).parent()))) return;
             throw new IllegalStateException("Block already marked: " + block + " (" + existingId + ")");
         }
-        final boolean part = !block.equals(root);
-        if (part && (!BlockMarker.hasId(root, type.id()) || !root.equals(new PlacedBlock(root, type).root()))) {
-            throw new IllegalArgumentException("Unmarked root for " + type.id() + ": " + root);
+        final boolean part = !block.equals(parent);
+        if (part && (!isAt(parent, type) || new PlacedBlock(parent, type).root() == null)) {
+            throw new IllegalArgumentException("Unlinked parent for " + type.id() + ": " + parent);
         }
         BlockMarker.getTag(block, part, tag -> {
                 if (part) {
-                    final Vec3i offset = Vec3i.of(root).subtract(Vec3i.of(block));
+                    final Vec3i offset = Vec3i.of(parent).subtract(Vec3i.of(block));
                     tag.set(plugin().namespacedKey("parent"), PersistentDataType.INTEGER_ARRAY, offset.toArray());
                 } else {
                     tag.remove(plugin().namespacedKey("parent"));
@@ -112,6 +123,19 @@ public final class BlockPlacements implements Listener {
         return true;
     }
 
+    static Block findParent(final Block block, final PersistentDataContainer tag) {
+        final int[] parent = tag.get(plugin().namespacedKey("parent"), PersistentDataType.INTEGER_ARRAY);
+        final int[] link = parent != null ? parent : tag.get(plugin().namespacedKey("origin"), PersistentDataType.INTEGER_ARRAY);
+        if (link == null) return block;
+        if (link.length != 3) return null;
+        final Vec3i vector = Vec3i.of(link);
+        final Vec3i target = parent != null ? Vec3i.of(block).add(vector) : vector;
+        final World world = block.getWorld();
+        if (target.y < world.getMinHeight() || target.y >= world.getMaxHeight()) return null;
+        final Block result = target.toBlock(world);
+        return result.equals(block) ? null : result;
+    }
+
     static Block findRoot(final PlacedBlock placement) {
         final World world = placement.block().getWorld();
         final String id = placement.type().id();
@@ -120,17 +144,10 @@ public final class BlockPlacements implements Listener {
         while (visited.add(current)) {
             final PersistentDataContainer tag = BlockMarker.getTag(current);
             if (tag == null) return null;
-            final int[] parent = tag.get(plugin().namespacedKey("parent"), PersistentDataType.INTEGER_ARRAY);
-            final int[] link = parent != null
-                ? parent
-                : tag.get(plugin().namespacedKey("origin"), PersistentDataType.INTEGER_ARRAY);
-            if (link == null) return current;
-            if (link.length != 3) return null;
-            final Vec3i vector = Vec3i.of(link);
-            final Vec3i target = parent != null ? Vec3i.of(current).add(vector) : vector;
-            if (target.y < world.getMinHeight() || target.y >= world.getMaxHeight()) return null;
-            if (!world.isChunkLoaded(target.x >> 4, target.z >> 4)) return null;
-            final Block next = target.toBlock(world);
+            final Block next = findParent(current, tag);
+            if (next == null) return null;
+            if (next.equals(current)) return current;
+            if (!world.isChunkLoaded(next.getX() >> 4, next.getZ() >> 4)) return null;
             if (!BlockMarker.hasId(next, id)) return null;
             current = next;
         }
@@ -169,7 +186,7 @@ public final class BlockPlacements implements Listener {
         forEachPlacement(chunk, placement -> placement.type().behavior().onUnload(placement));
     }
 
-    void forEachPlacement(final Chunk chunk, final Consumer<PlacedBlock> callback) {
+    public void forEachPlacement(final Chunk chunk, final Consumer<PlacedBlock> callback) {
         for (Map.Entry<Block, String> entry : BlockMarker.getAllBlockIds(chunk).entrySet()) {
             final BlockType type = registry.getType(entry.getValue());
             if (type == null || !BlockMarker.hasId(entry.getKey(), type.id())) continue;

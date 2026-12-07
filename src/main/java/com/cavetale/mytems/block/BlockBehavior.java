@@ -46,4 +46,7 @@ public interface BlockBehavior {
     interface Rendered extends BlockBehavior {
         void onRenderersLoad(PlacedBlock placement);
     }
+
+    /** Parts as well as roots own renderers and receive renderer load callbacks. */
+    interface RenderedParts extends Rendered { }
 }

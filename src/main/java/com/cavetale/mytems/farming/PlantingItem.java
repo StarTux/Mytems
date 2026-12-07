@@ -52,6 +52,12 @@ public final class PlantingItem implements Mytem {
                 lore.add(displayName);
                 if (variety.getRules() instanceof FarmlandRules rules) {
                     addFarmlandLore(lore, rules);
+                } else if (variety == PlantVariety.HONEYCRISP_APPLE && variety.getRules() instanceof FruitTreeRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant on soil with daylight. Leave room above and around the tree as it grows.",
+                                         c -> c.color(GRAY)));
+                    addPlantingWindows(lore, rules.tree().planting());
+                    lore.addAll(wrapLore("Right-click a leaf with visible fruit to harvest it.", c -> c.color(GRAY)));
                 }
                 tooltip(meta, lore);
                 key.markItemMeta(meta);
@@ -64,12 +70,7 @@ public final class PlantingItem implements Mytem {
         lore.addAll(wrapLore("Plant on farmland with daylight and water every " + (hours == 1 ? "hour" : hours + " hours")
                              + " for a yield of " + rules.yield().describe() + " after "
                              + rules.growthDays() + " hours of growth.", c -> c.color(GRAY)));
-        for (Climate climate : Climate.values()) {
-            final String windows = rules.planting().describe(climate);
-            if (!windows.isEmpty()) {
-                lore.addAll(wrapLore(climate.getDisplayName() + " plots can be planted in " + windows + ".", c -> c.color(GRAY)));
-            }
-        }
+        addPlantingWindows(lore, rules.planting());
         final String harvest = rules.doesRegrow()
             ? "Right-click the farmland with an empty hand to harvest and let it regrow."
             : "Left-click the farmland to harvest.";
@@ -77,6 +78,15 @@ public final class PlantingItem implements Mytem {
         lore.addAll(wrapLore(harvest, c -> c.color(GRAY)));
         if (rules.perennial()) {
             lore.addAll(wrapLore("This plant keeps its growth in the off-season.", c -> c.color(GRAY)));
+        }
+    }
+
+    private void addPlantingWindows(final List<Component> lore, final SeasonSchedule planting) {
+        for (Climate climate : Climate.values()) {
+            final String windows = planting.describe(climate);
+            if (!windows.isEmpty()) {
+                lore.addAll(wrapLore(climate.getDisplayName() + " plots can be planted in " + windows + ".", c -> c.color(GRAY)));
+            }
         }
     }
 
@@ -89,20 +99,33 @@ public final class PlantingItem implements Mytem {
     public void onPlayerRightClick(final PlayerInteractEvent event, final Player player, final ItemStack item) {
         if (event.useItemInHand() == Event.Result.DENY || event.useInteractedBlock() == Event.Result.DENY) return;
         event.setUseItemInHand(Event.Result.DENY);
-        final Block farmland = event.getClickedBlock();
-        final FarmlandPlantBlock plant = mytemsPlugin().getFarming().getFarmlandPlant(variety);
-        if (farmland == null || plant == null) return;
-        if (farmland.getType() != Material.FARMLAND || event.getBlockFace() != BlockFace.UP) return;
-        if (blockRegistry().getPlacements().isMarked(farmland)) return;
-        if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, farmland)) return;
-        final World.Environment environment = farmland.getWorld().getEnvironment();
+        final Block clicked = event.getClickedBlock();
+        if (clicked == null || event.getBlockFace() != BlockFace.UP) return;
+        final Farming farming = mytemsPlugin().getFarming();
+        final FarmlandPlantBlock plant = farming.getFarmlandPlant(variety);
+        final AppleTree tree = farming.getAppleTree(variety);
+        final Block root;
+        final SeasonSchedule planting;
+        if (plant != null) {
+            if (clicked.getType() != Material.FARMLAND || blockRegistry().getPlacements().isMarked(clicked)) return;
+            if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
+            root = clicked;
+            planting = plant.getRules().planting();
+        } else if (tree != null && variety.getRules() instanceof FruitTreeRules rules) {
+            root = tree.plantingRoot(clicked);
+            if (root == null) return;
+            planting = rules.tree().planting();
+        } else {
+            return;
+        }
+        final World.Environment environment = root.getWorld().getEnvironment();
         if (environment == World.Environment.NETHER || environment == World.Environment.THE_END) {
             denyPlanting(player, "This crop grows in the Overworld.");
             return;
         }
-        final Climate climate = Climate.of(farmland);
-        final SeasonSchedule planting = plant.getRules().planting();
-        if (!planting.allows(climate, Instant.now())) {
+        final Climate climate = Climate.of(root);
+        final Instant now = Instant.now();
+        if (!planting.allows(climate, now)) {
             final String windows = planting.describe(climate);
             final String climateName = climate.getDisplayName().toLowerCase(Locale.ROOT);
             final String reason = windows.isEmpty()
@@ -111,10 +134,18 @@ public final class PlantingItem implements Mytem {
             denyPlanting(player, reason);
             return;
         }
-        if (!plant.plant(farmland)) return;
+        if (plant != null) {
+            if (!plant.plant(root)) return;
+        } else {
+            final String error = tree.plant(player, root, now);
+            if (error != null) {
+                denyPlanting(player, error);
+                return;
+            }
+        }
         event.setUseInteractedBlock(Event.Result.DENY);
         if (player.getGameMode() != GameMode.CREATIVE) item.subtract(1);
-        farmland.getWorld().playSound(farmland.getLocation().add(0.5, 1.5, 0.5), Sound.ITEM_CROP_PLANT, SoundCategory.MASTER, 1f, 1f);
+        clicked.getWorld().playSound(clicked.getLocation().add(0.5, 1.5, 0.5), Sound.ITEM_CROP_PLANT, SoundCategory.MASTER, 1f, 1f);
     }
 
     private void denyPlanting(final Player player, final String reason) {

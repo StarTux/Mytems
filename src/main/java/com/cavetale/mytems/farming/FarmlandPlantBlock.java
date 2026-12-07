@@ -27,7 +27,7 @@ import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 /** A farmland root and the marked space reserved for its crop. */
 @Getter
-public final class FarmlandPlantBlock implements BlockBehavior.RandomTicking, BlockBehavior.Rendered {
+public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.Rendered {
     private final PlantVariety variety;
     private final FarmlandRules rules;
     private final List<FarmlandStage> stages;
@@ -76,6 +76,15 @@ public final class FarmlandPlantBlock implements BlockBehavior.RandomTicking, Bl
             return;
         }
         new FarmlandTick(this, block, farmland, now, index).run();
+    }
+
+    @Override
+    public void cheatGrowth(final PlacedBlock placement, final Instant now) {
+        BlockMarker.getTag(placement.block(), false, tag -> {
+                FarmingKeys.GROWTH_START.setInstant(tag, now.minus(FarmlandTick.GROWTH_DAY));
+                return true;
+            });
+        randomTick(placement, now);
     }
 
     private int stageIndex(final PersistentDataContainer tag) {

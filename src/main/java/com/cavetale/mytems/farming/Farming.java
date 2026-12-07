@@ -8,6 +8,7 @@ import java.util.Map;
 
 public final class Farming {
     private final Map<PlantVariety, FarmlandPlantBlock> farmlandPlants = new EnumMap<>(PlantVariety.class);
+    private AppleTree appleTree;
 
     public void enable(final BlockRegistry registry) {
         for (PlantVariety variety : PlantVariety.values()) {
@@ -15,6 +16,9 @@ public final class Farming {
                 final FarmlandPlantBlock plant = new FarmlandPlantBlock(variety, rules);
                 plant.register(registry);
                 farmlandPlants.put(variety, plant);
+            } else if (variety == PlantVariety.HONEYCRISP_APPLE && variety.getRules() instanceof FruitTreeRules rules) {
+                appleTree = new AppleTree(variety, rules);
+                appleTree.register(registry);
             } else {
                 // Keep recognizing crop markers until the remaining lifecycles are implemented.
                 registry.register(variety.getHarvestItem().getId(), new BlockBehavior() { }, BlockType.EditPolicy.PROTECT);
@@ -24,5 +28,9 @@ public final class Farming {
 
     FarmlandPlantBlock getFarmlandPlant(final PlantVariety variety) {
         return farmlandPlants.get(variety);
+    }
+
+    AppleTree getAppleTree(final PlantVariety variety) {
+        return variety == PlantVariety.HONEYCRISP_APPLE ? appleTree : null;
     }
 }

@@ -139,7 +139,7 @@ final class PlantRulePresets {
         WateringNeed.MODERATE, 30, 14, true, new HarvestYield(3, 6));
 
     static final FruitTreeRules APPLE = new FruitTreeRules(
-        new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL), 180),
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, SUMMER, FALL), 180),
         new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL), 30, new HarvestYield(10, 15)));
 
     static final FruitTreeRules AVOCADO = new FruitTreeRules(

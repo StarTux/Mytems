@@ -30,7 +30,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
 
-/** Associates persistent renderer entities with a root placement in their own world. */
+/** Associates persistent renderer entities with their owning block marker in the same world. */
 @RequiredArgsConstructor
 public final class BlockRenderers implements Listener {
     private static final NamespacedKey ROOT = NamespacedKey.fromString("mytems:renderer_root");
@@ -64,14 +64,26 @@ public final class BlockRenderers implements Listener {
 
     public void bind(final Entity entity, final Block root) {
         final PlacedBlock placement = placements.findAt(root);
-        if (!root.getWorld().equals(entity.getWorld()) || placement == null || !root.equals(placement.root())) {
-            throw new IllegalArgumentException("Invalid renderer root: " + root);
+        if (placement == null || !root.equals(placement.root())) throw new IllegalArgumentException("Invalid renderer root: " + root);
+        bind(entity, placement);
+    }
+
+    public void bindPart(final Entity entity, final PlacedBlock placement) {
+        if (!(placement.type().behavior() instanceof BlockBehavior.RenderedParts)
+            || !placements.isAt(placement.block(), placement.type())) {
+            throw new IllegalArgumentException("Invalid renderer part: " + placement);
         }
+        bind(entity, placement);
+    }
+
+    private void bind(final Entity entity, final PlacedBlock placement) {
+        final Block owner = placement.block();
+        if (!owner.getWorld().equals(entity.getWorld())) throw new IllegalArgumentException("Renderer owner in a different world");
         prepare(placement);
         final PersistentDataContainer tag = entity.getPersistentDataContainer();
-        tag.set(ROOT, PersistentDataType.INTEGER_ARRAY, Vec3i.of(root).toArray());
+        tag.set(ROOT, PersistentDataType.INTEGER_ARRAY, Vec3i.of(owner).toArray());
         tag.set(TYPE, PersistentDataType.STRING, placement.type().id());
-        tag.set(PLACEMENT, PersistentDataType.STRING, placementId(root));
+        tag.set(PLACEMENT, PersistentDataType.STRING, placementId(owner));
     }
 
     /**
@@ -138,7 +150,8 @@ public final class BlockRenderers implements Listener {
     private void discoverLegacy(final Chunk chunk) {
         if (!chunk.isLoaded() || !chunk.isEntitiesLoaded()) return;
         placements.forEachPlacement(chunk, placement -> {
-                if (placement.type().behavior() instanceof BlockBehavior.Rendered rendered && placement.block().equals(placement.root())) {
+                if (placement.type().behavior() instanceof BlockBehavior.Rendered rendered
+                    && (rendered instanceof BlockBehavior.RenderedParts || placement.block().equals(placement.root()))) {
                     rendered.onRenderersLoad(placement);
                 }
             });
