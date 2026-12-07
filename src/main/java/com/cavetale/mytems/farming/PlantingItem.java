@@ -61,7 +61,7 @@ public final class PlantingItem implements Mytem {
     private void addFarmlandLore(final List<Component> lore, final FarmlandRules rules) {
         final long hours = rules.watering().getDrinkInterval().toHours();
         lore.add(empty());
-        lore.addAll(wrapLore("Plant on farmland and water every " + (hours == 1 ? "hour" : hours + " hours")
+        lore.addAll(wrapLore("Plant on farmland with daylight and water every " + (hours == 1 ? "hour" : hours + " hours")
                              + " for a yield of " + rules.yield().describe() + " after "
                              + rules.growthDays() + " hours of growth.", c -> c.color(GRAY)));
         for (Climate climate : Climate.values()) {

@@ -12,6 +12,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 @RequiredArgsConstructor
 final class FarmlandTick {
     static final Duration GROWTH_DAY = Duration.ofHours(1);
+    private static final int MINIMUM_SKY_LIGHT = 8;
 
     private final FarmlandPlantBlock plant;
     private final Block block;
@@ -54,10 +55,11 @@ final class FarmlandTick {
             FarmingKeys.NEXT_GROWTH_CHECK.setInstant(tag, nextGrowthCheck);
         }
 
+        final boolean daylight = block.getRelative(0, 1, 0).getLightFromSky() >= MINIMUM_SKY_LIGHT;
         // Credit a completed day before checking for the next drink.
-        final boolean grew = FarmingKeys.HYDRATED.getBoolean(tag) && grow(tag);
+        final boolean grew = daylight && FarmingKeys.HYDRATED.getBoolean(tag) && grow(tag);
         final boolean drank = drink(tag);
-        final boolean growing = FarmingKeys.HYDRATED.getBoolean(tag) && !plant.isRipe(tag);
+        final boolean growing = daylight && FarmingKeys.HYDRATED.getBoolean(tag) && !plant.isRipe(tag);
         if (growing && !FarmingKeys.GROWTH_START.has(tag)) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);
             return true;
