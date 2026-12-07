@@ -26,6 +26,8 @@ public interface BlockBehavior {
 
     default void onPlayerInteract(PlayerInteractEvent event, PlacedBlock placement) { }
     default void onBlockBreak(BlockBreakEvent event, PlacedBlock placement) { }
+    /** Observe a break after protection handlers have allowed it. */
+    default void onBlockBreakAllowed(BlockBreakEvent event, PlacedBlock placement) { }
     default void onBlockDamage(BlockDamageEvent event, PlacedBlock placement) { }
 
     /** Called when Bukkit attempts to place a block at a marked position. */

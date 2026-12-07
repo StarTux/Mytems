@@ -1,14 +1,12 @@
 package com.cavetale.mytems.farming;
 
-import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
-import java.time.temporal.TemporalAdjusters;
+import java.util.Set;
 import lombok.Getter;
 import static com.cavetale.core.util.CamelCase.toCamelCase;
-import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 
 @Getter
 public enum Season {
@@ -18,31 +16,34 @@ public enum Season {
     WINTER,
     ;
 
-    private static Season currentSeason = Season.SPRING;
-    private static Instant nextWeekStart = Instant.EPOCH;
+    private static final ZoneOffset ZONE = ZoneOffset.ofHours(-11);
+    private static final LocalDate FIRST_WEEK = LocalDate.of(2024, 12, 30);
+    private static final Season[] CYCLE = values();
     private final String displayName = toCamelCase(" ", this);
 
-    private static void computeSeason() {
-        final LocalDate startDate = LocalDate.of(2025, 1, 1);
-        final LocalDate currentDate = LocalDate.now();
-        final long weeks = ChronoUnit.WEEKS.between(startDate, currentDate);
-        currentSeason = Season.values()[(int) (weeks % 4L)];
-        final LocalDate nextWeekStartDate = currentDate.with(TemporalAdjusters.next(DayOfWeek.MONDAY));
-        nextWeekStart = nextWeekStartDate.atStartOfDay(ZoneId.of("UTC-11")).toInstant();
-        mytemsPlugin().getLogger().info("[Season] New season: " + currentSeason + " until " + nextWeekStart);
+    public static Season getCurrentSeason(final Instant now) {
+        final LocalDate date = LocalDate.ofInstant(now, ZONE);
+        final long weeks = Math.floorDiv(ChronoUnit.DAYS.between(FIRST_WEEK, date), 7L);
+        return CYCLE[Math.floorMod(weeks, CYCLE.length)];
     }
 
-    public static Season getCurrentSeason(Instant now) {
-        if (now.isAfter(nextWeekStart)) {
-            computeSeason();
-        }
-        return currentSeason;
+    public static Instant getNextWeekStart(final Instant now) {
+        final LocalDate date = LocalDate.ofInstant(now, ZONE);
+        final long weeks = Math.floorDiv(ChronoUnit.DAYS.between(FIRST_WEEK, date), 7L);
+        return FIRST_WEEK.plusWeeks(weeks + 1L).atStartOfDay().toInstant(ZONE);
     }
 
-    public static Instant getNextWeekStart(Instant now) {
-        if (now.isAfter(nextWeekStart)) {
-            computeSeason();
+    /**
+     * Check the season changes since a crop was last active, including
+     * seasons that passed with its chunk unloaded.
+     */
+    static boolean stayedInSeason(final Instant nextSeasonCheck, final Instant now, final Set<Season> seasons) {
+        Instant boundary = nextSeasonCheck;
+        // After one complete cycle we have checked every season.
+        for (int i = 0; i < CYCLE.length && !boundary.isAfter(now); i += 1) {
+            if (!seasons.contains(getCurrentSeason(boundary))) return false;
+            boundary = boundary.plus(7L, ChronoUnit.DAYS);
         }
-        return nextWeekStart;
+        return true;
     }
 }

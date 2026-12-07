@@ -38,6 +38,7 @@ public enum Climate {
         case "savanna":
         case "savanna_plateau":
         case "sparse_jungle":
+        case "stony_peaks":
         case "warm_ocean":
         case "windswept_savanna":
         case "wooded_badlands":
@@ -88,7 +89,6 @@ public enum Climate {
         case "crimson_forest":
         case "nether_wastes":
         case "soul_sand_valley":
-        case "stony_peaks":
         case "warped_forest":
             return NETHER;
         case "end_barrens":

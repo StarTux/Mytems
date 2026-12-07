@@ -1,8 +1,8 @@
 package com.cavetale.mytems.farming;
 
+import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -64,34 +64,38 @@ public final class FarmingSeeds implements Mytem {
                     + " plant grows in the " + String.join(" and ", seasonNames)
                     + " in " + String.join(" or ", climateNames) + " climates.";
                 tooltip.addAll(wrapLore(firstSection, c -> c.color(GRAY)));
-                if (farmingPlantType.getWateringNeed() != WateringNeed.NONE) {
-                    final String secondSection = "Water "
-                        + (farmingPlantType.getWateringNeed() != WateringNeed.THIRSTY
-                           ? "every day"
-                           : farmingPlantType.getWateringNeed() != WateringNeed.MODERATE
-                           ? "every other day"
-                           : "every 4-5 days")
-                        + " and you can harvest "
-                        + (farmingPlantType.getMinYield() == farmingPlantType.getMaxYield()
-                           ? (farmingPlantType.getMinYield() == 1
-                              ? "1 crop"
-                              : "" + farmingPlantType.getMinYield() + " crops")
-                           : farmingPlantType.getMinYield() + "-" + farmingPlantType.getMaxYield() + " crops")
-                        + " after " + farmingPlantType.getGrowthTime() + " days.";
-                    tooltip.add(empty());
-                    tooltip.addAll(wrapLore(secondSection, c -> c.color(GRAY)));
-                }
-                if (farmingPlantType.doesRegrow()) {
-                    final String thirdSection = farmingPlantType.isPerennial()
-                        ? "This plant bears fruit multiple times and can survive in the off-season."
-                        : "This plant bears fruit multiple times while in season.";
-                    tooltip.add(empty());
-                    tooltip.addAll(wrapLore(thirdSection, c -> c.color(GRAY)));
+                if (farmingPlantType.getPlantLocation().isOnFarmland()) {
+                    addFarmlandLore(tooltip);
                 }
                 tooltip(meta, tooltip);
                 key.markItemMeta(meta);
             });
         farmingPlantType.enable();
+    }
+
+    private void addFarmlandLore(final List<Component> tooltip) {
+        final long hours = farmingPlantType.getWateringNeed().getDrinkInterval().toHours();
+        final int min = farmingPlantType.getMinYield();
+        final int max = farmingPlantType.getMaxYield();
+        final String yield = min == max ? Integer.toString(min) : min + "-" + max;
+        final String light = switch (farmingPlantType.getLightRequirement()) {
+        case FULL_SUN -> "full sun";
+        case PARTIAL_SHADE -> "partial shade";
+        case SHADE, NONE -> "shade";
+        };
+        tooltip.add(empty());
+        tooltip.addAll(wrapLore("Plant on farmland in " + light + ". Water every "
+                                + (hours == 1 ? "hour" : hours + " hours")
+                                + " for a yield of " + yield + " after "
+                                + farmingPlantType.getGrowthTime() + " hours of growth.", c -> c.color(GRAY)));
+        final String harvest = farmingPlantType.doesRegrow()
+            ? "Right-click the farmland with an empty hand to harvest and let it regrow."
+            : "Left-click the farmland to harvest.";
+        tooltip.add(empty());
+        tooltip.addAll(wrapLore(harvest, c -> c.color(GRAY)));
+        if (farmingPlantType.isPerennial()) {
+            tooltip.addAll(wrapLore("This plant keeps its growth in the off-season.", c -> c.color(GRAY)));
+        }
     }
 
     @Override
@@ -100,44 +104,40 @@ public final class FarmingSeeds implements Mytem {
     }
 
     @Override
-    public void onPlayerRightClick(PlayerInteractEvent event, Player player, ItemStack item) {
+    public void onPlayerRightClick(final PlayerInteractEvent event, final Player player, final ItemStack item) {
+        if (event.useItemInHand() == Event.Result.DENY || event.useInteractedBlock() == Event.Result.DENY) return;
         event.setUseItemInHand(Event.Result.DENY);
-        if (!event.hasBlock()) return;
-        if (farmingPlantType.getPlantLocation().isOnFarmland()) {
-            final Block farmland = event.getClickedBlock();
-            if (farmland.getType() != Material.FARMLAND) return;
-            if (event.getBlockFace() != BlockFace.UP) return;
-            if (BlockMarker.hasId(farmland)) return;
-            final Season season = Season.getCurrentSeason(Instant.now());
-            if (!farmingPlantType.getSeasons().contains(season)) {
-                player.sendMessage(textOfChildren(text("Cannot plant ", RED),
-                                                  key,
-                                                  text(farmingPlantType.getDisplayName(), GOLD),
-                                                  text(" during ", RED),
-                                                  text(season.getDisplayName(), GOLD)));
-                player.playSound(player, Sound.BLOCK_VAULT_CLOSE_SHUTTER, SoundCategory.MASTER, 1f, 0.5f);
-                return;
-            }
-            final Climate climate = Climate.of(farmland.getBiome());
-            if (!farmingPlantType.getClimates().contains(climate)) {
-                player.sendMessage(textOfChildren(text("Cannot plant ", RED),
-                                                  key,
-                                                  text(farmingPlantType.getDisplayName(), GOLD),
-                                                  text(" in a ", RED),
-                                                  text(climate.getDisplayName(), GOLD),
-                                                  text(" climate", RED)));
-                player.playSound(player, Sound.BLOCK_VAULT_CLOSE_SHUTTER, SoundCategory.MASTER, 1f, 0.5f);
-                return;
-            }
-            final GrowthStage growthStage = farmingPlantType.getGrowthStages().get(0);
-            if (!growthStage.checkAdditionalBlocksAreEmpty(farmland)) return;
-            // No return
-            if (player.getGameMode() != GameMode.CREATIVE) {
-                item.subtract(1);
-            }
-            blockRegistry().getPlacements().place(farmland, farmingPlantType.getBlockType());
-            growthStage.place(farmland);
-            farmland.getWorld().playSound(farmland.getLocation().add(0.5, 1.5, 0.5), Sound.ITEM_CROP_PLANT, SoundCategory.MASTER, 1f, 1f);
+        final Block farmland = event.getClickedBlock();
+        if (farmland == null || !(farmingPlantType.getPlantBlock() instanceof FarmlandPlantBlock plant)) return;
+        if (farmland.getType() != Material.FARMLAND || event.getBlockFace() != BlockFace.UP) return;
+        if (blockRegistry().getPlacements().isMarked(farmland)) return;
+        if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, farmland)) return;
+        final Season season = Season.getCurrentSeason(Instant.now());
+        if (!farmingPlantType.getSeasons().contains(season)) {
+            player.sendMessage(textOfChildren(
+                                   text("Cannot plant ", RED),
+                                   key,
+                                   text(farmingPlantType.getDisplayName(), GOLD),
+                                   text(" during ", RED),
+                                   text(season.getDisplayName(), GOLD)));
+            player.playSound(player, Sound.BLOCK_VAULT_CLOSE_SHUTTER, SoundCategory.MASTER, 1f, 0.5f);
+            return;
         }
+        final Climate climate = Climate.of(farmland.getBiome());
+        if (!farmingPlantType.getClimates().contains(climate)) {
+            player.sendMessage(textOfChildren(
+                                   text("Cannot plant ", RED),
+                                   key,
+                                   text(farmingPlantType.getDisplayName(), GOLD),
+                                   text(" in a ", RED),
+                                   text(climate.getDisplayName(), GOLD),
+                                   text(" climate", RED)));
+            player.playSound(player, Sound.BLOCK_VAULT_CLOSE_SHUTTER, SoundCategory.MASTER, 1f, 0.5f);
+            return;
+        }
+        if (!plant.plant(farmland)) return;
+        event.setUseInteractedBlock(Event.Result.DENY);
+        if (player.getGameMode() != GameMode.CREATIVE) item.subtract(1);
+        farmland.getWorld().playSound(farmland.getLocation().add(0.5, 1.5, 0.5), Sound.ITEM_CROP_PLANT, SoundCategory.MASTER, 1f, 1f);
     }
 }

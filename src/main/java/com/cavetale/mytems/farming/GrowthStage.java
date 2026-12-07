@@ -20,8 +20,7 @@ import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
  * Represent one growth stage of a plant, with everything we need to
  * know to place and remove said stage, and keep it updated.
  *
- * These method will be used from the corresponding FarmingSeeds
- * object.
+ * The block markers and renderer are updated outside root tag writes.
  */
 @Getter
 @RequiredArgsConstructor
@@ -479,29 +478,12 @@ public enum GrowthStage {
         return namespacedKey(name().toLowerCase());
     }
 
-    public boolean checkAdditionalBlocksAreEmpty(Block farmland) {
+    public boolean canPlace(final Block farmland) {
         for (Vec3i v : model.getAdditionalBlockVectors()) {
+            if (farmland.getY() + v.y >= farmland.getWorld().getMaxHeight()) return false;
             final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
-            // If this block already belongs to us, we skip the check
-            if (belongsTo(additionalBlock, farmland)) {
-                continue;
-            }
-            // Check if block is empty and not marked
             if (!additionalBlock.isEmpty()) return false;
-            if (BlockMarker.hasId(additionalBlock)) return false;
-        }
-        return true;
-    }
-
-    public boolean checkAdditionalBlocksConsistency(Block farmland) {
-        for (Vec3i v : model.getAdditionalBlockVectors()) {
-            final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
-            if (!belongsTo(additionalBlock, farmland)) {
-                return false;
-            }
-            if (!additionalBlock.isEmpty()) {
-                return false;
-            }
+            if (BlockMarker.hasId(additionalBlock) && !belongsTo(additionalBlock, farmland)) return false;
         }
         return true;
     }
@@ -511,20 +493,14 @@ public enum GrowthStage {
         return placement != null && placement.type() == farmingPlantType.getBlockType() && farmland.equals(placement.root());
     }
 
-    /**
-     * Place this growth stage in this world, that is:
-     *
-     * - Mark all additional blocks with the crop id.
-     * - Spawn the item display that represents this plant.
-     *
-     * The farmland block will be left unchanged.  It is assumed that
-     * it was set up during the planting.
-     */
-    public void place(Block farmland) {
+    void placeParts(final Block farmland) {
         for (Vec3i v : model.getAdditionalBlockVectors()) {
             final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
             blockRegistry().getPlacements().place(additionalBlock, farmland, farmingPlantType.getBlockType());
         }
+    }
+
+    private void spawnDisplay(final Block farmland) {
         farmland.getWorld().spawn(displayLocation(farmland), ItemDisplay.class, e -> {
                 final ItemStack plantItem = new ItemStack(Material.SHORT_GRASS);
                 plantItem.setData(DataComponentTypes.ITEM_MODEL, getNamespacedKey());
@@ -534,11 +510,22 @@ public enum GrowthStage {
             });
     }
 
+    void ensureDisplay(final Block farmland) {
+        final List<ItemDisplay> displays = findDisplays(farmland);
+        if (displays.isEmpty()) {
+            spawnDisplay(farmland);
+            return;
+        }
+        for (int i = 1; i < displays.size(); i += 1) {
+            displays.get(i).remove();
+        }
+    }
+
     private Location displayLocation(final Block farmland) {
         return farmland.getLocation().add(0.5, 1.5 + model.getOffsetY() - 0.0625, 0.5);
     }
 
-    List<ItemDisplay> findDisplays(final Block farmland) {
+    private List<ItemDisplay> findDisplays(final Block farmland) {
         return blockRegistry().getPlacements().getRenderers().findItemDisplays(farmland, displayLocation(farmland), display -> {
                 final ItemStack item = display.getItemStack();
                 return farmingPlantType.getCropItem().isEntity(display) && item.getType() == Material.SHORT_GRASS
@@ -546,17 +533,14 @@ public enum GrowthStage {
             });
     }
 
-    /**
-     * Remove this growth stage from the world, undoing everything
-     * that was done in the setup method.
-     */
-    public void remove(Block farmland) {
-        final List<ItemDisplay> displays = findDisplays(farmland);
+    void remove(final Block farmland) {
+        findDisplays(farmland).forEach(ItemDisplay::remove);
         for (Vec3i v : model.getAdditionalBlockVectors()) {
+            if (farmland.getY() + v.y >= farmland.getWorld().getMaxHeight()) continue;
             final Block additionalBlock = farmland.getRelative(v.x, v.y, v.z);
-            if (BlockMarker.hasId(additionalBlock) && !belongsTo(additionalBlock, farmland)) continue;
-            blockRegistry().getPlacements().remove(additionalBlock, farmingPlantType.getBlockType());
+            if (belongsTo(additionalBlock, farmland)) {
+                blockRegistry().getPlacements().remove(additionalBlock, farmingPlantType.getBlockType());
+            }
         }
-        displays.forEach(ItemDisplay::remove);
     }
 }

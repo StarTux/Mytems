@@ -95,6 +95,11 @@ public final class BlockRegistry implements Listener {
         }
     }
 
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    private void onBlockBreakAllowed(final BlockBreakEvent event) {
+        handle(event.getBlock(), null, (behavior, placement) -> behavior.onBlockBreakAllowed(event, placement));
+    }
+
     @EventHandler(priority = EventPriority.LOW)
     private void onBlockDamage(final BlockDamageEvent event) {
         final Block block = event.getBlock();
