@@ -13,7 +13,7 @@ public enum FarmingKeys {
     HIBERNATING,
     HYDRATED,
     LAST_DRINK,
-    NEXT_SEASON_CHECK,
+    NEXT_GROWTH_CHECK,
     RIPE,
     TOTAL_AGE,
     ;

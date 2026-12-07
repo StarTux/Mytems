@@ -1,0 +1,186 @@
+package com.cavetale.mytems.farming;
+
+import java.util.Map;
+import java.util.Set;
+import static com.cavetale.mytems.farming.Climate.*;
+import static com.cavetale.mytems.farming.Season.*;
+import static com.cavetale.mytems.farming.SeasonWindow.*;
+
+/** Shared growing rules selected explicitly by each variety. */
+final class PlantRulePresets {
+    static final FarmlandRules BEET = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 21, 0, false, new HarvestYield(3, 5));
+
+    static final FarmlandRules CABBAGE = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 28, 0, false, new HarvestYield(1, 1));
+
+    static final FarmlandRules CARROT = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 21, 0, false, new HarvestYield(3, 6));
+
+    static final FarmlandRules GARLIC = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 30, 0, false, new HarvestYield(4, 8));
+
+    static final FarmlandRules LEEK = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 35, 0, false, new HarvestYield(1, 1));
+
+    static final FarmlandRules LETTUCE = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 14, 7, false, new HarvestYield(1, 1));
+
+    static final FarmlandRules ONION = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 28, 0, false, new HarvestYield(3, 5));
+
+    static final FarmlandRules PARSNIP = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 30, 0, false, new HarvestYield(2, 4));
+
+    static final FarmlandRules PINEAPPLE = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 90, 0, true, new HarvestYield(1, 1));
+
+    static final FarmlandRules POTATO = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SPRING),
+        SeasonSchedule.growth(SPRING), WateringNeed.MODERATE, 28, 0, false, new HarvestYield(3, 6));
+
+    static final FarmlandRules RADISH = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 14, 0, false, new HarvestYield(3, 5));
+
+    static final FarmlandRules CORN = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 0, false, new HarvestYield(2, 4));
+
+    static final FarmlandRules OAT = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.MODERATE, 28, 0, false, new HarvestYield(5, 10));
+
+    static final FarmlandRules WHEAT = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SPRING, FALL),
+        SeasonSchedule.growth(SPRING, FALL), WateringNeed.MODERATE, 28, 0, false, new HarvestYield(5, 10));
+
+    static final FarmlandRules PUMPKIN = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, HOT), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.HARDY, 45, 0, false, new HarvestYield(1, 1));
+
+    static final FarmlandRules SQUASH = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, HOT), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 35, 0, false, new HarvestYield(2, 4));
+
+    static final FarmlandRules MELON = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 35, 0, false, new HarvestYield(1, 1));
+
+    static final FarmlandRules HONEYDEW = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 35, 0, false, new HarvestYield(1, 1));
+
+    static final FarmlandRules RICE = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.THIRSTY, 30, 0, false, new HarvestYield(10, 15));
+
+    static final FarmlandRules BERRY = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 14, true, new HarvestYield(5, 10));
+
+    static final FarmlandRules BLACKBERRY = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 14, true, new HarvestYield(5, 10));
+
+    static final FarmlandRules BLUEBERRY = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, COOL), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 90, 14, true, new HarvestYield(5, 10));
+
+    static final FarmlandRules COFFEE = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.HARDY, 180, 30, true, new HarvestYield(10, 15));
+
+    static final FarmlandRules EGGPLANT = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 35, 0, false, new HarvestYield(2, 4));
+
+    static final FarmlandRules GOOSEBERRY = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, COOL), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 14, true, new HarvestYield(5, 10));
+
+    static final FarmlandRules PEPPER = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 0, false, new HarvestYield(3, 6));
+
+    static final FarmlandRules PLANTAIN = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 90, 30, true, new HarvestYield(5, 10));
+
+    static final FarmlandRules RASPBERRY = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SUMMER),
+        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 14, true, new HarvestYield(5, 10));
+
+    static final FarmlandRules STRAWBERRY = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER),
+        SeasonSchedule.growth(SPRING, SUMMER), WateringNeed.MODERATE, 30, 7, true, new HarvestYield(3, 8));
+
+    static final FarmlandRules TEA = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER),
+        SeasonSchedule.growth(SPRING, SUMMER), WateringNeed.HARDY, 180, 30, true, new HarvestYield(10, 10));
+
+    static final FarmlandRules TOMATO = new FarmlandRules(
+        new SeasonSchedule(Map.of(
+            TEMPERATE, Set.of(LATE_SPRING, EARLY_SUMMER, HIGH_SUMMER, LATE_SUMMER),
+            HOT, Set.of(EARLY_SPRING, HIGH_SPRING, LATE_SPRING, EARLY_SUMMER))),
+        new SeasonSchedule(Map.of(
+            COOL, SeasonWindow.growthWindows(SPRING, SUMMER),
+            TEMPERATE, SeasonWindow.growthWindows(SPRING, SUMMER),
+            HOT, SeasonWindow.growthWindows(SPRING))),
+        WateringNeed.MODERATE, 30, 14, true, new HarvestYield(3, 6));
+
+    static final FruitTreeRules APPLE = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL), 180),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL), 30, new HarvestYield(10, 15)));
+
+    static final FruitTreeRules AVOCADO = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 270),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 30, new HarvestYield(5, 10)));
+
+    static final FruitTreeRules BANANA = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 120),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 30, new HarvestYield(10, 15)));
+
+    static final FruitTreeRules CHERRY = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER), 180),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER), 30, new HarvestYield(15, 20)));
+
+    static final FruitTreeRules COCONUT = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 365),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 30, new HarvestYield(3, 5)));
+
+    static final FruitTreeRules FIG = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 120),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 30, new HarvestYield(10, 15)));
+
+    static final FruitTreeRules LEMON = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 180),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 30, new HarvestYield(5, 10)));
+
+    static final FruitTreeRules OLIVE = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 270),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 30, new HarvestYield(10, 15)));
+
+    static final FruitTreeRules ORANGE = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 180),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 30, new HarvestYield(10, 15)));
+
+    static final FruitTreeRules PLUM = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE), SUMMER), 180),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE), SUMMER), 30, new HarvestYield(10, 15)));
+
+    static final FruitTreeRules COCOA = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 365),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 30, new HarvestYield(5, 10)));
+
+    private PlantRulePresets() { }
+}

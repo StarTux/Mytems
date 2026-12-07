@@ -2,9 +2,13 @@ package com.cavetale.mytems.farming;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.block.BlockBehavior;
+import com.cavetale.mytems.block.BlockRegistry;
+import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Instant;
+import java.util.List;
+import lombok.Getter;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -22,16 +26,28 @@ import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 /** A farmland root and the marked space reserved for its crop. */
-public final class FarmlandPlantBlock extends AbstractPlantBlock implements BlockBehavior.RandomTicking, BlockBehavior.Rendered {
-    public FarmlandPlantBlock(final FarmingPlantType type) {
-        super(type);
+@Getter
+public final class FarmlandPlantBlock implements BlockBehavior.RandomTicking, BlockBehavior.Rendered {
+    private final PlantVariety variety;
+    private final FarmlandRules rules;
+    private final List<FarmlandStage> stages;
+    private BlockType blockType;
+
+    FarmlandPlantBlock(final PlantVariety variety, final FarmlandRules rules) {
+        this.variety = variety;
+        this.rules = rules;
+        this.stages = variety.getFarmlandModels().stream().map(model -> new FarmlandStage(model, variety.getHarvestItem())).toList();
+    }
+
+    void register(final BlockRegistry registry) {
+        blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
     }
 
     boolean plant(final Block block) {
-        final GrowthStage stage = type.getGrowthStages().getFirst();
+        final FarmlandStage stage = stages.getFirst();
         if (!block.getChunk().isEntitiesLoaded() || !stage.canPlace(block)) return false;
-        blockRegistry().getPlacements().place(block, type.getBlockType());
-        stage.placeParts(block);
+        blockRegistry().getPlacements().place(block, blockType);
+        stage.placeParts(block, blockType);
         stage.ensureDisplay(block);
         return true;
     }
@@ -41,9 +57,9 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock implements Bloc
         final Block block = placement.block();
         final PersistentDataContainer tag = BlockMarker.getTag(block);
         if (tag == null || !(block.getBlockData() instanceof Farmland)) return;
-        final GrowthStage stage = type.getGrowthStages().get(stageIndex(tag));
+        final FarmlandStage stage = stages.get(stageIndex(tag));
         if (stage.canPlace(block)) {
-            stage.placeParts(block);
+            stage.placeParts(block, blockType);
             stage.ensureDisplay(block);
         }
     }
@@ -55,7 +71,7 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock implements Bloc
         final PersistentDataContainer tag = BlockMarker.getTag(block);
         if (tag == null) return;
         final int index = stageIndex(tag);
-        if (!(block.getBlockData() instanceof Farmland farmland) || !type.getGrowthStages().get(index).canPlace(block)) {
+        if (!(block.getBlockData() instanceof Farmland farmland) || !stages.get(index).canPlace(block)) {
             removePlant(block, index);
             return;
         }
@@ -63,28 +79,28 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock implements Bloc
     }
 
     private int stageIndex(final PersistentDataContainer tag) {
-        return Math.clamp(FarmingKeys.GROWTH_STAGE.getInt(tag, 0), 0, type.getGrowthStages().size() - 1);
+        return Math.clamp(FarmingKeys.GROWTH_STAGE.getInt(tag, 0), 0, stages.size() - 1);
     }
 
     int stageForAge(final int age) {
-        return age * (type.getGrowthStages().size() - 1) / type.getGrowthTime();
+        return age * (stages.size() - 1) / rules.growthDays();
     }
 
     boolean isRipe(final PersistentDataContainer tag) {
-        return FarmingKeys.AGE.getInt(tag, 0) >= type.getGrowthTime();
+        return FarmingKeys.AGE.getInt(tag, 0) >= rules.growthDays();
     }
 
     void replaceStage(final Block block, final int oldIndex, final int newIndex) {
         if (oldIndex == newIndex) return;
-        type.getGrowthStages().get(oldIndex).remove(block);
-        final GrowthStage newStage = type.getGrowthStages().get(newIndex);
-        newStage.placeParts(block);
+        stages.get(oldIndex).remove(block, blockType);
+        final FarmlandStage newStage = stages.get(newIndex);
+        newStage.placeParts(block, blockType);
         newStage.ensureDisplay(block);
     }
 
     private void removePlant(final Block block, final int index) {
-        type.getGrowthStages().get(index).remove(block);
-        blockRegistry().getPlacements().remove(block, type.getBlockType());
+        stages.get(index).remove(block, blockType);
+        blockRegistry().getPlacements().remove(block, blockType);
     }
 
     @Override
@@ -103,7 +119,7 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock implements Bloc
         if (tag == null) return;
         removePlant(block, stageIndex(tag));
         if (block.getType() == Material.FARMLAND && event.isDropItems()
-            && event.getPlayer().getGameMode() != GameMode.CREATIVE && canHarvest(tag, Instant.now())) {
+            && event.getPlayer().getGameMode() != GameMode.CREATIVE && canHarvest(tag, block, Instant.now())) {
             dropCrop(block);
         }
     }
@@ -111,7 +127,7 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock implements Bloc
     @Override
     public void onPlayerInteract(final PlayerInteractEvent event, final PlacedBlock placement) {
         if (event.getHand() != EquipmentSlot.HAND || event.useInteractedBlock() == Event.Result.DENY) return;
-        if (type.doesRegrow()) {
+        if (rules.doesRegrow()) {
             if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.hasItem()) return;
         } else if (event.getAction() != Action.LEFT_CLICK_BLOCK) {
             return;
@@ -121,12 +137,12 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock implements Bloc
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) return;
         final PersistentDataContainer tag = BlockMarker.getTag(block);
         final Instant now = Instant.now();
-        if (tag == null || !canHarvest(tag, now)) return;
+        if (tag == null || !canHarvest(tag, block, now)) return;
         final int oldIndex = stageIndex(tag);
-        if (type.doesRegrow()) {
-            final int newAge = type.getGrowthTime() - type.getRegrowthTime();
+        if (rules.doesRegrow()) {
+            final int newAge = rules.growthDays() - rules.regrowthDays();
             final int newIndex = stageForAge(newAge);
-            if (!type.getGrowthStages().get(newIndex).canPlace(block)) return;
+            if (!stages.get(newIndex).canPlace(block)) return;
             BlockMarker.getTag(block, false, writable -> {
                     FarmingKeys.RIPE.setBoolean(writable, false);
                     FarmingKeys.AGE.setInt(writable, newAge);
@@ -142,19 +158,20 @@ public final class FarmlandPlantBlock extends AbstractPlantBlock implements Bloc
         dropCrop(block);
     }
 
-    private boolean canHarvest(final PersistentDataContainer tag, final Instant now) {
-        return isRipe(tag) && type.getSeasons().contains(Season.getCurrentSeason(now))
-            && (type.isPerennial() || !skippedOffSeason(tag, now));
+    private boolean canHarvest(final PersistentDataContainer tag, final Block block, final Instant now) {
+        if (!isRipe(tag)) return false;
+        final Climate climate = Climate.of(block);
+        return rules.canGrow(climate, now) && (rules.perennial() || !skippedOffSeason(tag, climate, now));
     }
 
-    boolean skippedOffSeason(final PersistentDataContainer tag, final Instant now) {
-        return FarmingKeys.NEXT_SEASON_CHECK.has(tag)
-            && !Season.stayedInSeason(FarmingKeys.NEXT_SEASON_CHECK.getInstant(tag), now, type.getSeasons());
+    boolean skippedOffSeason(final PersistentDataContainer tag, final Climate climate, final Instant now) {
+        return FarmingKeys.NEXT_GROWTH_CHECK.has(tag)
+            && !rules.stayedInGrowthWindow(climate, FarmingKeys.NEXT_GROWTH_CHECK.getInstant(tag), now);
     }
 
     private void dropCrop(final Block block) {
         final Location location = block.getLocation().add(0.5, 1.0, 0.5);
-        block.getWorld().dropItem(location, type.getCropItem().createItemStack(type.rollRandomYield()));
+        block.getWorld().dropItem(location, variety.getHarvestItem().createItemStack(rules.yield().roll()));
         block.getWorld().playSound(location, Sound.BLOCK_ROOTED_DIRT_BREAK, SoundCategory.MASTER, 2f, 0.8f);
         block.getWorld().playSound(location, Sound.ENTITY_SNIFFER_DROP_SEED, SoundCategory.MASTER, 0.5f, 0.5f);
         block.getWorld().spawnParticle(Particle.BLOCK, location, 16, 0.125, 0.125, 0.125, 0.0, Material.FARMLAND.createBlockData());

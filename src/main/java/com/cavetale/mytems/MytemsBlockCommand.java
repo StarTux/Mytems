@@ -83,7 +83,7 @@ public final class MytemsBlockCommand {
             }
             farmPlantBlock.randomTick(placement, now);
         }
-        player.sendMessage(textOfChildren(text(farmPlantBlock.getType().getDisplayName(), WHITE),
+        player.sendMessage(textOfChildren(text(farmPlantBlock.getVariety().getDisplayName(), WHITE),
                                           text(" attempted to grow ", YELLOW),
                                           text(days, WHITE),
                                           text(" day" + (days != 1 ? "s" : "") + ": ", YELLOW),
@@ -110,9 +110,9 @@ public final class MytemsBlockCommand {
             throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
         }
         final var it = BlockMarker.getTag(block, false, tag -> {
-                final Instant inst = Instant.now().minus(farmlandPlantBlock.getType().getWateringNeed().getDrinkInterval());
+                final Instant inst = Instant.now().minus(farmlandPlantBlock.getRules().watering().getDrinkInterval());
                 FarmingKeys.LAST_DRINK.setInstant(tag, inst);
-                player.sendMessage(textOfChildren(text("Growth start was set to ", YELLOW),
+                player.sendMessage(textOfChildren(text("Last drink was set to ", YELLOW),
                                                   text("" + inst, WHITE),
                                                   text(": ", YELLOW),
                                                   text("" + Vec3i.of(block), WHITE)));

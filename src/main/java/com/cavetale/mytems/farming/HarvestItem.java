@@ -12,11 +12,8 @@ import static com.cavetale.mytems.util.Items.tooltip;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
 
-/**
- * Block registration happens in the FarmingSeeds class.
- */
 @RequiredArgsConstructor @Getter
-public final class FarmingCrop implements Mytem {
+public final class HarvestItem implements Mytem {
     private final Mytems key;
     private ItemStack prototype;
     private Component displayName;

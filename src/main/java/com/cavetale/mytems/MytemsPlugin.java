@@ -8,6 +8,7 @@ import com.cavetale.mytems.block.BlockBreakListener;
 import com.cavetale.mytems.block.BlockDamageListener;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.chair.Chairs;
+import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.item.photo.Photo;
 import com.cavetale.mytems.loot.LootTableListener;
 import com.cavetale.mytems.session.Session;
@@ -62,6 +63,7 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
     private List<CustomMytemSlot> customMytemSlots = new ArrayList<>();
     private boolean fixAllPlayerInventoriesScheduled = false;
     private final BlockRegistry blockRegistry = new BlockRegistry();
+    private final Farming farming = new Farming();
 
     @Override
     public void onLoad() {
@@ -79,6 +81,7 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
         damageListener.enable();
         new TradeListener().enable();
         enableItems();
+        farming.enable(blockRegistry);
         fixAllPlayerInventoriesLater();
         sessions.enable();
         Gui.enable();

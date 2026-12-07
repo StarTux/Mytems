@@ -31,15 +31,15 @@ public final class TestFarmingGenerator {
     private void generate() throws IOException {
         final File folder = new File("/home/startux/src/bukkit/CavetaleResourcePack/src/farming/");
         final File itemFolder = new File("/home/startux/src/bukkit/CavetaleResourcePack/src/resourcepack/assets/mytems/textures/item/farming/");
-        final List<String> farmingPlantTypeLines = new ArrayList<>();
-        final List<String> growthStageLines = new ArrayList<>();
+        final List<String> varietyLines = new ArrayList<>();
+        final List<String> modelLines = new ArrayList<>();
         final List<String> mytemsLines = new ArrayList<>();
         final Set<File> cropFiles = new HashSet<>();
         final Set<File> seedFiles = new HashSet<>();
         final Set<String> cropGroups = new HashSet<>();
         for (CropGroup it : CropGroup.values()) cropGroups.add(it + "");
         for (File plantFolder : folder.listFiles()) {
-            if (FarmingPlantType.find(plantFolder.getName()) != null) continue;
+            if (PlantVariety.find(plantFolder.getName()) != null) continue;
             final String plantTypeSmall = plantFolder.getName();
             final String plantType = plantTypeSmall.toUpperCase();
             final String[] tmp = plantType.split("_");
@@ -47,7 +47,7 @@ public final class TestFarmingGenerator {
             cropGroups.add(cropGroup);
             final String[] stageNames = plantFolder.list();
             Arrays.sort(stageNames);
-            growthStageLines.add("");
+            modelLines.add("");
             for (String stageName : stageNames) {
                 if (!stageName.endsWith(".png")) continue;
                 final File file = new File(plantFolder, stageName);
@@ -66,7 +66,7 @@ public final class TestFarmingGenerator {
                 };
                 stageName = stageName.toUpperCase();
                 stageName = stageName.substring(0, stageName.length() - 4);
-                growthStageLines.add(stageName + "(FarmingPlantType." + plantType + ", Model." + model + "),");
+                modelLines.add(stageName + "(\"" + plantTypeSmall + "\", Shape." + model + "),");
             }
             // Find the crops
             File cropFile = new File(itemFolder, plantTypeSmall + ".png");
@@ -79,7 +79,7 @@ public final class TestFarmingGenerator {
             cropFiles.add(cropFile);
             String cropName = cropFile.getName();
             cropName = cropName.substring(0, cropName.length() - 4);
-            mytemsLines.add(cropName.toUpperCase() + "(FarmingCrop.class, STICK, 0x" + Integer.toHexString(nextChar()) + ", MytemsCategory.FOOD),");
+            mytemsLines.add(cropName.toUpperCase() + "(HarvestItem.class, STICK, 0x" + Integer.toHexString(nextChar()) + ", MytemsCategory.FOOD),");
             // Find the seeds
             File seedFile = new File(itemFolder, plantTypeSmall + "_seeds.png");
             if (!seedFile.exists()) seedFile = new File(itemFolder, plantTypeSmall + "_spores.png");
@@ -87,9 +87,9 @@ public final class TestFarmingGenerator {
             seedFiles.add(seedFile);
             String seedName = seedFile.getName();
             seedName = seedName.substring(0, seedName.length() - 4);
-            mytemsLines.add(seedName.toUpperCase() + "(FarmingSeeds.class, STICK, 0x" + Integer.toHexString(nextChar()) + ", MytemsCategory.SEEDS),");
+            mytemsLines.add(seedName.toUpperCase() + "(PlantingItem.class, STICK, 0x" + Integer.toHexString(nextChar()) + ", MytemsCategory.SEEDS),");
             // Finish plant
-            farmingPlantTypeLines.add(plantType + "(CropGroup." + cropGroup + ", GrowthType.UNKNOWN, Mytems." + cropName.toUpperCase() + ", Mytems." + seedName.toUpperCase() + "),");
+            varietyLines.add(plantType + "(CropGroup." + cropGroup + ", Mytems." + cropName.toUpperCase() + ", Mytems." + seedName.toUpperCase() + ", null),");
         }
         for (File file : itemFolder.listFiles()) {
             if (cropFiles.contains(file)) continue;
@@ -100,12 +100,12 @@ public final class TestFarmingGenerator {
             throw new IllegalStateException("Unexpected file: " + file);
         }
         System.out.println("");
-        System.out.println("// Farming Plant Type");
+        System.out.println("// Plant Varieties");
         System.out.println("");
-        for (String it : farmingPlantTypeLines) System.out.println(it);
+        for (String it : varietyLines) System.out.println(it);
         System.out.println("");
-        System.out.println("// Growth Stages");
-        for (String it : growthStageLines) System.out.println(it);
+        System.out.println("// Plant Models");
+        for (String it : modelLines) System.out.println(it);
         System.out.println("");
         System.out.println("// Mytems");
         System.out.println("");
