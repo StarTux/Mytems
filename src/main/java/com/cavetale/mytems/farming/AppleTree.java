@@ -615,6 +615,8 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
             reconcileDisplay(new PlacedBlock(block, blockType), null, part.kind() == Kind.SOIL);
         }
         parts.remove(part);
+        // Detached underground roots remain in the world as ordinary rooted dirt.
+        if (part.kind() == Kind.ROOT) return;
         if (!block.equals(brokenByPlayer) && part.kind() != Kind.SOIL && part.kind() != Kind.SAPLING
             && block.getType() == material(part.kind())) {
             block.breakNaturally();
