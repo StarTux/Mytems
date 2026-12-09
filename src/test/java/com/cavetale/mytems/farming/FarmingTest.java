@@ -3,6 +3,7 @@ package com.cavetale.mytems.farming;
 import com.cavetale.mytems.Mytems;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.Map;
 import java.util.Set;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
@@ -11,6 +12,24 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public final class FarmingTest {
+    @Test
+    public void treesHaveSaplingModelsAndFarmlandHasGrowthStages() {
+        final Map<PlantVariety, PlantModel> expected = Map.of(
+            PlantVariety.BLUESHELL_BANANA, PlantModel.BLUESHELL_BANANA_SAPLING,
+            PlantVariety.CAVENDISH_BANANA, PlantModel.CAVENDISH_BANANA_SAPLING,
+            PlantVariety.EUREKA_LEMON, PlantModel.EUREKA_LEMON_SAPLING,
+            PlantVariety.GIANT_COCONUT, PlantModel.GIANT_COCONUT_SAPLING,
+            PlantVariety.SIMCA_PLUM, PlantModel.SIMCA_PLUM_SAPLING);
+        for (PlantVariety variety : PlantVariety.values()) {
+            if (variety.getRules() instanceof FruitTreeRules) {
+                assertTrue(variety.getFarmlandModels().isEmpty());
+            } else {
+                assertTrue(variety.getSaplingModels().isEmpty());
+            }
+        }
+        expected.forEach((variety, model) -> assertTrue(variety.getSaplingModels().contains(model)));
+    }
+
     @Test
     public void seasonsOverlapAtMondayMidnightUtcMinusEleven() {
         final Instant summer = Instant.parse("2025-01-06T11:00:00Z");

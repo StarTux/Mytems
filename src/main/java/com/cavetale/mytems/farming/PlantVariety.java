@@ -19,7 +19,8 @@ public enum PlantVariety {
          PlantModel.BLACKBERRY_0, PlantModel.BLACKBERRY_1, PlantModel.BLACKBERRY_2,
          PlantModel.BLACKBERRY_3),
     BLACK_CHERRY(CropGroup.CHERRY, Mytems.BLACK_CHERRIES, Mytems.BLACK_CHERRY_SEEDS, PlantRulePresets.CHERRY),
-    BLUESHELL_BANANA(CropGroup.BANANA, Mytems.BLUESHELL_BANANA, Mytems.BLUESHELL_BANANA_SEEDS, PlantRulePresets.BANANA),
+    BLUESHELL_BANANA(CropGroup.BANANA, Mytems.BLUESHELL_BANANA, Mytems.BLUESHELL_BANANA_SEEDS, PlantRulePresets.BANANA,
+         PlantModel.BLUESHELL_BANANA_SAPLING),
     BLUE_POPCORN(CropGroup.CORN, Mytems.BLUE_POPCORN, Mytems.BLUE_POPCORN_SEEDS, PlantRulePresets.CORN,
          PlantModel.BLUE_POPCORN_0, PlantModel.BLUE_POPCORN_1, PlantModel.BLUE_POPCORN_2,
          PlantModel.BLUE_POPCORN_3, PlantModel.BLUE_POPCORN_4, PlantModel.BLUE_POPCORN_5),
@@ -34,7 +35,8 @@ public enum PlantVariety {
     CANTALOUPE(CropGroup.MELON, Mytems.CANTALOUPE, Mytems.CANTALOUPE_SEEDS, PlantRulePresets.MELON,
          PlantModel.CANTALOUPE_0, PlantModel.CANTALOUPE_1, PlantModel.CANTALOUPE_2,
          PlantModel.CANTALOUPE_3),
-    CAVENDISH_BANANA(CropGroup.BANANA, Mytems.CAVENDISH_BANANA, Mytems.CAVENDISH_BANANA_SEEDS, PlantRulePresets.BANANA),
+    CAVENDISH_BANANA(CropGroup.BANANA, Mytems.CAVENDISH_BANANA, Mytems.CAVENDISH_BANANA_SEEDS, PlantRulePresets.BANANA,
+         PlantModel.CAVENDISH_BANANA_SAPLING),
     CHERRY_BELLE_RADISH(CropGroup.RADISH, Mytems.CHERRY_BELLE_RADISH, Mytems.CHERRY_BELLE_RADISH_SEEDS, PlantRulePresets.RADISH,
          PlantModel.RADISH_0, PlantModel.RADISH_1, PlantModel.RADISH_2,
          PlantModel.RADISH_3),
@@ -49,12 +51,14 @@ public enum PlantVariety {
          PlantModel.DENT_CORN_3, PlantModel.DENT_CORN_4, PlantModel.DENT_CORN_5),
     DWARF_COCONUT(CropGroup.COCONUT, Mytems.DWARF_COCONUT, Mytems.DWARF_COCONUT_SEEDS, PlantRulePresets.COCONUT),
     ETHEREAL_CHORUS_FRUIT(CropGroup.CHORUS, Mytems.ETHEREAL_CHORUS_FRUIT, Mytems.ETHEREAL_CHORUS_FRUIT_SEEDS, null),
-    EUREKA_LEMON(CropGroup.LEMON, Mytems.EUREKA_LEMON, Mytems.EUREKA_LEMON_SEEDS, PlantRulePresets.LEMON),
+    EUREKA_LEMON(CropGroup.LEMON, Mytems.EUREKA_LEMON, Mytems.EUREKA_LEMON_SEEDS, PlantRulePresets.LEMON,
+         PlantModel.EUREKA_LEMON_SAPLING),
     FALSE_PICKLE(CropGroup.CUCUMBER, Mytems.FALSE_PICKLE, Mytems.FALSE_PICKLE_SEEDS, null),
     FLY_AGARIC_MUSHROOM(CropGroup.MUSHROOM, Mytems.FLY_AGARIC_MUSHROOM, Mytems.FLY_AGARIC_MUSHROOM_SPORES, null),
     FORASTERO_COCOA(CropGroup.COCOA, Mytems.FORASTERO_COCOA, Mytems.FORASTERO_COCOA_SEEDS, PlantRulePresets.COCOA),
     GARDEN_CUCUMBER(CropGroup.CUCUMBER, Mytems.GARDEN_CUCUMBER, Mytems.GARDEN_CUCUMBER_SEEDS, null),
-    GIANT_COCONUT(CropGroup.COCONUT, Mytems.GIANT_COCONUT, Mytems.GIANT_COCONUT_SEEDS, PlantRulePresets.COCONUT),
+    GIANT_COCONUT(CropGroup.COCONUT, Mytems.GIANT_COCONUT, Mytems.GIANT_COCONUT_SEEDS, PlantRulePresets.COCONUT,
+         PlantModel.GIANT_COCONUT_SAPLING),
     GLOBE_EGGPLANT(CropGroup.EGGPLANT, Mytems.GLOBE_EGGPLANT, Mytems.GLOBE_EGGPLANT_SEEDS, PlantRulePresets.EGGPLANT,
          PlantModel.GLOBE_EGGPLANT_0, PlantModel.GLOBE_EGGPLANT_1, PlantModel.GLOBE_EGGPLANT_2,
          PlantModel.GLOBE_EGGPLANT_3, PlantModel.GLOBE_EGGPLANT_4, PlantModel.GLOBE_EGGPLANT_5,
@@ -152,7 +156,8 @@ public enum PlantVariety {
     SILVERSKIN_GARLIC(CropGroup.GARLIC, Mytems.SILVERSKIN_GARLIC, Mytems.SILVERSKIN_GARLIC_SEEDS, PlantRulePresets.GARLIC,
          PlantModel.SILVERSKIN_GARLIC_0, PlantModel.SILVERSKIN_GARLIC_1, PlantModel.SILVERSKIN_GARLIC_2,
          PlantModel.SILVERSKIN_GARLIC_3),
-    SIMCA_PLUM(CropGroup.PLUM, Mytems.SIMCA_PLUM, Mytems.SIMCA_PLUM_SEEDS, PlantRulePresets.PLUM),
+    SIMCA_PLUM(CropGroup.PLUM, Mytems.SIMCA_PLUM, Mytems.SIMCA_PLUM_SEEDS, PlantRulePresets.PLUM,
+         PlantModel.SIMCA_PLUM_SAPLING),
     SPICY_FIG(CropGroup.FIG, Mytems.SPICY_FIG, Mytems.SPICY_FIG_SEEDS, PlantRulePresets.FIG),
     SUGAR_PIE_PUMPKIN(CropGroup.PUMPKIN, Mytems.SUGAR_PIE_PUMPKIN, Mytems.SUGAR_PIE_PUMPKIN_SEEDS, PlantRulePresets.PUMPKIN,
          PlantModel.SUGAR_PIE_PUMPKIN_0, PlantModel.SUGAR_PIE_PUMPKIN_1, PlantModel.SUGAR_PIE_PUMPKIN_2,
@@ -208,17 +213,18 @@ public enum PlantVariety {
     private final PlantRules rules;
     // The order of farmland stages is stored in existing placements.
     private final List<PlantModel> farmlandModels;
+    private final List<PlantModel> saplingModels;
 
     PlantVariety(final CropGroup cropGroup, final Mytems harvestItem, final Mytems plantingItem, final PlantRules rules,
-                 final PlantModel... farmlandModels) {
+                 final PlantModel... models) {
         this.cropGroup = cropGroup;
         this.harvestItem = harvestItem;
         this.plantingItem = plantingItem;
         this.rules = rules;
-        this.farmlandModels = List.of(farmlandModels);
-        if ((rules instanceof FarmlandRules) == this.farmlandModels.isEmpty()) {
-            throw new IllegalArgumentException("Invalid farmland models for " + name());
-        }
+        this.farmlandModels = rules instanceof FarmlandRules ? List.of(models) : List.of();
+        this.saplingModels = rules instanceof FruitTreeRules ? List.of(models) : List.of();
+        if (rules instanceof FarmlandRules && farmlandModels.isEmpty()) throw new IllegalArgumentException("Missing farmland models for " + name());
+        if (rules == null && models.length != 0) throw new IllegalArgumentException("Models without plant rules for " + name());
     }
 
     public static PlantVariety find(final String name) {
