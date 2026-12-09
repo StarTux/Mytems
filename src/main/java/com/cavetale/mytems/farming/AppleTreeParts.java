@@ -1,0 +1,129 @@
+package com.cavetale.mytems.farming;
+
+import com.cavetale.mytems.block.BlockPlacements;
+import com.cavetale.mytems.block.BlockType;
+import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.worldmarker.block.BlockMarker;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.NamespacedKey;
+import org.bukkit.block.Block;
+import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.persistence.PersistentDataType;
+
+@RequiredArgsConstructor
+final class AppleTreeParts {
+    private static final NamespacedKey TREE = key("orchard_tree");
+    private static final NamespacedKey PART = key("orchard_part");
+    private static final NamespacedKey CHILDREN = key("orchard_children");
+    private static final NamespacedKey REMAINING = key("orchard_remaining");
+
+    private final BlockPlacements placements;
+    private final BlockType type;
+
+    enum Kind {
+        SOIL, SAPLING, ROOT, TRUNK, BRANCH, TRUNK_SHOOT, BRANCH_SHOOT, LEAF;
+    }
+
+    record Part(Block block, Block parent, String tree, Kind kind, int children, int remaining) { }
+
+    record Children(List<Part> parts, boolean incomplete) { }
+
+    Part find(final Block block) {
+        if (!placements.isAt(block, type)) return null;
+        final PersistentDataContainer tag = BlockMarker.getTag(block);
+        final String tree = tag.get(TREE, PersistentDataType.STRING);
+        final String kind = tag.get(PART, PersistentDataType.STRING);
+        if (tree == null || kind == null) return null;
+        return new Part(block, new PlacedBlock(block, type).parent(), tree, Kind.valueOf(kind),
+                        tag.getOrDefault(CHILDREN, PersistentDataType.INTEGER, 0),
+                        tag.getOrDefault(REMAINING, PersistentDataType.INTEGER, 0));
+    }
+
+    void plant(final Block soil, final String tree) {
+        placements.place(soil, type);
+        write(soil, tree, Kind.SOIL, 0);
+    }
+
+    void add(final Block block, final Part parent, final Kind kind, final int remaining) {
+        final int bit = bit(parent.block(), block);
+        placements.placeWithParent(block, parent.block(), type);
+        write(block, parent.tree(), kind, remaining);
+        updateChildren(parent.block(), parent.tree(), bit, true);
+    }
+
+    void replace(final Part part, final Kind kind) {
+        write(part.block(), part.tree(), kind, part.remaining());
+    }
+
+    void remove(final Part part) {
+        placements.remove(part.block(), type);
+        if (part.parent() != null && loaded(part.parent())) {
+            updateChildren(part.parent(), part.tree(), bit(part.parent(), part.block()), false);
+        }
+    }
+
+    /**
+     * The bit mask records which of the 26 neighboring positions have children.
+     * Each child's marker still verifies its parent and tree ID. This allows pruning to
+     * load a known descendant across a chunk boundary without loading unrelated chunks.
+     */
+    Children children(final Part parent, final boolean load) {
+        final Block block = parent.block();
+        final List<Part> result = new ArrayList<>();
+        boolean incomplete = false;
+        int mask = parent.children();
+        while (mask != 0) {
+            final int index = Integer.numberOfTrailingZeros(mask);
+            mask &= mask - 1;
+            final Block neighbor = block.getRelative(index % 3 - 1, index / 3 % 3 - 1, index / 9 - 1);
+            if (!loaded(neighbor)) {
+                if (!load) {
+                    incomplete = true;
+                    continue;
+                }
+                if (!neighbor.getWorld().isChunkGenerated(neighbor.getX() >> 4, neighbor.getZ() >> 4)) continue;
+            }
+            final Part child = find(neighbor);
+            if (child != null && parent.tree().equals(child.tree()) && block.equals(child.parent())) result.add(child);
+        }
+        return new Children(result, incomplete);
+    }
+
+    private static void write(final Block block, final String tree, final Kind kind, final int remaining) {
+        BlockMarker.getTag(block, false, tag -> {
+                tag.set(TREE, PersistentDataType.STRING, tree);
+                tag.set(PART, PersistentDataType.STRING, kind.name());
+                tag.set(REMAINING, PersistentDataType.INTEGER, remaining);
+                return true;
+            });
+    }
+
+    private static void updateChildren(final Block block, final String tree, final int bit, final boolean add) {
+        BlockMarker.getTag(block, false, tag -> {
+                if (!tree.equals(tag.get(TREE, PersistentDataType.STRING))) return false;
+                final int old = tag.getOrDefault(CHILDREN, PersistentDataType.INTEGER, 0);
+                tag.set(CHILDREN, PersistentDataType.INTEGER, add ? old | bit : old & ~bit);
+                return true;
+            });
+    }
+
+    private static int bit(final Block parent, final Block child) {
+        final int dx = child.getX() - parent.getX();
+        final int dy = child.getY() - parent.getY();
+        final int dz = child.getZ() - parent.getZ();
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1 || Math.abs(dz) > 1 || parent.equals(child)) {
+            throw new IllegalArgumentException("Tree parts must point to a neighboring parent");
+        }
+        return 1 << (dx + 1 + (dy + 1) * 3 + (dz + 1) * 9);
+    }
+
+    static boolean loaded(final Block block) {
+        return block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4);
+    }
+
+    static NamespacedKey key(final String name) {
+        return NamespacedKey.fromString("mytems:" + name);
+    }
+}
