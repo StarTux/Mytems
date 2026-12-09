@@ -17,18 +17,21 @@ final class AppleTreePlan {
     private static final List<BlockFace> NEIGHBORS = List.of(BlockFace.DOWN, BlockFace.NORTH, BlockFace.EAST,
                                                              BlockFace.SOUTH, BlockFace.WEST, BlockFace.UP);
 
+    // Above-ground node IDs predate the soil anchor and are stored in world saves.
+    static final Node SOIL = new Node(-1, -1, Vec3i.of(0, 0, 0), Part.SOIL, Axis.Y);
     static final AppleTreePlan STANDARD = new AppleTreePlan(9, 4);
 
     private final List<Node> nodes = new ArrayList<>();
     private final Map<Vec3i, Node> occupied = new HashMap<>();
     private final int logCount;
+    private final List<Node> roots;
 
     AppleTreePlan(final int height, final int radius) {
         final List<Node> trunk = new ArrayList<>();
-        Node tip = add(null, Vec3i.of(0, 0, 0), Part.TRUNK, Axis.Y);
+        Node tip = add(SOIL, Vec3i.of(0, 1, 0), Part.TRUNK, Axis.Y);
         trunk.add(tip);
         for (int y = 1; y < height; y += 1) {
-            tip = add(tip, Vec3i.of(0, y, 0), Part.TRUNK, Axis.Y);
+            tip = add(tip, Vec3i.of(0, y + 1, 0), Part.TRUNK, Axis.Y);
             trunk.add(tip);
         }
         final List<Node> tips = new ArrayList<>();
@@ -61,6 +64,20 @@ final class AppleTreePlan {
             addCanopy(branchTip, clearance);
         }
         addCanopy(tip, clearance);
+        final int firstRoot = nodes.size();
+        final Node taproot = add(SOIL, Vec3i.of(0, -1, 0), Part.ROOT, Axis.Y);
+        add(taproot, Vec3i.of(0, -2, 0), Part.ROOT, Axis.Y);
+        for (BlockFace face : CARDINAL) {
+            final Node shoulder = add(SOIL, offset(SOIL.offset(), face), Part.ROOT, Axis.Y);
+            final Node below = add(shoulder, offset(shoulder.offset(), BlockFace.DOWN), Part.ROOT, Axis.Y);
+            final Node lateral = add(below, offset(below.offset(), face), Part.ROOT, Axis.Y);
+            add(lateral, offset(lateral.offset(), BlockFace.DOWN), Part.ROOT, Axis.Y);
+        }
+        roots = List.copyOf(nodes.subList(firstRoot, nodes.size()));
+    }
+
+    List<Node> roots() {
+        return roots;
     }
 
     private void addCanopy(final Node tip, final Set<Vec3i> clearance) {
@@ -80,7 +97,7 @@ final class AppleTreePlan {
     }
 
     private Node add(final Node parent, final Vec3i offset, final Part part, final Axis axis) {
-        final Node node = new Node(nodes.size(), parent != null ? parent.index() : -1, offset, part, axis);
+        final Node node = new Node(nodes.size(), parent.index(), offset, part, axis);
         if (occupied.putIfAbsent(offset, node) != null) {
             throw new IllegalStateException("Tree nodes overlap at " + offset);
         }
@@ -101,7 +118,7 @@ final class AppleTreePlan {
     }
 
     enum Part {
-        TRUNK, BRANCH, LEAF, FRUIT_LEAF;
+        SOIL, TRUNK, BRANCH, LEAF, FRUIT_LEAF, ROOT;
     }
 
     record Node(int index, int parent, Vec3i offset, Part part, Axis axis) {

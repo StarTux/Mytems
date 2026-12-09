@@ -35,6 +35,10 @@ public enum Season {
         return CYCLE[(ordinal() + 1) % CYCLE.length];
     }
 
+    static long year(final Instant now) {
+        return Math.floorDiv(elapsedDays(now), DAYS_PER_YEAR);
+    }
+
     static int dayOfSeason(final Instant now) {
         return Math.floorMod(elapsedDays(now), DAYS_PER_SEASON);
     }

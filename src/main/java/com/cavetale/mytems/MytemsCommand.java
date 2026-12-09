@@ -9,7 +9,9 @@ import com.cavetale.core.item.ItemKinds;
 import com.cavetale.core.playercache.PlayerCache;
 import com.cavetale.core.struct.Cuboid;
 import com.cavetale.core.util.Json;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.custom.NetheriteParityGui;
+import com.cavetale.mytems.farming.AppleTree;
 import com.cavetale.mytems.gear.Equipment;
 import com.cavetale.mytems.item.axis.CuboidOutline;
 import com.cavetale.mytems.item.coin.BankTeller;
@@ -29,6 +31,7 @@ import io.papermc.paper.datacomponent.item.DyedItemColor;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
@@ -199,10 +202,21 @@ public final class MytemsCommand extends AbstractCommand<MytemsPlugin> {
             .description("Open item combiner")
             .completers(CommandArgCompleter.ONLINE_PLAYERS)
             .senderCaller(this::upgradableCombiner);
+        rootNode.addChild("farming").description("Farming commands")
+            .addChild("inspect").denyTabCompletion().description("Inspect the tree you are looking at")
+            .playerCaller(this::inspectTree);
         // Block
         final CommandNode blockNode = rootNode.addChild("block")
             .description("Block commands");
         new MytemsBlockCommand(blockNode).enable();
+    }
+
+    private void inspectTree(final Player player) {
+        final Block target = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
+        if (target == null) throw new CommandWarn("Look at the soil or a tree block.");
+        final PlacedBlock part = plugin.getBlockRegistry().getPlacements().findAt(target);
+        if (part == null || !(part.type().behavior() instanceof AppleTree tree)) throw new CommandWarn("No planted tree here.");
+        for (String line : tree.inspect(part, Instant.now())) player.sendMessage(text(line, GREEN));
     }
 
     protected boolean list(CommandSender sender, String[] args) {

@@ -54,7 +54,8 @@ public final class PlantingItem implements Mytem {
                     addFarmlandLore(lore, rules);
                 } else if (variety == PlantVariety.HONEYCRISP_APPLE && variety.getRules() instanceof FruitTreeRules rules) {
                     lore.add(empty());
-                    lore.addAll(wrapLore("Plant on soil with daylight. Leave room above and around the tree as it grows.",
+                    lore.addAll(wrapLore("Plant on farmland in daylight. Water every two hours until the trunk appears."
+                                         + " Leave room for branches above and roots in the dirt below.",
                                          c -> c.color(GRAY)));
                     addPlantingWindows(lore, rules.tree().planting());
                     lore.addAll(wrapLore("Right-click a leaf with visible fruit to harvest it.", c -> c.color(GRAY)));
@@ -104,16 +105,13 @@ public final class PlantingItem implements Mytem {
         final Farming farming = mytemsPlugin().getFarming();
         final FarmlandPlantBlock plant = farming.getFarmlandPlant(variety);
         final AppleTree tree = farming.getAppleTree(variety);
-        final Block root;
+        if (clicked.getType() != Material.FARMLAND || blockRegistry().getPlacements().isMarked(clicked)) return;
+        if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
+        final Block root = clicked;
         final SeasonSchedule planting;
         if (plant != null) {
-            if (clicked.getType() != Material.FARMLAND || blockRegistry().getPlacements().isMarked(clicked)) return;
-            if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
-            root = clicked;
             planting = plant.getRules().planting();
         } else if (tree != null && variety.getRules() instanceof FruitTreeRules rules) {
-            root = tree.plantingRoot(clicked);
-            if (root == null) return;
             planting = rules.tree().planting();
         } else {
             return;
