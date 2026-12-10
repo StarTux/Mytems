@@ -25,6 +25,7 @@ import org.bukkit.Axis;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Orientable;
@@ -128,8 +129,9 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
         final int age = FarmingKeys.AGE.getInt(tag, 0);
         if (age < FIRST_LOG_DAY && soil.getBlockData() instanceof Farmland farmland) {
             advanceSeedling(placement, root, farmland, age, now, forced);
-        } else if (age >= FIRST_LOG_DAY && soil.getType() == Material.DIRT) {
+        } else if (age >= FIRST_LOG_DAY && (soil.getType() == Material.OAK_LOG || soil.getType() == Material.DIRT)) {
             if (forced || !now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(FarmlandTick.GROWTH_DAY))) {
+                if (soil.getType() == Material.DIRT) setLog(soil, soil);
                 advanceWood(root, tag, age, now);
             }
         } else {
@@ -177,7 +179,7 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
             final GrowthStep firstRoot = nextRoot(site, List.of(root));
             if (!site.allows(shoot) || !isFree(shoot) || firstRoot == null) return;
             reconcileDisplay(placement, null, true);
-            soil.setType(Material.DIRT, false);
+            setLog(soil, soil);
             if (sapling != null) parts.replace(sapling, Kind.TRUNK);
             else parts.add(above, root, Kind.TRUNK, 0);
             setLog(above, soil);
@@ -252,7 +254,7 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
             if (part.block().getType() != material(part.kind())) continue;
             switch (part.kind()) {
             case TRUNK, BRANCH -> state.logs.add(part);
-            case ROOT -> state.roots.add(part);
+            case ROOT, ROOT_LOG -> state.roots.add(part);
             case LEAF -> state.leaves.add(part);
             case TRUNK_SHOOT, BRANCH_SHOOT -> state.shoots.add(part);
             default -> { }
@@ -266,10 +268,10 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
 
     private static Material material(final Kind kind) {
         return switch (kind) {
-        case SOIL -> Material.DIRT;
+        case SOIL -> Material.OAK_LOG;
         case SAPLING -> Material.AIR;
         case ROOT -> Material.ROOTED_DIRT;
-        case TRUNK, BRANCH -> Material.OAK_LOG;
+        case ROOT_LOG, TRUNK, BRANCH -> Material.OAK_LOG;
         case TRUNK_SHOOT, BRANCH_SHOOT, LEAF -> Material.OAK_LEAVES;
         };
     }
@@ -283,18 +285,19 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
     private List<GrowthStep> rootSteps(final Site site, final List<Part> parents) {
         final List<GrowthStep> steps = new ArrayList<>();
         for (Part parent : parents) {
-            if (parent.kind() == Kind.ROOT && Integer.bitCount(parent.children()) >= 2) continue;
+            if (parent.kind() != Kind.SOIL && Integer.bitCount(parent.children()) >= 2) continue;
             for (BlockFace face : FACES) {
                 if (face == BlockFace.UP) continue;
                 final Block block = parent.block().getRelative(face);
                 if (!site.allows(block) || placements().isMarked(block)) continue;
-                switch (block.getType()) {
-                case DIRT, GRASS_BLOCK, COARSE_DIRT, PODZOL, ROOTED_DIRT, MYCELIUM -> {
+                final Material material = block.getType();
+                if (Tag.DIRT.isTagged(material) || switch (material) {
+                    case GRASS_BLOCK, PODZOL, MYCELIUM, MUD -> true;
+                    default -> false;
+                    }) {
                     final GrowthStep step = new GrowthStep(parent, block, Kind.ROOT, 0);
                     steps.add(step);
                     if (face == BlockFace.DOWN) steps.add(step);
-                }
-                default -> { }
                 }
             }
         }
@@ -315,6 +318,11 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
         final boolean growing = growingSeason(soil, now);
         final boolean missedWinter = Season.year(FarmingKeys.GROWTH_START.getInstant(tag)) < Season.year(now);
         TreeState state = survey(root);
+        for (Part part : state.roots) {
+            if (part.kind() != Kind.ROOT_LOG) continue;
+            parts.replace(part, Kind.ROOT);
+            part.block().setType(Material.ROOTED_DIRT, false);
+        }
         if (!growing || missedWinter) {
             for (Part leaf : state.leaves.reversed()) removePart(leaf, null);
             for (Part shoot : state.shoots) removePart(shoot, null);
@@ -615,8 +623,8 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
             reconcileDisplay(new PlacedBlock(block, blockType), null, part.kind() == Kind.SOIL);
         }
         parts.remove(part);
-        // Detached underground roots remain in the world as ordinary rooted dirt.
-        if (part.kind() == Kind.ROOT) return;
+        // Detached roots remain in place after their tree markers are removed.
+        if (part.kind() == Kind.ROOT || part.kind() == Kind.ROOT_LOG) return;
         if (!block.equals(brokenByPlayer) && part.kind() != Kind.SOIL && part.kind() != Kind.SAPLING
             && block.getType() == material(part.kind())) {
             block.breakNaturally();

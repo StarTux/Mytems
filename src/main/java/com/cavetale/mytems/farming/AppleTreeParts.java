@@ -23,7 +23,7 @@ final class AppleTreeParts {
     private final BlockType type;
 
     enum Kind {
-        SOIL, SAPLING, ROOT, TRUNK, BRANCH, TRUNK_SHOOT, BRANCH_SHOOT, LEAF;
+        SOIL, SAPLING, ROOT, ROOT_LOG, TRUNK, BRANCH, TRUNK_SHOOT, BRANCH_SHOOT, LEAF;
     }
 
     record Part(Block block, Block parent, String tree, Kind kind, int children, int remaining) { }
