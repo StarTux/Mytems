@@ -1,4 +1,4 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.tree.apple;
 
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockType;

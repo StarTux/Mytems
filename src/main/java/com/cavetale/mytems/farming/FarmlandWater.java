@@ -6,10 +6,10 @@ import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.persistence.PersistentDataContainer;
 
-final class FarmlandWater {
+public final class FarmlandWater {
     private FarmlandWater() { }
 
-    static boolean drink(final Block block, final Farmland farmland, final PersistentDataContainer tag,
+    public static boolean drink(final Block block, final Farmland farmland, final PersistentDataContainer tag,
                          final Instant now, final WateringNeed need) {
         final Instant due = FarmingKeys.LAST_DRINK.getInstant(tag).plus(need.getDrinkInterval());
         final boolean rainedOn = block.getWorld().hasStorm()

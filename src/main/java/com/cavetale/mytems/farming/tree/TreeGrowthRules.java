@@ -1,4 +1,6 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.tree;
+
+import com.cavetale.mytems.farming.season.SeasonSchedule;
 
 public record TreeGrowthRules(SeasonSchedule planting, int maturationDays) {
     public TreeGrowthRules {

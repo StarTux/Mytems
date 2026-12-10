@@ -1,4 +1,4 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.tree.apple;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.block.BlockBehavior;
@@ -7,17 +7,30 @@ import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockRenderers;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.mytems.farming.AppleTreeParts.Kind;
-import com.cavetale.mytems.farming.AppleTreeParts.Part;
+import com.cavetale.mytems.farming.Climate;
+import com.cavetale.mytems.farming.Farming;
+import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.FarmlandTick;
+import com.cavetale.mytems.farming.FarmlandWater;
+import com.cavetale.mytems.farming.GrowthTestable;
+import com.cavetale.mytems.farming.PlantModel;
+import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.WateringNeed;
+import com.cavetale.mytems.farming.season.Season;
+import com.cavetale.mytems.farming.season.SeasonCycle;
+import com.cavetale.mytems.farming.season.SeasonWindow;
+import com.cavetale.mytems.farming.tree.FruitTreeRules;
+import com.cavetale.mytems.farming.tree.apple.AppleTreeParts.Kind;
+import com.cavetale.mytems.farming.tree.apple.AppleTreeParts.Part;
 import com.cavetale.worldmarker.block.BlockMarker;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
-import java.util.BitSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -49,8 +62,8 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
-import static com.cavetale.mytems.farming.AppleTreeParts.key;
-import static com.cavetale.mytems.farming.AppleTreeParts.loaded;
+import static com.cavetale.mytems.farming.tree.apple.AppleTreeParts.key;
+import static com.cavetale.mytems.farming.tree.apple.AppleTreeParts.loaded;
 import static com.cavetale.mytems.farming.FarmlandTick.MINIMUM_SKY_LIGHT;
 
 /** A seed and sapling become an oak trunk with independently owned branches, leaves, and fruit. */
@@ -76,12 +89,12 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
     private BlockType blockType;
     private AppleTreeParts parts;
 
-    void register(final BlockRegistry registry) {
+    public void register(final BlockRegistry registry) {
         blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
         parts = new AppleTreeParts(registry.getPlacements(), blockType);
     }
 
-    String plant(final Player player, final Block soil, final Instant now) {
+    public String plant(final Player player, final Block soil, final Instant now) {
         if (soil.getType() != Material.FARMLAND || placements().isMarked(soil)) return "Plant on empty farmland.";
         if (!rules.tree().planting().allows(Climate.of(soil), Farming.seasons().current(now).season())) return "It is outside the planting season.";
         if (!soil.getChunk().isEntitiesLoaded() || !isFree(soil.getRelative(BlockFace.UP))) return "Leave space above the farmland.";

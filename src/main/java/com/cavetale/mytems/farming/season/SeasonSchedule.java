@@ -1,5 +1,6 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.season;
 
+import com.cavetale.mytems.farming.Climate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -19,7 +20,7 @@ public record SeasonSchedule(Map<Climate, Set<SeasonWindow>> windows) {
         return ofWindows(climates, SeasonWindow.forSeasons(seasons));
     }
 
-    static SeasonSchedule growth(final Season... seasons) {
+    public static SeasonSchedule growth(final Season... seasons) {
         // Existing crops can finish even if their site is reclassified into a different climate.
         return ofWindows(Set.of(Climate.values()), SeasonWindow.growthWindows(seasons));
     }

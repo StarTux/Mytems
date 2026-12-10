@@ -1,10 +1,15 @@
 package com.cavetale.mytems.farming;
 
+import com.cavetale.mytems.farming.season.SeasonSchedule;
+import com.cavetale.mytems.farming.season.SeasonWindow;
+import com.cavetale.mytems.farming.tree.FruitProductionRules;
+import com.cavetale.mytems.farming.tree.FruitTreeRules;
+import com.cavetale.mytems.farming.tree.TreeGrowthRules;
 import java.util.Map;
 import java.util.Set;
 import static com.cavetale.mytems.farming.Climate.*;
-import static com.cavetale.mytems.farming.Season.*;
-import static com.cavetale.mytems.farming.SeasonWindow.*;
+import static com.cavetale.mytems.farming.season.Season.*;
+import static com.cavetale.mytems.farming.season.SeasonWindow.*;
 
 /** Shared growing rules selected explicitly by each variety. */
 final class PlantRulePresets {

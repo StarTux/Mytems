@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;

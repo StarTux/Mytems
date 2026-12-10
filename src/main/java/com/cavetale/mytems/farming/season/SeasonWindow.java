@@ -1,27 +1,27 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.season;
 
 import java.util.EnumSet;
 import java.util.Set;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import static com.cavetale.core.util.CamelCase.toCamelCase;
-import static com.cavetale.mytems.farming.Season.*;
+
 
 @Getter
 @RequiredArgsConstructor
 public enum SeasonWindow {
-    EARLY_SPRING(SPRING),
-    HIGH_SPRING(SPRING),
-    LATE_SPRING(SPRING),
-    EARLY_SUMMER(SUMMER),
-    HIGH_SUMMER(SUMMER),
-    LATE_SUMMER(SUMMER),
-    EARLY_FALL(FALL),
-    HIGH_FALL(FALL),
-    LATE_FALL(FALL),
-    EARLY_WINTER(WINTER),
-    HIGH_WINTER(WINTER),
-    LATE_WINTER(WINTER),
+    EARLY_SPRING(Season.SPRING),
+    HIGH_SPRING(Season.SPRING),
+    LATE_SPRING(Season.SPRING),
+    EARLY_SUMMER(Season.SUMMER),
+    HIGH_SUMMER(Season.SUMMER),
+    LATE_SUMMER(Season.SUMMER),
+    EARLY_FALL(Season.FALL),
+    HIGH_FALL(Season.FALL),
+    LATE_FALL(Season.FALL),
+    EARLY_WINTER(Season.WINTER),
+    HIGH_WINTER(Season.WINTER),
+    LATE_WINTER(Season.WINTER),
     ;
 
     // Three consecutive phases per season, in the order of the cycle.
@@ -47,7 +47,7 @@ public enum SeasonWindow {
     }
 
     /** Give already planted crops time to finish into the following season. */
-    static Set<SeasonWindow> growthWindows(final Season... seasons) {
+    public static Set<SeasonWindow> growthWindows(final Season... seasons) {
         final Set<SeasonWindow> windows = forSeasons(seasons);
         for (Season season : seasons) {
             windows.add(window(season.next(), 0));

@@ -1,5 +1,6 @@
 package com.cavetale.mytems.farming;
 
+import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Duration;
 import java.time.Instant;
@@ -9,9 +10,9 @@ import org.bukkit.block.data.type.Farmland;
 import org.bukkit.persistence.PersistentDataContainer;
 
 @RequiredArgsConstructor
-final class FarmlandTick {
-    static final Duration GROWTH_DAY = Duration.ofHours(1);
-    static final int MINIMUM_SKY_LIGHT = 8;
+public final class FarmlandTick {
+    public static final Duration GROWTH_DAY = Duration.ofHours(1);
+    public static final int MINIMUM_SKY_LIGHT = 8;
 
     private final FarmlandPlantBlock plant;
     private final Block block;

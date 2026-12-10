@@ -1,4 +1,4 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.season;
 
 import lombok.Getter;
 import static com.cavetale.core.util.CamelCase.toCamelCase;

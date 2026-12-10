@@ -1,5 +1,8 @@
 package com.cavetale.mytems.farming;
 
+import com.cavetale.mytems.farming.season.SeasonSchedule;
+import com.cavetale.mytems.farming.season.SeasonWindow;
+
 
 public record FarmlandRules(SeasonSchedule planting, SeasonSchedule growth, WateringNeed watering,
                             int growthDays, int regrowthDays, boolean perennial, HarvestYield yield) implements PlantRules {

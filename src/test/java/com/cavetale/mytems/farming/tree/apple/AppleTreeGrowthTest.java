@@ -1,4 +1,4 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.tree.apple;
 
 import java.util.HashSet;
 import java.util.Set;

@@ -1,4 +1,4 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.season;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -13,7 +13,7 @@ public final class SeasonCycle {
     private final Map<SeasonWindow, Instant> lastEnded = new EnumMap<>(SeasonWindow.class);
     private Window current;
 
-    SeasonCycle(final Instant now) {
+    public SeasonCycle(final Instant now) {
         start(SeasonWindow.EARLY_SPRING, now.truncatedTo(ChronoUnit.MILLIS));
     }
 
@@ -31,7 +31,7 @@ public final class SeasonCycle {
     }
 
     /** Check whether a matching window elapsed while a plant was not being ticked. */
-    boolean endedAfter(final Instant since, final Instant now, final Predicate<SeasonWindow> matches) {
+    public boolean endedAfter(final Instant since, final Instant now, final Predicate<SeasonWindow> matches) {
         current(now);
         return lastEnded.entrySet().stream().anyMatch(entry -> entry.getValue().isAfter(since) && matches.test(entry.getKey()));
     }
