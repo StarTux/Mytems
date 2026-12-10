@@ -13,7 +13,7 @@ record FruitTreeGrowth(int height, int logs, int roots) {
         final UUID id = UUID.fromString(tree);
         final Random random = new Random(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
         final int height = random.nextInt(profile.minHeight(), profile.maxHeight() + 1);
-        final int logs = profile.palm() ? height : height * 2 + random.nextInt(8, 24);
+        final int logs = profile.shape() == FruitTreeProfile.Shape.BRANCHING ? height * 2 + random.nextInt(8, 24) : height;
         return new FruitTreeGrowth(height, logs, random.nextInt(14, 26));
     }
 

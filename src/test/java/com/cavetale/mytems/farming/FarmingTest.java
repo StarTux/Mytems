@@ -101,7 +101,7 @@ public final class FarmingTest {
         for (PlantVariety variety : PlantVariety.values()) {
             final FruitTree tree = farming.getFruitTree(variety);
             final boolean implemented = switch (variety.getCropGroup()) {
-            case APPLE, CHERRY, PLUM, FIG, LEMON, ORANGE, AVOCADO, OLIVE, COCONUT -> true;
+            case APPLE, CHERRY, PLUM, FIG, LEMON, ORANGE, AVOCADO, OLIVE, COCONUT, BANANA -> true;
             default -> false;
             };
             assertEquals(implemented, tree != null);

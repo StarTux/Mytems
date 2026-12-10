@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming.tree;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
+import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
@@ -21,6 +22,7 @@ import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
+import com.cavetale.mytems.farming.tree.FruitTreeProfile.Shape;
 import com.cavetale.worldmarker.block.BlockMarker;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.time.Duration;
@@ -319,7 +321,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
                 final Block block = parent.block().getRelative(face);
                 if (!site.allows(block) || placements().isMarked(block)) continue;
                 final Material material = block.getType();
-                if ((profile.palm() && (material == Material.SAND || material == Material.RED_SAND))
+                if ((profile.shape() == Shape.PALM && (material == Material.SAND || material == Material.RED_SAND))
                     || Tag.DIRT.isTagged(material) || switch (material) {
                     case GRASS_BLOCK, PODZOL, MYCELIUM, MUD -> true;
                     default -> false;
@@ -395,7 +397,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         final int top = state.logs.stream().mapToInt(log -> log.block().getY()).max().orElse(soil.getY());
         final int crownFloor = soil.getY() + Math.max(1, (top - soil.getY() + 1) / 2);
         // Temporary foliage supports a young trunk. Shed it as the living crown rises.
-        if (!profile.palm() && !state.incomplete) {
+        if (profile.shape() == Shape.BRANCHING && !state.incomplete) {
             boolean shed = false;
             for (Part leaf : state.leaves) {
                 if (leaf.block().getY() >= crownFloor || parts.find(leaf.block()) == null) continue;
@@ -409,9 +411,9 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             final GrowthStep step = nextRoot(site, rootParents(parts.find(soil), state));
             if (step != null) growRoot(step);
         }
-        if (profile.palm()) {
+        if (profile.shape() != Shape.BRANCHING) {
             final Part tip = trunkTip(state);
-            if (tip != null) growPalmCrown(site, tip, now);
+            if (tip != null) growTipCrown(site, tip, now);
         } else {
             growCanopy(site, state, crownFloor, top, now);
         }
@@ -425,7 +427,8 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             if (age >= maturity && rules.fruit().ripening().allows(Climate.of(soil), Farming.seasons().current(now).season())) {
                 final List<Block> sites = fruitSites(soil, state);
                 if (ThreadLocalRandom.current().nextInt(100) < fruitChance(sites.size())) {
-                    placeFruit(choose(sites), 1);
+                    final int amount = profile.shape() == Shape.BANANA ? ThreadLocalRandom.current().nextInt(3, 6) : 1;
+                    placeFruit(choose(sites), amount);
                 }
             }
         }
@@ -441,13 +444,13 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
                 if (parent.kind() == Kind.TRUNK) saveBranchRoll(site.root().block(), parent.block(), 0);
             }
             setLog(shoot.block(), shoot.parent());
-            if (profile.palm()) {
+            if (profile.shape() != Shape.BRANCHING) {
                 // A taller trunk carries its crown up with it.
                 final Part previousTip = parts.find(shoot.parent());
                 for (Part child : parts.children(previousTip, false).parts()) {
                     if (child.kind() == Kind.LEAF) removeSubtree(child, null);
                 }
-                growPalmCrown(site, parts.find(shoot.block()), now);
+                growTipCrown(site, parts.find(shoot.block()), now);
             }
             return;
         }
@@ -462,7 +465,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
 
         final Block above = tip.block().getRelative(BlockFace.UP);
         final boolean canRise = above.getY() - soil.getY() <= site.growth().height() && woodRoom(site, above);
-        if (profile.palm()) {
+        if (profile.shape() != Shape.BRANCHING) {
             if (canRise) growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0), now);
             return;
         }
@@ -562,12 +565,17 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         growLeaf(step, now);
     }
 
-    private void growPalmCrown(final Site site, final Part tip, final Instant now) {
+    private void growTipCrown(final Site site, final Part tip, final Instant now) {
         int added = 0;
-        for (List<PalmCrown.Offset> frond : PalmCrown.fronds(profile.limbLength(), tip.tree())) {
+        final List<List<Vec3i>> paths = switch (profile.shape()) {
+        case PALM -> PalmCrown.fronds(profile.limbLength(), tip.tree());
+        case BANANA -> BananaCrown.blades(profile.limbLength(), tip.tree());
+        case BRANCHING -> throw new IllegalStateException("Branching trees grow foliage from their limbs");
+        };
+        for (List<Vec3i> path : paths) {
             Part parent = tip;
-            for (PalmCrown.Offset offset : frond) {
-                final Block target = tip.block().getRelative(offset.x(), offset.y(), offset.z());
+            for (Vec3i offset : path) {
+                final Block target = tip.block().getRelative(offset.x, offset.y, offset.z);
                 if (target.getY() <= site.root().block().getY() || !site.allows(target)) break;
                 if (isFree(target)) {
                     growLeaf(new GrowthStep(parent, target, Kind.LEAF, 0), now);
@@ -675,11 +683,13 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         final List<Block> emptySites = new ArrayList<>();
         for (Part leaf : state.leaves) {
             final Block block = leaf.block();
-            if (profile.palm() && (Math.abs(block.getX() - soil.getX()) > 1 || Math.abs(block.getZ() - soil.getZ()) > 1)) continue;
+            if (profile.shape() == Shape.PALM && (Math.abs(block.getX() - soil.getX()) > 1 || Math.abs(block.getZ() - soil.getZ()) > 1)) continue;
             if (block.getType() != profile.leaves() || !block.getChunk().isEntitiesLoaded()
                 || !block.getRelative(BlockFace.DOWN).isEmpty()) continue;
             final Part current = parts.find(block);
             if (current == null || current.kind() != Kind.LEAF || !current.tree().equals(leaf.tree())) continue;
+            if (profile.shape() == Shape.BANANA && (current.parent().getY() != block.getY()
+                    || Math.abs(block.getX() - soil.getX()) + Math.abs(block.getZ() - soil.getZ()) != 1)) continue;
             final PersistentDataContainer tag = BlockMarker.getTag(block);
             if (tag != null && tag.getOrDefault(FRUIT, PersistentDataType.INTEGER, 0) == 0) emptySites.add(block);
         }
@@ -804,25 +814,38 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         final Block block = placement.block();
         final Location location = displayLocation(block, sapling);
         final List<ItemDisplay> displays = placements().getRenderers().findItemDisplays(block, location, ignored -> false);
-        final int keep = item != null ? 1 : 0;
+        final boolean bunch = !sapling && profile.shape() == Shape.BANANA;
+        final int keep = item == null ? 0 : bunch ? 3 : 1;
         for (int i = keep; i < displays.size(); i += 1) displays.get(i).remove();
-        if (item == null) return;
-        if (!displays.isEmpty()) {
-            if (!item.equals(displays.getFirst().getItemStack())) displays.getFirst().setItemStack(item);
-            return;
+        for (int i = 0; i < keep; i += 1) {
+            final int index = i;
+            if (i < displays.size()) {
+                final ItemDisplay display = displays.get(i);
+                if (!item.equals(display.getItemStack())) display.setItemStack(item);
+                if (bunch) shapeFruitDisplay(display, true, index);
+                continue;
+            }
+            block.getWorld().spawn(location, ItemDisplay.class, display -> {
+                    display.setItemStack(item);
+                    if (sapling) {
+                        placements().getRenderers().bind(display, block);
+                    } else {
+                        shapeFruitDisplay(display, bunch, index);
+                        placements().getRenderers().bindPart(display, placement);
+                    }
+                });
         }
-        block.getWorld().spawn(location, ItemDisplay.class, display -> {
-                display.setItemStack(item);
-                if (sapling) {
-                    placements().getRenderers().bind(display, block);
-                } else {
-                    display.setBillboard(Display.Billboard.CENTER);
-                    final Transformation transformation = display.getTransformation();
-                    transformation.getScale().set(0.6f);
-                    display.setTransformation(transformation);
-                    placements().getRenderers().bindPart(display, placement);
-                }
-            });
+    }
+
+    private static void shapeFruitDisplay(final ItemDisplay display, final boolean bunch, final int index) {
+        display.setBillboard(Display.Billboard.CENTER);
+        final Transformation transformation = display.getTransformation();
+        transformation.getScale().set(bunch ? 0.46f : 0.6f);
+        if (bunch) {
+            transformation.getTranslation().set((index - 1) * 0.11f, index == 1 ? -0.12f : -0.04f, index * 0.01f);
+            transformation.getLeftRotation().rotationZ((index - 1) * 0.3f);
+        }
+        display.setTransformation(transformation);
     }
 
     private static Location displayLocation(final Block block, final boolean sapling) {
