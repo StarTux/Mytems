@@ -6,7 +6,7 @@ import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
-import com.cavetale.mytems.farming.tree.apple.AppleTree;
+import com.cavetale.mytems.farming.tree.branching.BranchingFruitTree;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -94,13 +94,14 @@ public final class FarmingTest {
     }
 
     @Test
-    public void eachAppleVarietyRegistersItsOwnTree() {
+    public void eachAppleAndCherryVarietyRegistersItsOwnTree() {
         final Farming farming = new Farming();
         farming.enable(new BlockRegistry());
-        final Set<AppleTree> trees = new HashSet<>();
+        final Set<BranchingFruitTree> trees = new HashSet<>();
         for (PlantVariety variety : PlantVariety.values()) {
-            final AppleTree tree = farming.getAppleTree(variety);
-            assertEquals(variety.getCropGroup() == CropGroup.APPLE, tree != null);
+            final BranchingFruitTree tree = farming.getBranchingFruitTree(variety);
+            final boolean branching = variety.getCropGroup() == CropGroup.APPLE || variety.getCropGroup() == CropGroup.CHERRY;
+            assertEquals(branching, tree != null);
             if (tree != null) assertTrue(trees.add(tree));
         }
     }

@@ -5,7 +5,7 @@ import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.farming.season.SeasonSchedule;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
-import com.cavetale.mytems.farming.tree.apple.AppleTree;
+import com.cavetale.mytems.farming.tree.branching.BranchingFruitTree;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,7 +55,7 @@ public final class PlantingItem implements Mytem {
                 lore.add(displayName);
                 if (variety.getRules() instanceof FarmlandRules rules) {
                     addFarmlandLore(lore, rules);
-                } else if (Farming.supportsAppleTree(variety) && variety.getRules() instanceof FruitTreeRules rules) {
+                } else if (Farming.branchingTreeMaterials(variety) != null && variety.getRules() instanceof FruitTreeRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on farmland in daylight. Water every two hours until the trunk appears."
                                          + " Leave room for branches above and roots in the dirt below.",
@@ -107,7 +107,7 @@ public final class PlantingItem implements Mytem {
         if (clicked == null || event.getBlockFace() != BlockFace.UP) return;
         final Farming farming = mytemsPlugin().getFarming();
         final FarmlandPlantBlock plant = farming.getFarmlandPlant(variety);
-        final AppleTree tree = farming.getAppleTree(variety);
+        final BranchingFruitTree tree = farming.getBranchingFruitTree(variety);
         if (clicked.getType() != Material.FARMLAND || blockRegistry().getPlacements().isMarked(clicked)) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
         final Block root = clicked;
