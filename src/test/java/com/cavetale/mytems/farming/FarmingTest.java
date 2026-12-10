@@ -110,6 +110,14 @@ public final class FarmingTest {
     }
 
     @Test
+    public void fruitCapacityIncreasesWithSunlitLeaves() {
+        final FruitTreeRules rules = (FruitTreeRules) PlantVariety.HONEYCRISP_APPLE.getRules();
+        assertEquals(1, rules.fruit().capacity(7));
+        assertEquals(2, rules.fruit().capacity(8));
+        assertEquals(6, rules.fruit().capacity(40));
+    }
+
+    @Test
     public void catalogIsIndependentOfPluginStartup() {
         final Set<CropGroup> groups = EnumSet.noneOf(CropGroup.class);
         for (PlantVariety variety : PlantVariety.values()) {

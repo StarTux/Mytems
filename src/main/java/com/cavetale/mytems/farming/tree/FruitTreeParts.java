@@ -14,6 +14,7 @@ import org.bukkit.persistence.PersistentDataType;
 
 @RequiredArgsConstructor
 final class FruitTreeParts {
+    static final NamespacedKey FRUIT = key("tree_fruit");
     private static final NamespacedKey TREE = key("orchard_tree");
     private static final NamespacedKey PART = key("orchard_part");
     private static final NamespacedKey CHILDREN = key("orchard_children");
@@ -26,7 +27,7 @@ final class FruitTreeParts {
         SOIL, SAPLING, ROOT, ROOT_LOG, TRUNK, BRANCH, TRUNK_SHOOT, BRANCH_SHOOT, LEAF, POD;
     }
 
-    record Part(Block block, Block parent, String tree, Kind kind, int children, int remaining) { }
+    record Part(Block block, Block parent, String tree, Kind kind, int children, int remaining, int fruit) { }
 
     record Children(List<Part> parts, boolean incomplete) { }
 
@@ -38,7 +39,8 @@ final class FruitTreeParts {
         if (tree == null || kind == null) return null;
         return new Part(block, new PlacedBlock(block, type).parent(), tree, Kind.valueOf(kind),
                         tag.getOrDefault(CHILDREN, PersistentDataType.INTEGER, 0),
-                        tag.getOrDefault(REMAINING, PersistentDataType.INTEGER, 0));
+                        tag.getOrDefault(REMAINING, PersistentDataType.INTEGER, 0),
+                        tag.getOrDefault(FRUIT, PersistentDataType.INTEGER, 0));
     }
 
     void plant(final Block soil, final String tree) {

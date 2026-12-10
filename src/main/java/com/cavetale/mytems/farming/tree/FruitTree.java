@@ -65,6 +65,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
+import static com.cavetale.mytems.farming.tree.FruitTreeParts.FRUIT;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.key;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.loaded;
 import static com.cavetale.mytems.farming.FarmlandTick.MINIMUM_SKY_LIGHT;
@@ -85,7 +86,6 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
     private static final NamespacedKey BRANCH_TRIED = key("orchard_branch_tried");
     private static final NamespacedKey LEAF_GROWN_AT = key("leaf_grown_at");
     private static final NamespacedKey LAST_LEAF_DROP = key("last_leaf_drop");
-    private static final NamespacedKey FRUIT = key("tree_fruit");
 
     private final PlantVariety variety;
     private final FruitTreeRules rules;
@@ -259,6 +259,8 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         private final List<Part> shoots = new ArrayList<>();
         private boolean incomplete;
         private int daylitLeaves;
+        private int sunlitLeaves;
+        private int fruit;
 
         int requiredRoots() {
             return 1 + logs.size() / 12;
@@ -294,6 +296,10 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             if (part.block().getType() == profile.leaves() && part.block().getLightFromSky() >= MINIMUM_SKY_LIGHT) {
                 state.daylitLeaves += 1;
             }
+            if (part.kind() == Kind.LEAF && part.block().getRelative(BlockFace.UP).getLightFromSky() == 15) {
+                state.sunlitLeaves += 1;
+            }
+            if ((part.kind() == Kind.LEAF || part.kind() == Kind.POD) && part.fruit() > 0) state.fruit += 1;
             surveyChildren(part, state);
         }
     }
@@ -427,7 +433,8 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             nextAge = Math.min(age + 1, maturity);
             final int target = 1 + (nextAge - FIRST_LOG_DAY) * (site.growth().logs() - 1) / (maturity - FIRST_LOG_DAY);
             if (state.logs.size() < target) growWood(site, state, now);
-            if (age >= maturity && rules.fruit().ripening().allows(Climate.of(soil), Farming.seasons().current(now).season())) {
+            if (age >= maturity && state.fruit < fruitCapacity(state)
+                && rules.fruit().ripening().allows(Climate.of(soil), Farming.seasons().current(now).season())) {
                 final List<FruitSite> sites = fruitSites(site, state);
                 if (ThreadLocalRandom.current().nextInt(100) < fruitChance(sites.size())) {
                     final int amount = profile.shape() == Shape.BANANA ? ThreadLocalRandom.current().nextInt(3, 6) : 1;
@@ -692,10 +699,13 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             if (current == null || current.kind() != Kind.LEAF || !current.tree().equals(leaf.tree())) continue;
             if (profile.shape() == Shape.BANANA && (current.parent().getY() != block.getY()
                     || Math.abs(block.getX() - soil.getX()) + Math.abs(block.getZ() - soil.getZ()) != 1)) continue;
-            final PersistentDataContainer tag = BlockMarker.getTag(block);
-            if (tag != null && tag.getOrDefault(FRUIT, PersistentDataType.INTEGER, 0) == 0) emptySites.add(new FruitSite(block, null));
+            if (current.fruit() == 0) emptySites.add(new FruitSite(block, null));
         }
         return emptySites;
+    }
+
+    private int fruitCapacity(final TreeState state) {
+        return profile.shape() == Shape.BANANA ? 1 : rules.fruit().capacity(state.sunlitLeaves);
     }
 
     private static int fruitChance(final int sites) {
@@ -930,9 +940,12 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             }
             if (age >= rules.tree().maturationDays()) {
                 final SeasonWindow season = Farming.seasons().current(now).season();
-                final boolean canFruit = inSeason && state.healthy() && rules.fruit().ripening().allows(Climate.of(soil), season);
+                final int capacity = fruitCapacity(state);
+                final boolean canFruit = inSeason && state.healthy() && state.fruit < capacity
+                    && rules.fruit().ripening().allows(Climate.of(soil), season);
                 final int sites = fruitSites(site, state).size();
-                lines.add(sites + " available fruit sites · " + (canFruit ? fruitChance(sites) : 0) + "% hourly fruit chance");
+                lines.add(state.fruit + "/" + capacity + " fruit · " + state.sunlitLeaves + " full-sun leaves · " + sites + " available sites · "
+                          + (canFruit ? fruitChance(sites) : 0) + "% hourly fruit chance");
             }
         }
         return lines;
