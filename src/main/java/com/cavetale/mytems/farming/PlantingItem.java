@@ -55,7 +55,7 @@ public final class PlantingItem implements Mytem {
                 lore.add(displayName);
                 if (variety.getRules() instanceof FarmlandRules rules) {
                     addFarmlandLore(lore, rules);
-                } else if (Farming.branchingTreeMaterials(variety) != null && variety.getRules() instanceof FruitTreeRules rules) {
+                } else if (Farming.branchingTreeProfile(variety) != null && variety.getRules() instanceof FruitTreeRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on farmland in daylight. Water every two hours until the trunk appears."
                                          + " Leave room for branches above and roots in the dirt below.",

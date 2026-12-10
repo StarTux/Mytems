@@ -6,7 +6,7 @@ import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import com.cavetale.mytems.farming.tree.branching.BranchingFruitTree;
-import com.cavetale.mytems.farming.tree.branching.BranchingTreeMaterials;
+import com.cavetale.mytems.farming.tree.branching.BranchingTreeProfile;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
@@ -26,9 +26,9 @@ public final class Farming {
                 farmlandPlants.put(variety, plant);
                 continue;
             }
-            final BranchingTreeMaterials materials = branchingTreeMaterials(variety);
-            if (materials != null && variety.getRules() instanceof FruitTreeRules rules) {
-                final BranchingFruitTree tree = new BranchingFruitTree(variety, rules, materials);
+            final BranchingTreeProfile profile = branchingTreeProfile(variety);
+            if (profile != null && variety.getRules() instanceof FruitTreeRules rules) {
+                final BranchingFruitTree tree = new BranchingFruitTree(variety, rules, profile);
                 tree.register(registry);
                 branchingTrees.put(variety, tree);
             } else {
@@ -46,10 +46,15 @@ public final class Farming {
         return farmlandPlants.get(variety);
     }
 
-    static BranchingTreeMaterials branchingTreeMaterials(final PlantVariety variety) {
+    static BranchingTreeProfile branchingTreeProfile(final PlantVariety variety) {
         return switch (variety) {
-        case GRANNY_SMITH_APPLE, HONEYCRISP_APPLE, RED_DELICIOUS_APPLE -> BranchingTreeMaterials.OAK;
-        case BLACK_CHERRY, MORELLO_CHERRY, QUEEN_ANNE_CHERRY -> BranchingTreeMaterials.CHERRY;
+        case GRANNY_SMITH_APPLE, HONEYCRISP_APPLE, RED_DELICIOUS_APPLE -> BranchingTreeProfile.OAK;
+        case BLACK_CHERRY, MORELLO_CHERRY, QUEEN_ANNE_CHERRY -> BranchingTreeProfile.CHERRY;
+        case SIMCA_PLUM -> BranchingTreeProfile.PLUM;
+        case SPICY_FIG -> BranchingTreeProfile.FIG;
+        case EUREKA_LEMON, NAVEL_ORANGE -> BranchingTreeProfile.CITRUS;
+        case HASS_AVOCADO -> BranchingTreeProfile.AVOCADO;
+        case PICUAL_OLIVE -> BranchingTreeProfile.OLIVE;
         default -> null;
         };
     }

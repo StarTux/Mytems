@@ -14,8 +14,8 @@ public final class BranchingFruitTreeGrowthTest {
         final Set<Integer> rootSizes = new HashSet<>();
         for (int i = 0; i < 32; i += 1) {
             final String tree = new UUID(0L, 123456789L * i).toString();
-            final BranchingFruitTreeGrowth growth = BranchingFruitTreeGrowth.of(tree);
-            assertEquals(growth, BranchingFruitTreeGrowth.of(tree));
+            final BranchingFruitTreeGrowth growth = BranchingFruitTreeGrowth.of(tree, BranchingTreeProfile.OAK);
+            assertEquals(growth, BranchingFruitTreeGrowth.of(tree, BranchingTreeProfile.OAK));
             heights.add(growth.height());
             rootSizes.add(growth.roots());
             final Set<Integer> positions = new HashSet<>();

@@ -94,13 +94,16 @@ public final class FarmingTest {
     }
 
     @Test
-    public void eachAppleAndCherryVarietyRegistersItsOwnTree() {
+    public void eachBranchingVarietyRegistersItsOwnTree() {
         final Farming farming = new Farming();
         farming.enable(new BlockRegistry());
         final Set<BranchingFruitTree> trees = new HashSet<>();
         for (PlantVariety variety : PlantVariety.values()) {
             final BranchingFruitTree tree = farming.getBranchingFruitTree(variety);
-            final boolean branching = variety.getCropGroup() == CropGroup.APPLE || variety.getCropGroup() == CropGroup.CHERRY;
+            final boolean branching = switch (variety.getCropGroup()) {
+            case APPLE, CHERRY, PLUM, FIG, LEMON, ORANGE, AVOCADO, OLIVE -> true;
+            default -> false;
+            };
             assertEquals(branching, tree != null);
             if (tree != null) assertTrue(trees.add(tree));
         }

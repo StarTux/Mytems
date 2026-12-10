@@ -9,10 +9,10 @@ record BranchingFruitTreeGrowth(int height, int logs, int roots) {
     static final int DEPTH = 5;
     static final int WIDTH = RADIUS * 2 + 1;
 
-    static BranchingFruitTreeGrowth of(final String tree) {
+    static BranchingFruitTreeGrowth of(final String tree, final BranchingTreeProfile profile) {
         final UUID id = UUID.fromString(tree);
         final Random random = new Random(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
-        final int height = random.nextInt(7, 15);
+        final int height = random.nextInt(profile.minHeight(), profile.maxHeight() + 1);
         return new BranchingFruitTreeGrowth(height, height * 2 + random.nextInt(8, 24), random.nextInt(14, 26));
     }
 
