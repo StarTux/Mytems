@@ -31,7 +31,8 @@ final class FarmlandTick {
     private boolean update(final PersistentDataContainer tag) {
         final FarmlandRules rules = plant.getRules();
         final Climate climate = Climate.of(block);
-        if (!rules.canGrow(climate, now)) {
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        if (!rules.canGrow(climate, season.season())) {
             if (FarmingKeys.HIBERNATING.getBoolean(tag)) return false;
             FarmingKeys.HIBERNATING.setBoolean(tag, true);
             FarmingKeys.GROWTH_START.remove(tag);
@@ -43,15 +44,15 @@ final class FarmlandTick {
 
         final boolean wasHibernating = FarmingKeys.HIBERNATING.getBoolean(tag);
         final boolean skippedOffSeason = plant.skippedOffSeason(tag, climate, now);
-        final Instant nextGrowthCheck = Season.nextDayStart(now);
-        final boolean newDay = !nextGrowthCheck.equals(FarmingKeys.NEXT_GROWTH_CHECK.getInstant(tag));
+        final Instant seasonStart = season.startsAt();
+        final boolean newSeason = seasonStart.toEpochMilli() != FarmingKeys.LAST_SEASON_CHECK.getLong(tag, -1);
         if (wasHibernating || skippedOffSeason) {
             FarmingKeys.HIBERNATING.remove(tag);
             FarmingKeys.GROWTH_START.remove(tag);
             if (skippedOffSeason && !rules.perennial()) resetGrowth(tag);
         }
-        if (newDay) {
-            FarmingKeys.NEXT_GROWTH_CHECK.setInstant(tag, nextGrowthCheck);
+        if (newSeason) {
+            FarmingKeys.LAST_SEASON_CHECK.setInstant(tag, seasonStart);
         }
 
         final boolean daylight = block.getRelative(0, 1, 0).getLightFromSky() >= MINIMUM_SKY_LIGHT;
@@ -67,7 +68,7 @@ final class FarmlandTick {
             FarmingKeys.GROWTH_START.remove(tag);
             return true;
         }
-        return grew || drank || wasHibernating || newDay;
+        return grew || drank || wasHibernating || newSeason;
     }
 
     private void resetGrowth(final PersistentDataContainer tag) {

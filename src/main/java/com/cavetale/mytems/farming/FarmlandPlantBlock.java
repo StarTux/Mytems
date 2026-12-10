@@ -170,12 +170,13 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
     private boolean canHarvest(final PersistentDataContainer tag, final Block block, final Instant now) {
         if (!isRipe(tag)) return false;
         final Climate climate = Climate.of(block);
-        return rules.canGrow(climate, now) && (rules.perennial() || !skippedOffSeason(tag, climate, now));
+        return rules.canGrow(climate, Farming.seasons().current(now).season()) && (rules.perennial() || !skippedOffSeason(tag, climate, now));
     }
 
     boolean skippedOffSeason(final PersistentDataContainer tag, final Climate climate, final Instant now) {
-        return FarmingKeys.NEXT_GROWTH_CHECK.has(tag)
-            && !rules.stayedInGrowthWindow(climate, FarmingKeys.NEXT_GROWTH_CHECK.getInstant(tag), now);
+        return FarmingKeys.LAST_SEASON_CHECK.has(tag)
+            && Farming.seasons().endedAfter(FarmingKeys.LAST_SEASON_CHECK.getInstant(tag), now,
+                                           window -> !rules.canGrow(climate, window));
     }
 
     private void dropCrop(final Block block) {

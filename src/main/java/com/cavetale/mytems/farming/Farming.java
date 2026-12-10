@@ -3,14 +3,18 @@ package com.cavetale.mytems.farming;
 import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
+import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
+import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 
 public final class Farming {
     private final Map<PlantVariety, FarmlandPlantBlock> farmlandPlants = new EnumMap<>(PlantVariety.class);
     private AppleTree appleTree;
+    private SeasonCycle seasonCycle;
 
     public void enable(final BlockRegistry registry) {
+        seasonCycle = new SeasonCycle(Instant.now());
         for (PlantVariety variety : PlantVariety.values()) {
             if (variety.getRules() instanceof FarmlandRules rules) {
                 final FarmlandPlantBlock plant = new FarmlandPlantBlock(variety, rules);
@@ -24,6 +28,10 @@ public final class Farming {
                 registry.register(variety.getHarvestItem().getId(), new BlockBehavior() { }, BlockType.EditPolicy.PROTECT);
             }
         }
+    }
+
+    public static SeasonCycle seasons() {
+        return mytemsPlugin().getFarming().seasonCycle;
     }
 
     FarmlandPlantBlock getFarmlandPlant(final PlantVariety variety) {

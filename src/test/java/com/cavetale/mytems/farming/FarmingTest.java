@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.Mytems;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Map;
@@ -31,47 +32,58 @@ public final class FarmingTest {
     }
 
     @Test
-    public void seasonsOverlapAtMondayMidnightUtcMinusEleven() {
-        final Instant summer = Instant.parse("2025-01-06T11:00:00Z");
-        assertEquals(Season.SPRING, Season.getCurrentSeason(summer.minusMillis(1)));
-        assertEquals(Set.of(SeasonWindow.LATE_SPRING), SeasonWindow.active(summer.minusMillis(1)));
-        assertEquals(Season.SUMMER, Season.getCurrentSeason(summer));
-        assertEquals(Set.of(SeasonWindow.EARLY_SUMMER, SeasonWindow.LATE_SPRING), SeasonWindow.active(summer));
-        assertEquals(Set.of(SeasonWindow.HIGH_SUMMER), SeasonWindow.active(Instant.parse("2025-01-08T11:00:00Z")));
-        assertEquals(Season.WINTER, Season.getCurrentSeason(Instant.parse("2024-12-30T10:59:59Z")));
+    public void seasonWindowsAdvanceInOrderAndWrap() {
+        final Instant start = Instant.parse("2025-01-01T00:00:00Z");
+        final SeasonCycle cycle = new SeasonCycle(start);
+        SeasonCycle.Window current = cycle.current(start);
+        for (SeasonWindow window : SeasonWindow.values()) {
+            assertEquals(window, current.season());
+            final long days = Duration.between(current.startsAt(), current.endsAt()).toDays();
+            assertTrue(days >= 5 && days <= 7);
+            assertEquals(window, cycle.current(current.endsAt().minusMillis(1)).season());
+            final Instant boundary = current.endsAt();
+            current = cycle.current(boundary);
+            assertEquals(boundary, current.startsAt());
+        }
+        assertEquals(SeasonWindow.EARLY_SPRING, current.season());
+    }
+
+    @Test
+    public void manualSeasonStartsFreshAndRecordsElapsedWindows() {
+        final Instant start = Instant.parse("2025-01-01T00:00:00Z");
+        final SeasonCycle cycle = new SeasonCycle(start);
+        final Instant winter = start.plusSeconds(60);
+        final Instant spring = winter.plusSeconds(30);
+        assertEquals(SeasonWindow.HIGH_WINTER, cycle.set(SeasonWindow.HIGH_WINTER, winter).season());
+        assertEquals(SeasonWindow.HIGH_WINTER, cycle.current(spring).season());
+        assertFalse(cycle.endedAfter(start, spring, w -> w.getSeason() == Season.WINTER));
+        cycle.set(SeasonWindow.EARLY_SPRING, spring);
+        assertTrue(cycle.endedAfter(start, spring, w -> w.getSeason() == Season.WINTER));
+        assertFalse(cycle.endedAfter(spring, spring, w -> w.getSeason() == Season.WINTER));
     }
 
     @Test
     public void tomatoesHaveDifferentPlantingWindowsByClimate() {
         final FarmlandRules rules = (FarmlandRules) PlantVariety.HEIRLOOM_TOMATO.getRules();
-        final Instant spring = Instant.parse("2024-12-30T11:00:00Z");
-        assertTrue(rules.planting().allows(Climate.HOT, spring));
-        assertFalse(rules.planting().allows(Climate.TEMPERATE, spring));
-        final Instant lateSpring = Instant.parse("2025-01-04T11:00:00Z");
-        assertTrue(rules.planting().allows(Climate.HOT, lateSpring));
-        assertTrue(rules.planting().allows(Climate.TEMPERATE, lateSpring));
-        final Instant highSummer = Instant.parse("2025-01-08T11:00:00Z");
-        assertFalse(rules.planting().allows(Climate.HOT, highSummer));
-        assertTrue(rules.planting().allows(Climate.TEMPERATE, highSummer));
-        assertTrue(rules.canGrow(Climate.TEMPERATE, highSummer));
-        assertTrue(rules.canGrow(Climate.HOT, highSummer));
-        final Instant lateSummer = Instant.parse("2025-01-11T11:00:00Z");
-        assertFalse(rules.canGrow(Climate.HOT, lateSummer));
-        assertTrue(rules.canGrow(Climate.TEMPERATE, lateSummer));
+        assertTrue(rules.planting().allows(Climate.HOT, SeasonWindow.EARLY_SPRING));
+        assertFalse(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SPRING));
+        assertTrue(rules.planting().allows(Climate.HOT, SeasonWindow.LATE_SPRING));
+        assertTrue(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.LATE_SPRING));
+        assertFalse(rules.planting().allows(Climate.HOT, SeasonWindow.HIGH_SUMMER));
+        assertTrue(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
+        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
+        assertTrue(rules.canGrow(Climate.HOT, SeasonWindow.HIGH_SUMMER));
+        assertFalse(rules.canGrow(Climate.HOT, SeasonWindow.LATE_SUMMER));
+        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.LATE_SUMMER));
     }
 
     @Test
     public void establishedCropsHaveTimeBeforeTheOffSeason() {
         final FarmlandRules rules = (FarmlandRules) PlantVariety.RUSSET_POTATO.getRules();
-        final Instant highSummer = Instant.parse("2025-01-08T11:00:00Z");
-        assertFalse(rules.planting().allows(Climate.TEMPERATE, highSummer));
-        assertTrue(rules.canGrow(Climate.TEMPERATE, highSummer));
-        final Instant lateSummer = Instant.parse("2025-01-11T11:00:00Z");
-        assertFalse(rules.canGrow(Climate.TEMPERATE, lateSummer));
-        assertFalse(rules.stayedInGrowthWindow(Climate.TEMPERATE, highSummer, lateSummer));
-        final Instant nextSpring = Instant.parse("2025-01-27T11:00:00Z");
-        assertTrue(rules.canGrow(Climate.TEMPERATE, nextSpring));
-        assertFalse(rules.stayedInGrowthWindow(Climate.TEMPERATE, highSummer, nextSpring));
+        assertFalse(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SUMMER));
+        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
+        assertFalse(rules.canGrow(Climate.TEMPERATE, SeasonWindow.LATE_SUMMER));
+        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.EARLY_SPRING));
     }
 
     @Test

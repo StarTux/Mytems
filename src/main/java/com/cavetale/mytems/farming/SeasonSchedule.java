@@ -1,6 +1,5 @@
 package com.cavetale.mytems.farming;
 
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -31,8 +30,8 @@ public record SeasonSchedule(Map<Climate, Set<SeasonWindow>> windows) {
         return new SeasonSchedule(windows);
     }
 
-    public boolean allows(final Climate climate, final Instant now) {
-        return SeasonWindow.matches(windows.getOrDefault(climate, Set.of()), now);
+    public boolean allows(final Climate climate, final SeasonWindow season) {
+        return windows.getOrDefault(climate, Set.of()).contains(season);
     }
 
     public String describe(final Climate climate) {

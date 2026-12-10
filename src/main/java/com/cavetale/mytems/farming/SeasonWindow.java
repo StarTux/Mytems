@@ -1,6 +1,5 @@
 package com.cavetale.mytems.farming;
 
-import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Set;
 import lombok.Getter;
@@ -25,30 +24,13 @@ public enum SeasonWindow {
     LATE_WINTER(WINTER),
     ;
 
-    // Three consecutive phases per season, in the order of the calendar.
+    // Three consecutive phases per season, in the order of the cycle.
     private static final SeasonWindow[] WINDOWS = values();
     private final Season season;
     private final String displayName = toCamelCase(" ", this);
 
-    public static Set<SeasonWindow> active(final Instant now) {
-        final Season season = Season.getCurrentSeason(now);
-        final int phase = phase(now);
-        final SeasonWindow window = window(season, phase);
-        if (phase == 0) {
-            return EnumSet.of(window, window(season.previous(), 2));
-        }
-        return EnumSet.of(window);
-    }
-
-    static boolean matches(final Set<SeasonWindow> windows, final Instant now) {
-        final Season season = Season.getCurrentSeason(now);
-        final int phase = phase(now);
-        return windows.contains(window(season, phase)) || (phase == 0 && windows.contains(window(season.previous(), 2)));
-    }
-
-    private static int phase(final Instant now) {
-        final int day = Season.dayOfSeason(now);
-        return day < 2 ? 0 : day < 5 ? 1 : 2;
+    public SeasonWindow next() {
+        return WINDOWS[(ordinal() + 1) % WINDOWS.length];
     }
 
     private static SeasonWindow window(final Season season, final int phase) {

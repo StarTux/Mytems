@@ -1,0 +1,203 @@
+package com.cavetale.mytems;
+
+import com.cavetale.core.command.CommandArgCompleter;
+import com.cavetale.core.command.CommandNode;
+import com.cavetale.core.command.CommandWarn;
+import com.cavetale.core.struct.Vec3i;
+import com.cavetale.mytems.block.BlockPlacements;
+import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.AppleTree;
+import com.cavetale.mytems.farming.Farming;
+import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.FarmlandPlantBlock;
+import com.cavetale.mytems.farming.GrowthTestable;
+import com.cavetale.mytems.farming.SeasonCycle;
+import com.cavetale.mytems.farming.SeasonWindow;
+import com.cavetale.worldmarker.block.BlockMarker;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.RequiredArgsConstructor;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitRunnable;
+import static com.cavetale.mytems.MytemsPlugin.plugin;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
+import static net.kyori.adventure.text.Component.text;
+import static net.kyori.adventure.text.Component.textOfChildren;
+import static net.kyori.adventure.text.format.NamedTextColor.*;
+
+@RequiredArgsConstructor
+public final class MytemsFarmingCommand {
+    private final CommandNode farmingNode;
+
+    public void enable() {
+        farmingNode.addChild("inspect").denyTabCompletion().description("Inspect the tree you are looking at")
+            .playerCaller(player -> farmingTree(player, false));
+        farmingNode.addChild("cheatfruit").denyTabCompletion().description("Grow a batch of fruit on the targeted tree")
+            .playerCaller(player -> farmingTree(player, true));
+        farmingNode.addChild("cheatgrowth").arguments("[days] [radius]")
+            .description("Advance a targeted plant or all plants within a radius of you")
+            .playerCaller(this::cheatGrowth);
+        farmingNode.addChild("cheatwater").denyTabCompletion()
+            .description("Speed up plant drinking")
+            .playerCaller(this::cheatWater);
+        farmingNode.addChild("getseason").denyTabCompletion()
+            .description("Show the current farming season and when it changes")
+            .senderCaller(this::getSeason);
+        farmingNode.addChild("setseason").arguments("<window>")
+            .completers(CommandArgCompleter.enumLowerList(SeasonWindow.class))
+            .description("Set the current farming season window")
+            .senderCaller(this::setSeason);
+    }
+
+    private void getSeason(final CommandSender sender) {
+        final Instant now = Instant.now();
+        final SeasonCycle.Window current = Farming.seasons().current(now);
+        final Duration remaining = Duration.between(now, current.endsAt());
+        final String timeLeft = remaining.toMinutes() == 0
+            ? "less than a minute"
+            : remaining.toDays() + "d " + remaining.toHoursPart() + "h " + remaining.toMinutesPart() + "m";
+        sender.sendMessage(textOfChildren(
+                               text(current.season().getDisplayName(), GREEN),
+                               text(" · " + timeLeft + " remaining", YELLOW),
+                               text(" · " + current.season().next().getDisplayName() + " next", GRAY)));
+    }
+
+    private boolean setSeason(final CommandSender sender, final String[] args) {
+        if (args.length != 1) return false;
+        final SeasonWindow window = CommandArgCompleter.requireEnum(SeasonWindow.class, args[0]);
+        final Instant now = Instant.now();
+        final SeasonCycle.Window current = Farming.seasons().set(window, now);
+        final long days = Duration.between(current.startsAt(), current.endsAt()).toDays();
+        sender.sendMessage(text(window.getDisplayName() + " will last " + days + " days.", GREEN));
+        return true;
+    }
+
+    private void farmingTree(final Player player, final boolean cheatFruit) {
+        final Block target = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
+        if (target == null) throw new CommandWarn("Look at the soil or a tree block.");
+        final PlacedBlock part = blockRegistry().getPlacements().findAt(target);
+        if (part == null || !(part.type().behavior() instanceof AppleTree tree)) throw new CommandWarn("No planted tree here.");
+        if (cheatFruit) {
+            final Block root = part.root();
+            if (root == null) throw new CommandWarn("The tree's root is unavailable.");
+            final int apples = tree.cheatFruit(root);
+            if (apples == 0) throw new CommandWarn("The tree needs a loaded fruit-free leaf with air underneath.");
+            player.sendMessage(text("Grew " + apples + " apples.", GREEN));
+        } else {
+            for (String line : tree.inspect(part, Instant.now())) player.sendMessage(text(line, GREEN));
+        }
+    }
+
+    private boolean cheatGrowth(final Player player, final String[] args) {
+        if (args.length > 2) return false;
+        final int days = args.length >= 1 ? CommandArgCompleter.requireInt(args[0], i -> i > 0 && i <= 365) : 1;
+        final List<PlacedBlock> roots;
+        final BlockPlacements placements = blockRegistry().getPlacements();
+        if (args.length == 2) {
+            final int radius = CommandArgCompleter.requireInt(args[1], i -> i > 0 && i <= 64);
+            roots = growthRoots(player.getLocation().getBlock(), radius, placements);
+            if (roots.isEmpty()) throw new CommandWarn("No loaded plants within " + radius + " blocks");
+        } else {
+            final Block block = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
+            if (block == null) throw new CommandWarn("No target block");
+            final PlacedBlock part = placements.findAt(block);
+            if (part == null || !(part.type().behavior() instanceof GrowthTestable)) {
+                throw new CommandWarn("No plant at " + Vec3i.of(block));
+            }
+            final Block root = part.root();
+            if (root == null) throw new CommandWarn("Plant root is unavailable");
+            requireEntitiesLoaded(root);
+            roots = List.of(new PlacedBlock(root, part.type()));
+        }
+        player.sendMessage(text("Advancing " + roots.size() + " plant(s) by " + days + " growth day(s).", YELLOW));
+        new BukkitRunnable() {
+            private int day;
+            private int cursor;
+
+            @Override
+            public void run() {
+                if (!player.isOnline()) {
+                    cancel();
+                    return;
+                }
+                final Instant now = Instant.now();
+                final int end = Math.min(cursor + 64, roots.size());
+                for (; cursor < end; cursor += 1) {
+                    final PlacedBlock placement = roots.get(cursor);
+                    final Block block = placement.block();
+                    if (block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)
+                        && block.getChunk().isEntitiesLoaded() && placements.isAt(block, placement.type())) {
+                        ((GrowthTestable) placement.type().behavior()).cheatGrowth(placement, now);
+                    }
+                }
+                if (cursor < roots.size()) return;
+                cursor = 0;
+                day += 1;
+                if (day >= days) {
+                    player.sendMessage(text("Growth test finished.", YELLOW));
+                    cancel();
+                }
+            }
+        }.runTaskTimer(plugin(), 1L, 2L);
+        return true;
+    }
+
+    private static List<PlacedBlock> growthRoots(final Block center, final int radius, final BlockPlacements placements) {
+        final World world = center.getWorld();
+        final List<PlacedBlock> result = new ArrayList<>();
+        for (int z = (center.getZ() - radius) >> 4; z <= (center.getZ() + radius) >> 4; z += 1) {
+            for (int x = (center.getX() - radius) >> 4; x <= (center.getX() + radius) >> 4; x += 1) {
+                if (!world.isChunkLoaded(x, z)) continue;
+                placements.forEachPlacement(world.getChunkAt(x, z), placement -> {
+                        final Block block = placement.block();
+                        if (!(placement.type().behavior() instanceof GrowthTestable)) return;
+                        final long dx = (long) block.getX() - center.getX();
+                        final long dy = (long) block.getY() - center.getY();
+                        final long dz = (long) block.getZ() - center.getZ();
+                        if (dx * dx + dy * dy + dz * dz <= radius * radius && block.equals(placement.root())) {
+                            result.add(placement);
+                        }
+                    });
+            }
+        }
+        return result;
+    }
+
+    private static void requireEntitiesLoaded(final Block block) {
+        if (!block.getChunk().isEntitiesLoaded()) {
+            throw new CommandWarn("Chunk entities are still loading at " + Vec3i.of(block));
+        }
+    }
+
+    private void cheatWater(final Player player) {
+        final Block block = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
+        if (block == null) {
+            throw new CommandWarn("No target block");
+        }
+        final PlacedBlock placement = blockRegistry().getPlacements().findAt(block);
+        if (placement == null) {
+            throw new CommandWarn("No block entry at " + Vec3i.of(block));
+        }
+        if (!(placement.type().behavior() instanceof FarmlandPlantBlock farmlandPlantBlock)) {
+            throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
+        }
+        final var it = BlockMarker.getTag(block, false, tag -> {
+                final Instant inst = Instant.now().minus(farmlandPlantBlock.getRules().watering().getDrinkInterval());
+                FarmingKeys.LAST_DRINK.setInstant(tag, inst);
+                player.sendMessage(textOfChildren(text("Last drink was set to ", YELLOW),
+                                                  text("" + inst, WHITE),
+                                                  text(": ", YELLOW),
+                                                  text("" + Vec3i.of(block), WHITE)));
+                return true;
+            });
+        if (it == null) {
+            throw new CommandWarn("Block has no tag: " + Vec3i.of(block));
+        }
+    }
+}

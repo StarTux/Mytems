@@ -123,7 +123,7 @@ public final class PlantingItem implements Mytem {
         }
         final Climate climate = Climate.of(root);
         final Instant now = Instant.now();
-        if (!planting.allows(climate, now)) {
+        if (!planting.allows(climate, Farming.seasons().current(now).season())) {
             final String windows = planting.describe(climate);
             final String climateName = climate.getDisplayName().toLowerCase(Locale.ROOT);
             final String reason = windows.isEmpty()
