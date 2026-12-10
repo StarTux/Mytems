@@ -55,7 +55,7 @@ public final class PlantingItem implements Mytem {
                 lore.add(displayName);
                 if (variety.getRules() instanceof FarmlandRules rules) {
                     addFarmlandLore(lore, rules);
-                } else if (variety == PlantVariety.HONEYCRISP_APPLE && variety.getRules() instanceof FruitTreeRules rules) {
+                } else if (Farming.supportsAppleTree(variety) && variety.getRules() instanceof FruitTreeRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on farmland in daylight. Water every two hours until the trunk appears."
                                          + " Leave room for branches above and roots in the dirt below.",

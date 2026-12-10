@@ -13,7 +13,7 @@ import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 
 public final class Farming {
     private final Map<PlantVariety, FarmlandPlantBlock> farmlandPlants = new EnumMap<>(PlantVariety.class);
-    private AppleTree appleTree;
+    private final Map<PlantVariety, AppleTree> appleTrees = new EnumMap<>(PlantVariety.class);
     private SeasonCycle seasonCycle;
 
     public void enable(final BlockRegistry registry) {
@@ -23,9 +23,10 @@ public final class Farming {
                 final FarmlandPlantBlock plant = new FarmlandPlantBlock(variety, rules);
                 plant.register(registry);
                 farmlandPlants.put(variety, plant);
-            } else if (variety == PlantVariety.HONEYCRISP_APPLE && variety.getRules() instanceof FruitTreeRules rules) {
-                appleTree = new AppleTree(variety, rules);
-                appleTree.register(registry);
+            } else if (supportsAppleTree(variety) && variety.getRules() instanceof FruitTreeRules rules) {
+                final AppleTree tree = new AppleTree(variety, rules);
+                tree.register(registry);
+                appleTrees.put(variety, tree);
             } else {
                 // Keep recognizing crop markers until the remaining lifecycles are implemented.
                 registry.register(variety.getHarvestItem().getId(), new BlockBehavior() { }, BlockType.EditPolicy.PROTECT);
@@ -41,7 +42,14 @@ public final class Farming {
         return farmlandPlants.get(variety);
     }
 
+    static boolean supportsAppleTree(final PlantVariety variety) {
+        return switch (variety) {
+        case GRANNY_SMITH_APPLE, HONEYCRISP_APPLE, RED_DELICIOUS_APPLE -> true;
+        default -> false;
+        };
+    }
+
     AppleTree getAppleTree(final PlantVariety variety) {
-        return variety == PlantVariety.HONEYCRISP_APPLE ? appleTree : null;
+        return appleTrees.get(variety);
     }
 }

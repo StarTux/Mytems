@@ -1,13 +1,16 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
+import com.cavetale.mytems.farming.tree.apple.AppleTree;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import org.junit.Test;
@@ -88,6 +91,18 @@ public final class FarmingTest {
         assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
         assertFalse(rules.canGrow(Climate.TEMPERATE, SeasonWindow.LATE_SUMMER));
         assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.EARLY_SPRING));
+    }
+
+    @Test
+    public void eachAppleVarietyRegistersItsOwnTree() {
+        final Farming farming = new Farming();
+        farming.enable(new BlockRegistry());
+        final Set<AppleTree> trees = new HashSet<>();
+        for (PlantVariety variety : PlantVariety.values()) {
+            final AppleTree tree = farming.getAppleTree(variety);
+            assertEquals(variety.getCropGroup() == CropGroup.APPLE, tree != null);
+            if (tree != null) assertTrue(trees.add(tree));
+        }
     }
 
     @Test
