@@ -68,7 +68,6 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
     private static final NamespacedKey LEAF_GROWN_AT = key("leaf_grown_at");
     private static final NamespacedKey LAST_LEAF_DROP = key("last_leaf_drop");
     private static final NamespacedKey FRUIT = key("tree_fruit");
-    private static final NamespacedKey FRUIT_AGE = key("tree_fruit_age");
 
     private final PlantVariety variety;
     private final FruitTreeRules rules;
@@ -351,7 +350,6 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
         }
         BlockMarker.getTag(root.block(), false, writable -> {
                 writable.set(LAST_LEAF_DROP, PersistentDataType.LONG, now.toEpochMilli());
-                writable.set(FRUIT_AGE, PersistentDataType.INTEGER, 0);
                 FarmingKeys.HIBERNATING.setBoolean(writable, !gradual);
                 return true;
             });
@@ -396,21 +394,19 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
         growCanopy(site, state, crownFloor, top, now);
 
         int nextAge = age;
-        int fruitAge = missedDormancy ? 0 : tag.getOrDefault(FRUIT_AGE, PersistentDataType.INTEGER, 0);
         if (state.healthy()) {
             final int maturity = rules.tree().maturationDays();
             nextAge = Math.min(age + 1, maturity);
             final int target = 1 + (nextAge - FIRST_LOG_DAY) * (site.growth().logs() - 1) / (maturity - FIRST_LOG_DAY);
             if (state.logs.size() < target) growWood(site, state, now);
             if (age >= maturity && rules.fruit().ripening().allows(Climate.of(soil), Farming.seasons().current(now).season())) {
-                fruitAge += 1;
-                if (fruitAge >= rules.fruit().ripeningDays()) {
-                    growFruit(state);
-                    fruitAge = 0;
+                final List<Block> sites = fruitSites(state);
+                if (ThreadLocalRandom.current().nextInt(100) < fruitChance(sites.size())) {
+                    placeFruit(choose(sites), 1);
                 }
             }
         }
-        saveGrowth(soil, nextAge, now, fruitAge);
+        saveGrowth(soil, nextAge, now);
     }
 
     private void growWood(final Site site, final TreeState state, final Instant now) {
@@ -601,32 +597,43 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
     /** Grow one normal batch using the currently available leaves. */
     public int cheatFruit(final Block soil) {
         final Part root = parts.find(soil);
-        return root != null && root.kind() == Kind.SOIL ? growFruit(survey(root)) : 0;
+        if (root == null || root.kind() != Kind.SOIL) return 0;
+        final List<Block> sites = fruitSites(survey(root));
+        if (sites.isEmpty()) return 0;
+        Collections.shuffle(sites);
+        final int total = rules.fruit().yield().roll();
+        final int count = Math.min(total, sites.size());
+        for (int i = 0; i < count; i += 1) {
+            final int amount = total / count + (i < total % count ? 1 : 0);
+            placeFruit(sites.get(i), amount);
+        }
+        return total;
     }
 
-    private int growFruit(final TreeState state) {
+    private List<Block> fruitSites(final TreeState state) {
         final List<Block> emptySites = new ArrayList<>();
         for (Part leaf : state.leaves) {
             final Block block = leaf.block();
             if (block.getType() != Material.OAK_LEAVES || !block.getChunk().isEntitiesLoaded()
                 || !block.getRelative(BlockFace.DOWN).isEmpty()) continue;
+            final Part current = parts.find(block);
+            if (current == null || current.kind() != Kind.LEAF || !current.tree().equals(leaf.tree())) continue;
             final PersistentDataContainer tag = BlockMarker.getTag(block);
             if (tag != null && tag.getOrDefault(FRUIT, PersistentDataType.INTEGER, 0) == 0) emptySites.add(block);
         }
-        Collections.shuffle(emptySites);
-        if (emptySites.isEmpty()) return 0;
-        final int total = rules.fruit().yield().roll();
-        final int count = Math.min(total, emptySites.size());
-        for (int i = 0; i < count; i += 1) {
-            final Block site = emptySites.get(i);
-            final int amount = total / count + (i < total % count ? 1 : 0);
-            BlockMarker.getTag(site, false, tag -> {
-                    tag.set(FRUIT, PersistentDataType.INTEGER, amount);
-                    return true;
-                });
-            reconcileDisplay(new PlacedBlock(site, blockType), variety.getHarvestItem().createItemStack(), false);
-        }
-        return total;
+        return emptySites;
+    }
+
+    private static int fruitChance(final int sites) {
+        return sites == 0 ? 0 : Math.min(50, 10 + sites);
+    }
+
+    private void placeFruit(final Block site, final int amount) {
+        BlockMarker.getTag(site, false, tag -> {
+                tag.set(FRUIT, PersistentDataType.INTEGER, amount);
+                return true;
+            });
+        reconcileDisplay(new PlacedBlock(site, blockType), variety.getHarvestItem().createItemStack(), false);
     }
 
     @Override
@@ -793,18 +800,19 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
                 lines.add("The roots need more connected dirt.");
             }
             if (age >= rules.tree().maturationDays()) {
-                lines.add("Fruit ripening: " + tag.getOrDefault(FRUIT_AGE, PersistentDataType.INTEGER, 0)
-                          + "/" + rules.fruit().ripeningDays() + " growth days.");
+                final SeasonWindow season = Farming.seasons().current(now).season();
+                final boolean canFruit = inSeason && state.healthy() && rules.fruit().ripening().allows(Climate.of(soil), season);
+                final int sites = fruitSites(state).size();
+                lines.add(sites + " available fruit sites · " + (canFruit ? fruitChance(sites) : 0) + "% hourly apple chance");
             }
         }
         return lines;
     }
 
-    private static void saveGrowth(final Block root, final int age, final Instant now, final int fruitAge) {
+    private static void saveGrowth(final Block root, final int age, final Instant now) {
         BlockMarker.getTag(root, false, tag -> {
                 FarmingKeys.AGE.setInt(tag, age);
                 FarmingKeys.GROWTH_START.setInstant(tag, now);
-                tag.set(FRUIT_AGE, PersistentDataType.INTEGER, fruitAge);
                 FarmingKeys.HIBERNATING.remove(tag);
                 return true;
             });
