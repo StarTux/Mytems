@@ -87,7 +87,7 @@ public final class MytemsFarmingCommand {
             final Block root = part.root();
             if (root == null) throw new CommandWarn("The tree's root is unavailable.");
             final int fruit = tree.cheatFruit(root);
-            if (fruit == 0) throw new CommandWarn("The tree needs a loaded fruit-free leaf with air underneath.");
+            if (fruit == 0) throw new CommandWarn("The tree has no available fruit sites.");
             player.sendMessage(text("Grew " + fruit + " fruit.", GREEN));
         } else {
             for (String line : tree.inspect(part, Instant.now())) player.sendMessage(text(line, GREEN));

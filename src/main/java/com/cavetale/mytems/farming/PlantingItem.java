@@ -61,7 +61,10 @@ public final class PlantingItem implements Mytem {
                                          + " Leave room for the crown above and roots below.",
                                          c -> c.color(GRAY)));
                     addPlantingWindows(lore, rules.tree().planting());
-                    lore.addAll(wrapLore("Right-click a leaf with visible fruit to harvest it.", c -> c.color(GRAY)));
+                    final String harvest = Farming.fruitTreeProfile(variety).fruitOnWood()
+                        ? "Right-click or break a cocoa pod to harvest it."
+                        : "Right-click a leaf with visible fruit to harvest it.";
+                    lore.addAll(wrapLore(harvest, c -> c.color(GRAY)));
                 }
                 tooltip(meta, lore);
                 key.markItemMeta(meta);
