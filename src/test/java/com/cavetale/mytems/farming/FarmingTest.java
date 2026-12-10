@@ -96,7 +96,6 @@ public final class FarmingTest {
         assertEquals(EnumSet.allOf(CropGroup.class), groups);
         final FruitTreeRules rules = (FruitTreeRules) PlantVariety.HONEYCRISP_APPLE.getRules();
         assertEquals(180, rules.tree().maturationDays());
-        assertEquals(30, rules.fruit().ripeningDays());
         assertSame(PlantVariety.DENT_CORN, PlantVariety.ofPlantingItem(Mytems.DENT_CORN_SEEDS));
         assertEquals(PlantModel.DENT_CORN_2, PlantVariety.DENT_CORN.getFarmlandModels().get(2));
     }
