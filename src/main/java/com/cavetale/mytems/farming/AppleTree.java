@@ -4,6 +4,7 @@ import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
+import com.cavetale.mytems.block.BlockRenderers;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.AppleTreeParts.Kind;
@@ -32,6 +33,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Orientable;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.block.data.type.Leaves;
+import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
@@ -189,7 +191,7 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
             final Block shoot = above.getRelative(BlockFace.UP);
             final GrowthStep firstRoot = nextRoot(site, List.of(root));
             if (!site.allows(shoot) || !isFree(shoot) || firstRoot == null) return;
-            reconcileDisplay(placement, null, true);
+            reconcileSapling(placement, nextAge);
             setLog(soil, soil);
             if (sapling != null) parts.replace(sapling, Kind.TRUNK);
             else parts.add(above, root, Kind.TRUNK, 0);
@@ -198,7 +200,7 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
             growRoot(firstRoot);
         } else if (nextAge >= GERMINATION_DAY) {
             if (sapling == null) parts.add(above, root, Kind.SAPLING, 0);
-            reconcileDisplay(placement, saplingItem(nextAge), true);
+            reconcileSapling(placement, nextAge);
         }
         BlockMarker.getTag(soil, false, writable -> {
                 FarmingKeys.AGE.setInt(writable, nextAge);
@@ -209,7 +211,6 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
 
     private ItemStack saplingItem(final int age) {
         final List<PlantModel> models = variety.getSaplingModels();
-        if (models.isEmpty()) return new ItemStack(Material.OAK_SAPLING);
         final int index = (age - GERMINATION_DAY) * models.size() / (FIRST_LOG_DAY - GERMINATION_DAY);
         final ItemStack item = new ItemStack(Material.SHORT_GRASS);
         item.setData(DataComponentTypes.ITEM_MODEL, models.get(index).getNamespacedKey());
@@ -669,7 +670,12 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
     private void removePart(final Part part, final Block brokenByPlayer) {
         final Block block = part.block();
         if (block.getChunk().isEntitiesLoaded() && (part.kind() == Kind.SOIL || part.kind() == Kind.LEAF)) {
-            reconcileDisplay(new PlacedBlock(block, blockType), null, part.kind() == Kind.SOIL);
+            final PlacedBlock placement = new PlacedBlock(block, blockType);
+            if (part.kind() == Kind.SOIL) {
+                reconcileSapling(placement, 0);
+            } else {
+                reconcileDisplay(placement, null, false);
+            }
         }
         parts.remove(part);
         // Detached roots remain in place after their tree markers are removed.
@@ -688,8 +694,7 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
         final PersistentDataContainer tag = BlockMarker.getTag(block);
         if (part.kind() == Kind.SOIL) {
             final int age = FarmingKeys.AGE.getInt(tag, 0);
-            final ItemStack sapling = age >= GERMINATION_DAY && age < FIRST_LOG_DAY ? saplingItem(age) : null;
-            reconcileDisplay(placement, sapling, true);
+            reconcileSapling(placement, age);
         } else if (block.getType() == Material.OAK_LEAVES) {
             final Instant now = Instant.now();
             final Block soil = placement.root();
@@ -701,6 +706,26 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
             } else if (tag.has(FRUIT)) {
                 reconcileDisplay(placement, variety.getHarvestItem().createItemStack(), false);
             }
+        }
+    }
+
+    private void reconcileSapling(final PlacedBlock placement, final int age) {
+        final boolean visible = age >= GERMINATION_DAY && age < FIRST_LOG_DAY;
+        if (!variety.getSaplingModels().isEmpty()) {
+            reconcileDisplay(placement, visible ? saplingItem(age) : null, true);
+            return;
+        }
+        final Block soil = placement.block();
+        final Location location = soil.getLocation().add(0.0, 15.0 / 16.0, 0.0);
+        final BlockRenderers renderers = placements().getRenderers();
+        final List<BlockDisplay> displays = renderers.findNearby(soil, location, BlockDisplay.class, ignored -> false);
+        final int keep = visible ? 1 : 0;
+        for (int i = keep; i < displays.size(); i += 1) displays.get(i).remove();
+        if (visible && displays.isEmpty()) {
+            soil.getWorld().spawn(location, BlockDisplay.class, display -> {
+                    display.setBlock(Material.OAK_SAPLING.createBlockData());
+                    renderers.bind(display, soil);
+                });
         }
     }
 
@@ -718,7 +743,6 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
         block.getWorld().spawn(location, ItemDisplay.class, display -> {
                 display.setItemStack(item);
                 if (sapling) {
-                    if (variety.getSaplingModels().isEmpty()) display.setBillboard(Display.Billboard.VERTICAL);
                     placements().getRenderers().bind(display, block);
                 } else {
                     display.setBillboard(Display.Billboard.CENTER);
