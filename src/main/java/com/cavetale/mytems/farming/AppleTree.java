@@ -27,6 +27,8 @@ import org.bukkit.Axis;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -41,11 +43,11 @@ import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
+import org.bukkit.util.Vector;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.farming.AppleTreeParts.key;
 import static com.cavetale.mytems.farming.AppleTreeParts.loaded;
@@ -634,12 +636,12 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
                 return true;
             });
         reconcileDisplay(new PlacedBlock(site, blockType), variety.getHarvestItem().createItemStack(), false);
+        site.getWorld().playSound(displayLocation(site, false), Sound.ENTITY_ITEM_PICKUP, SoundCategory.MASTER, 0.4f, 1.4f);
     }
 
     @Override
     public void onPlayerInteract(final PlayerInteractEvent event, final PlacedBlock placement) {
-        if (event.getHand() != EquipmentSlot.HAND || event.getAction() != Action.RIGHT_CLICK_BLOCK
-            || event.useInteractedBlock() == Event.Result.DENY || event.hasItem()) return;
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.useInteractedBlock() == Event.Result.DENY) return;
         final Block leaf = placement.block();
         if (leaf.getType() != Material.OAK_LEAVES || !leaf.getChunk().isEntitiesLoaded()) return;
         final PersistentDataContainer tag = BlockMarker.getTag(leaf);
@@ -650,7 +652,11 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
                 return true;
             });
         reconcileDisplay(placement, null, false);
-        leaf.getWorld().dropItemNaturally(displayLocation(leaf, false), variety.getHarvestItem().createItemStack(amount));
+        final Location drop = displayLocation(leaf, false).subtract(0.0, 0.15, 0.0);
+        leaf.getWorld().dropItem(drop, variety.getHarvestItem().createItemStack(amount),
+                                 item -> item.setVelocity(new Vector()));
+        leaf.getWorld().playSound(drop, Sound.ENTITY_SNIFFER_DROP_SEED, SoundCategory.MASTER, 0.8f, 1.1f);
+        leaf.getWorld().playSound(drop, Sound.BLOCK_LEAF_LITTER_FALL, SoundCategory.MASTER, 0.35f, 1.0f);
         event.setCancelled(true);
     }
 
