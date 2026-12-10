@@ -202,21 +202,31 @@ public final class MytemsCommand extends AbstractCommand<MytemsPlugin> {
             .description("Open item combiner")
             .completers(CommandArgCompleter.ONLINE_PLAYERS)
             .senderCaller(this::upgradableCombiner);
-        rootNode.addChild("farming").description("Farming commands")
-            .addChild("inspect").denyTabCompletion().description("Inspect the tree you are looking at")
-            .playerCaller(this::inspectTree);
+        final CommandNode farmingNode = rootNode.addChild("farming").description("Farming commands");
+        farmingNode.addChild("inspect").denyTabCompletion().description("Inspect the tree you are looking at")
+            .playerCaller(player -> farmingTree(player, false));
+        farmingNode.addChild("cheatfruit").denyTabCompletion().description("Grow a batch of fruit on the targeted tree")
+            .playerCaller(player -> farmingTree(player, true));
         // Block
         final CommandNode blockNode = rootNode.addChild("block")
             .description("Block commands");
         new MytemsBlockCommand(blockNode).enable();
     }
 
-    private void inspectTree(final Player player) {
+    private void farmingTree(final Player player, final boolean cheatFruit) {
         final Block target = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
         if (target == null) throw new CommandWarn("Look at the soil or a tree block.");
         final PlacedBlock part = plugin.getBlockRegistry().getPlacements().findAt(target);
         if (part == null || !(part.type().behavior() instanceof AppleTree tree)) throw new CommandWarn("No planted tree here.");
-        for (String line : tree.inspect(part, Instant.now())) player.sendMessage(text(line, GREEN));
+        if (cheatFruit) {
+            final Block root = part.root();
+            if (root == null) throw new CommandWarn("The tree's root is unavailable.");
+            final int apples = tree.cheatFruit(root);
+            if (apples == 0) throw new CommandWarn("The tree needs a loaded fruit-free leaf with air underneath.");
+            player.sendMessage(text("Grew " + apples + " apples.", GREEN));
+        } else {
+            for (String line : tree.inspect(part, Instant.now())) player.sendMessage(text(line, GREEN));
+        }
     }
 
     protected boolean list(CommandSender sender, String[] args) {

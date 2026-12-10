@@ -555,7 +555,13 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
         return options.isEmpty() ? null : options.get(ThreadLocalRandom.current().nextInt(options.size()));
     }
 
-    private void growFruit(final TreeState state) {
+    /** Grow one normal batch using the currently available leaves. */
+    public int cheatFruit(final Block soil) {
+        final Part root = parts.find(soil);
+        return root != null && root.kind() == Kind.SOIL ? growFruit(survey(root)) : 0;
+    }
+
+    private int growFruit(final TreeState state) {
         final List<Block> emptySites = new ArrayList<>();
         for (Part leaf : state.leaves) {
             final Block block = leaf.block();
@@ -565,7 +571,7 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
             if (tag != null && tag.getOrDefault(FRUIT, PersistentDataType.INTEGER, 0) == 0) emptySites.add(block);
         }
         Collections.shuffle(emptySites);
-        if (emptySites.isEmpty()) return;
+        if (emptySites.isEmpty()) return 0;
         final int total = rules.fruit().yield().roll();
         final int count = Math.min(total, emptySites.size());
         for (int i = 0; i < count; i += 1) {
@@ -577,6 +583,7 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
                 });
             reconcileDisplay(new PlacedBlock(site, blockType), variety.getHarvestItem().createItemStack(), false);
         }
+        return total;
     }
 
     @Override
