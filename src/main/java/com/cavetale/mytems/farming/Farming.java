@@ -5,8 +5,8 @@ import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
-import com.cavetale.mytems.farming.tree.branching.BranchingFruitTree;
-import com.cavetale.mytems.farming.tree.branching.BranchingTreeProfile;
+import com.cavetale.mytems.farming.tree.FruitTree;
+import com.cavetale.mytems.farming.tree.FruitTreeProfile;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
@@ -14,7 +14,7 @@ import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 
 public final class Farming {
     private final Map<PlantVariety, FarmlandPlantBlock> farmlandPlants = new EnumMap<>(PlantVariety.class);
-    private final Map<PlantVariety, BranchingFruitTree> branchingTrees = new EnumMap<>(PlantVariety.class);
+    private final Map<PlantVariety, FruitTree> fruitTrees = new EnumMap<>(PlantVariety.class);
     private SeasonCycle seasonCycle;
 
     public void enable(final BlockRegistry registry) {
@@ -26,11 +26,11 @@ public final class Farming {
                 farmlandPlants.put(variety, plant);
                 continue;
             }
-            final BranchingTreeProfile profile = branchingTreeProfile(variety);
+            final FruitTreeProfile profile = fruitTreeProfile(variety);
             if (profile != null && variety.getRules() instanceof FruitTreeRules rules) {
-                final BranchingFruitTree tree = new BranchingFruitTree(variety, rules, profile);
+                final FruitTree tree = new FruitTree(variety, rules, profile);
                 tree.register(registry);
-                branchingTrees.put(variety, tree);
+                fruitTrees.put(variety, tree);
             } else {
                 // Keep recognizing crop markers until the remaining lifecycles are implemented.
                 registry.register(variety.getHarvestItem().getId(), new BlockBehavior() { }, BlockType.EditPolicy.PROTECT);
@@ -46,20 +46,22 @@ public final class Farming {
         return farmlandPlants.get(variety);
     }
 
-    static BranchingTreeProfile branchingTreeProfile(final PlantVariety variety) {
+    static FruitTreeProfile fruitTreeProfile(final PlantVariety variety) {
         return switch (variety) {
-        case GRANNY_SMITH_APPLE, HONEYCRISP_APPLE, RED_DELICIOUS_APPLE -> BranchingTreeProfile.OAK;
-        case BLACK_CHERRY, MORELLO_CHERRY, QUEEN_ANNE_CHERRY -> BranchingTreeProfile.CHERRY;
-        case SIMCA_PLUM -> BranchingTreeProfile.PLUM;
-        case SPICY_FIG -> BranchingTreeProfile.FIG;
-        case EUREKA_LEMON, NAVEL_ORANGE -> BranchingTreeProfile.CITRUS;
-        case HASS_AVOCADO -> BranchingTreeProfile.AVOCADO;
-        case PICUAL_OLIVE -> BranchingTreeProfile.OLIVE;
+        case GRANNY_SMITH_APPLE, HONEYCRISP_APPLE, RED_DELICIOUS_APPLE -> FruitTreeProfile.OAK;
+        case BLACK_CHERRY, MORELLO_CHERRY, QUEEN_ANNE_CHERRY -> FruitTreeProfile.CHERRY;
+        case SIMCA_PLUM -> FruitTreeProfile.PLUM;
+        case SPICY_FIG -> FruitTreeProfile.FIG;
+        case EUREKA_LEMON, NAVEL_ORANGE -> FruitTreeProfile.CITRUS;
+        case HASS_AVOCADO -> FruitTreeProfile.AVOCADO;
+        case PICUAL_OLIVE -> FruitTreeProfile.OLIVE;
+        case DWARF_COCONUT -> FruitTreeProfile.DWARF_PALM;
+        case GIANT_COCONUT -> FruitTreeProfile.GIANT_PALM;
         default -> null;
         };
     }
 
-    BranchingFruitTree getBranchingFruitTree(final PlantVariety variety) {
-        return branchingTrees.get(variety);
+    FruitTree getFruitTree(final PlantVariety variety) {
+        return fruitTrees.get(variety);
     }
 }

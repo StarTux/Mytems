@@ -5,7 +5,7 @@ import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.farming.season.SeasonSchedule;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
-import com.cavetale.mytems.farming.tree.branching.BranchingFruitTree;
+import com.cavetale.mytems.farming.tree.FruitTree;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,10 +55,10 @@ public final class PlantingItem implements Mytem {
                 lore.add(displayName);
                 if (variety.getRules() instanceof FarmlandRules rules) {
                     addFarmlandLore(lore, rules);
-                } else if (Farming.branchingTreeProfile(variety) != null && variety.getRules() instanceof FruitTreeRules rules) {
+                } else if (Farming.fruitTreeProfile(variety) != null && variety.getRules() instanceof FruitTreeRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on farmland in daylight. Water every two hours until the trunk appears."
-                                         + " Leave room for branches above and roots in the dirt below.",
+                                         + " Leave room for the crown above and roots below.",
                                          c -> c.color(GRAY)));
                     addPlantingWindows(lore, rules.tree().planting());
                     lore.addAll(wrapLore("Right-click a leaf with visible fruit to harvest it.", c -> c.color(GRAY)));
@@ -107,7 +107,7 @@ public final class PlantingItem implements Mytem {
         if (clicked == null || event.getBlockFace() != BlockFace.UP) return;
         final Farming farming = mytemsPlugin().getFarming();
         final FarmlandPlantBlock plant = farming.getFarmlandPlant(variety);
-        final BranchingFruitTree tree = farming.getBranchingFruitTree(variety);
+        final FruitTree tree = farming.getFruitTree(variety);
         if (clicked.getType() != Material.FARMLAND || blockRegistry().getPlacements().isMarked(clicked)) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
         final Block root = clicked;

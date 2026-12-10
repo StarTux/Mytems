@@ -6,7 +6,7 @@ import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
-import com.cavetale.mytems.farming.tree.branching.BranchingFruitTree;
+import com.cavetale.mytems.farming.tree.FruitTree;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -94,17 +94,17 @@ public final class FarmingTest {
     }
 
     @Test
-    public void eachBranchingVarietyRegistersItsOwnTree() {
+    public void eachImplementedTreeVarietyRegistersItsOwnTree() {
         final Farming farming = new Farming();
         farming.enable(new BlockRegistry());
-        final Set<BranchingFruitTree> trees = new HashSet<>();
+        final Set<FruitTree> trees = new HashSet<>();
         for (PlantVariety variety : PlantVariety.values()) {
-            final BranchingFruitTree tree = farming.getBranchingFruitTree(variety);
-            final boolean branching = switch (variety.getCropGroup()) {
-            case APPLE, CHERRY, PLUM, FIG, LEMON, ORANGE, AVOCADO, OLIVE -> true;
+            final FruitTree tree = farming.getFruitTree(variety);
+            final boolean implemented = switch (variety.getCropGroup()) {
+            case APPLE, CHERRY, PLUM, FIG, LEMON, ORANGE, AVOCADO, OLIVE, COCONUT -> true;
             default -> false;
             };
-            assertEquals(branching, tree != null);
+            assertEquals(implemented, tree != null);
             if (tree != null) assertTrue(trees.add(tree));
         }
     }

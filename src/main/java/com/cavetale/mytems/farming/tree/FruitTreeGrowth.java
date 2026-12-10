@@ -1,19 +1,20 @@
-package com.cavetale.mytems.farming.tree.branching;
+package com.cavetale.mytems.farming.tree;
 
 import java.util.Random;
 import java.util.UUID;
 import org.bukkit.block.Block;
 
-record BranchingFruitTreeGrowth(int height, int logs, int roots) {
+record FruitTreeGrowth(int height, int logs, int roots) {
     static final int RADIUS = 7;
     static final int DEPTH = 5;
     static final int WIDTH = RADIUS * 2 + 1;
 
-    static BranchingFruitTreeGrowth of(final String tree, final BranchingTreeProfile profile) {
+    static FruitTreeGrowth of(final String tree, final FruitTreeProfile profile) {
         final UUID id = UUID.fromString(tree);
         final Random random = new Random(id.getMostSignificantBits() ^ id.getLeastSignificantBits());
         final int height = random.nextInt(profile.minHeight(), profile.maxHeight() + 1);
-        return new BranchingFruitTreeGrowth(height, height * 2 + random.nextInt(8, 24), random.nextInt(14, 26));
+        final int logs = profile.palm() ? height : height * 2 + random.nextInt(8, 24);
+        return new FruitTreeGrowth(height, logs, random.nextInt(14, 26));
     }
 
     static int branchChance(final int misses) {

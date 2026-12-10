@@ -6,7 +6,7 @@ import com.cavetale.core.command.CommandWarn;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.mytems.farming.tree.branching.BranchingFruitTree;
+import com.cavetale.mytems.farming.tree.FruitTree;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandPlantBlock;
@@ -82,7 +82,7 @@ public final class MytemsFarmingCommand {
         final Block target = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
         if (target == null) throw new CommandWarn("Look at the soil or a tree block.");
         final PlacedBlock part = blockRegistry().getPlacements().findAt(target);
-        if (part == null || !(part.type().behavior() instanceof BranchingFruitTree tree)) throw new CommandWarn("No planted tree here.");
+        if (part == null || !(part.type().behavior() instanceof FruitTree tree)) throw new CommandWarn("No planted tree here.");
         if (cheatFruit) {
             final Block root = part.root();
             if (root == null) throw new CommandWarn("The tree's root is unavailable.");

@@ -1,4 +1,4 @@
-package com.cavetale.mytems.farming.tree.branching;
+package com.cavetale.mytems.farming.tree;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.block.BlockBehavior;
@@ -19,9 +19,8 @@ import com.cavetale.mytems.farming.WateringNeed;
 import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
-import com.cavetale.mytems.farming.tree.FruitTreeRules;
-import com.cavetale.mytems.farming.tree.branching.BranchingFruitTreeParts.Kind;
-import com.cavetale.mytems.farming.tree.branching.BranchingFruitTreeParts.Part;
+import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
+import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import com.cavetale.worldmarker.block.BlockMarker;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.time.Duration;
@@ -62,13 +61,13 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
-import static com.cavetale.mytems.farming.tree.branching.BranchingFruitTreeParts.key;
-import static com.cavetale.mytems.farming.tree.branching.BranchingFruitTreeParts.loaded;
+import static com.cavetale.mytems.farming.tree.FruitTreeParts.key;
+import static com.cavetale.mytems.farming.tree.FruitTreeParts.loaded;
 import static com.cavetale.mytems.farming.FarmlandTick.MINIMUM_SKY_LIGHT;
 
-/** A seedling grows a branching trunk with independently owned roots, leaves, and fruit. */
+/** An orchard tree with independently owned roots, wood, foliage, and fruit. */
 @RequiredArgsConstructor
-public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.RenderedParts {
+public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedParts {
     private static final int GERMINATION_DAY = 3;
     private static final int FIRST_LOG_DAY = 14;
     private static final Duration LEAF_DROP_INTERVAL = Duration.ofHours(1);
@@ -86,13 +85,13 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
 
     private final PlantVariety variety;
     private final FruitTreeRules rules;
-    private final BranchingTreeProfile profile;
+    private final FruitTreeProfile profile;
     private BlockType blockType;
-    private BranchingFruitTreeParts parts;
+    private FruitTreeParts parts;
 
     public void register(final BlockRegistry registry) {
         blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
-        parts = new BranchingFruitTreeParts(registry.getPlacements(), blockType);
+        parts = new FruitTreeParts(registry.getPlacements(), blockType);
     }
 
     public String plant(final Player player, final Block soil, final Instant now) {
@@ -107,12 +106,12 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
             return "The sapling would grow into a protected plot.";
         }
         final String tree = UUID.randomUUID().toString();
-        final BranchingFruitTreeGrowth growth = BranchingFruitTreeGrowth.of(tree, profile);
+        final FruitTreeGrowth growth = FruitTreeGrowth.of(tree, profile);
         // Core checks permissions for the planting player. Save the result for later ticks,
         // which also run when that player is offline.
         final BitSet denied = new BitSet();
-        final int radius = BranchingFruitTreeGrowth.RADIUS;
-        for (int dy = -BranchingFruitTreeGrowth.DEPTH; dy <= growth.height() + 5; dy += 1) {
+        final int radius = FruitTreeGrowth.RADIUS;
+        for (int dy = -FruitTreeGrowth.DEPTH; dy <= growth.height() + 5; dy += 1) {
             if (soil.getY() + dy < soil.getWorld().getMinHeight() || soil.getY() + dy >= soil.getWorld().getMaxHeight()) continue;
             for (int dx = -radius; dx <= radius; dx += 1) {
                 for (int dz = -radius; dz <= radius; dz += 1) {
@@ -234,9 +233,9 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
         return item;
     }
 
-    private record Site(Part root, BranchingFruitTreeGrowth growth, BitSet denied) {
-        Site(final Part root, final PersistentDataContainer tag, final BranchingTreeProfile profile) {
-            this(root, BranchingFruitTreeGrowth.of(root.tree(), profile),
+    private record Site(Part root, FruitTreeGrowth growth, BitSet denied) {
+        Site(final Part root, final PersistentDataContainer tag, final FruitTreeProfile profile) {
+            this(root, FruitTreeGrowth.of(root.tree(), profile),
                  BitSet.valueOf(tag.getOrDefault(DENIED, PersistentDataType.BYTE_ARRAY, new byte[0])));
         }
 
@@ -277,7 +276,7 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
     }
 
     private void surveyChildren(final Part parent, final TreeState state) {
-        final BranchingFruitTreeParts.Children children = parts.children(parent, false);
+        final FruitTreeParts.Children children = parts.children(parent, false);
         state.incomplete |= children.incomplete();
         for (Part part : children.parts()) {
             if (part.block().getType() != material(part.kind())) continue;
@@ -320,7 +319,8 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
                 final Block block = parent.block().getRelative(face);
                 if (!site.allows(block) || placements().isMarked(block)) continue;
                 final Material material = block.getType();
-                if (Tag.DIRT.isTagged(material) || switch (material) {
+                if ((profile.palm() && (material == Material.SAND || material == Material.RED_SAND))
+                    || Tag.DIRT.isTagged(material) || switch (material) {
                     case GRASS_BLOCK, PODZOL, MYCELIUM, MUD -> true;
                     default -> false;
                     }) {
@@ -357,7 +357,7 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
         if (gradual) {
             int removed = 0;
             for (Part leaf : state.leaves.reversed()) {
-                final BranchingFruitTreeParts.Children children = parts.children(leaf, false);
+                final FruitTreeParts.Children children = parts.children(leaf, false);
                 if (children.incomplete() || !children.parts().isEmpty()) continue;
                 removePart(leaf, null);
                 removed += 1;
@@ -395,7 +395,7 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
         final int top = state.logs.stream().mapToInt(log -> log.block().getY()).max().orElse(soil.getY());
         final int crownFloor = soil.getY() + Math.max(1, (top - soil.getY() + 1) / 2);
         // Temporary foliage supports a young trunk. Shed it as the living crown rises.
-        if (!state.incomplete) {
+        if (!profile.palm() && !state.incomplete) {
             boolean shed = false;
             for (Part leaf : state.leaves) {
                 if (leaf.block().getY() >= crownFloor || parts.find(leaf.block()) == null) continue;
@@ -409,7 +409,12 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
             final GrowthStep step = nextRoot(site, rootParents(parts.find(soil), state));
             if (step != null) growRoot(step);
         }
-        growCanopy(site, state, crownFloor, top, now);
+        if (profile.palm()) {
+            final Part tip = trunkTip(state);
+            if (tip != null) growPalmCrown(site, tip, now);
+        } else {
+            growCanopy(site, state, crownFloor, top, now);
+        }
 
         int nextAge = age;
         if (state.healthy()) {
@@ -418,7 +423,7 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
             final int target = 1 + (nextAge - FIRST_LOG_DAY) * (site.growth().logs() - 1) / (maturity - FIRST_LOG_DAY);
             if (state.logs.size() < target) growWood(site, state, now);
             if (age >= maturity && rules.fruit().ripening().allows(Climate.of(soil), Farming.seasons().current(now).season())) {
-                final List<Block> sites = fruitSites(state);
+                final List<Block> sites = fruitSites(soil, state);
                 if (ThreadLocalRandom.current().nextInt(100) < fruitChance(sites.size())) {
                     placeFruit(choose(sites), 1);
                 }
@@ -436,15 +441,29 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
                 if (parent.kind() == Kind.TRUNK) saveBranchRoll(site.root().block(), parent.block(), 0);
             }
             setLog(shoot.block(), shoot.parent());
+            if (profile.palm()) {
+                // A taller trunk carries its crown up with it.
+                final Part previousTip = parts.find(shoot.parent());
+                for (Part child : parts.children(previousTip, false).parts()) {
+                    if (child.kind() == Kind.LEAF) removeSubtree(child, null);
+                }
+                growPalmCrown(site, parts.find(shoot.block()), now);
+            }
             return;
         }
 
         final Block soil = site.root().block();
-        final Part tip = state.logs.stream().filter(part -> part.kind() == Kind.TRUNK)
-            .max(Comparator.comparingInt(part -> part.block().getY())).orElse(null);
+        final Part tip = trunkTip(state);
         if (tip == null) {
             final Block base = soil.getRelative(BlockFace.UP);
             if (woodRoom(site, base)) growShoot(new GrowthStep(site.root(), base, Kind.TRUNK_SHOOT, 0), now);
+            return;
+        }
+
+        final Block above = tip.block().getRelative(BlockFace.UP);
+        final boolean canRise = above.getY() - soil.getY() <= site.growth().height() && woodRoom(site, above);
+        if (profile.palm()) {
+            if (canRise) growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0), now);
             return;
         }
 
@@ -464,13 +483,16 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
             if (step != null) limbs.add(step);
         }
 
-        final Block above = tip.block().getRelative(BlockFace.UP);
-        final boolean canRise = above.getY() - soil.getY() <= site.growth().height() && woodRoom(site, above);
         if (canRise && (limbs.isEmpty() || ThreadLocalRandom.current().nextBoolean())) {
             growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0), now);
         } else if (!limbs.isEmpty()) {
             growShoot(choose(limbs), now);
         }
+    }
+
+    private static Part trunkTip(final TreeState state) {
+        return state.logs.stream().filter(part -> part.kind() == Kind.TRUNK)
+            .max(Comparator.comparingInt(part -> part.block().getY())).orElse(null);
     }
 
     private GrowthStep tryBranch(final Site site, final Part tip) {
@@ -487,9 +509,9 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
         final Block soil = site.root().block();
         final int misses = BlockMarker.getTag(soil).getOrDefault(BRANCH_MISSES, PersistentDataType.INTEGER, 0);
         final ThreadLocalRandom random = ThreadLocalRandom.current();
-        final boolean success = random.nextInt(100) < BranchingFruitTreeGrowth.branchChance(misses);
+        final boolean success = random.nextInt(100) < FruitTreeGrowth.branchChance(misses);
         if (!success) saveBranchRoll(soil, tip.block(), Math.min(2, misses + 1));
-        return success ? new GrowthStep(tip, choose(options), Kind.BRANCH_SHOOT, random.nextInt(1, profile.maxBranchLength())) : null;
+        return success ? new GrowthStep(tip, choose(options), Kind.BRANCH_SHOOT, random.nextInt(1, profile.limbLength())) : null;
     }
 
     private static void saveBranchRoll(final Block soil, final Block trunk, final int misses) {
@@ -538,6 +560,27 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
         final Part leaf = parts.find(step.block());
         if (leaf != null) removeSubtree(leaf, null);
         growLeaf(step, now);
+    }
+
+    private void growPalmCrown(final Site site, final Part tip, final Instant now) {
+        int added = 0;
+        for (List<PalmCrown.Offset> frond : PalmCrown.fronds(profile.limbLength(), tip.tree())) {
+            Part parent = tip;
+            for (PalmCrown.Offset offset : frond) {
+                final Block target = tip.block().getRelative(offset.x(), offset.y(), offset.z());
+                if (target.getY() <= site.root().block().getY() || !site.allows(target)) break;
+                if (isFree(target)) {
+                    growLeaf(new GrowthStep(parent, target, Kind.LEAF, 0), now);
+                    added += 1;
+                    if (added == 4) return;
+                    break;
+                }
+                final Part existing = parts.find(target);
+                if (existing == null || existing.kind() != Kind.LEAF || target.getType() != profile.leaves()
+                    || !tip.tree().equals(existing.tree()) || !parent.block().equals(existing.parent())) break;
+                parent = existing;
+            }
+        }
     }
 
     private void growCanopy(final Site site, final TreeState state, final int floor, final int top, final Instant now) {
@@ -616,7 +659,7 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
     public int cheatFruit(final Block soil) {
         final Part root = parts.find(soil);
         if (root == null || root.kind() != Kind.SOIL) return 0;
-        final List<Block> sites = fruitSites(survey(root));
+        final List<Block> sites = fruitSites(soil, survey(root));
         if (sites.isEmpty()) return 0;
         Collections.shuffle(sites);
         final int total = rules.fruit().yield().roll();
@@ -628,10 +671,11 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
         return total;
     }
 
-    private List<Block> fruitSites(final TreeState state) {
+    private List<Block> fruitSites(final Block soil, final TreeState state) {
         final List<Block> emptySites = new ArrayList<>();
         for (Part leaf : state.leaves) {
             final Block block = leaf.block();
+            if (profile.palm() && (Math.abs(block.getX() - soil.getX()) > 1 || Math.abs(block.getZ() - soil.getZ()) > 1)) continue;
             if (block.getType() != profile.leaves() || !block.getChunk().isEntitiesLoaded()
                 || !block.getRelative(BlockFace.DOWN).isEmpty()) continue;
             final Part current = parts.find(block);
@@ -822,7 +866,7 @@ public final class BranchingFruitTree implements GrowthTestable, BlockBehavior.R
             if (age >= rules.tree().maturationDays()) {
                 final SeasonWindow season = Farming.seasons().current(now).season();
                 final boolean canFruit = inSeason && state.healthy() && rules.fruit().ripening().allows(Climate.of(soil), season);
-                final int sites = fruitSites(state).size();
+                final int sites = fruitSites(soil, state).size();
                 lines.add(sites + " available fruit sites · " + (canFruit ? fruitChance(sites) : 0) + "% hourly fruit chance");
             }
         }

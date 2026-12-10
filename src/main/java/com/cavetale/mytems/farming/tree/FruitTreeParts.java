@@ -1,4 +1,4 @@
-package com.cavetale.mytems.farming.tree.branching;
+package com.cavetale.mytems.farming.tree;
 
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockType;
@@ -13,7 +13,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
 @RequiredArgsConstructor
-final class BranchingFruitTreeParts {
+final class FruitTreeParts {
     private static final NamespacedKey TREE = key("orchard_tree");
     private static final NamespacedKey PART = key("orchard_part");
     private static final NamespacedKey CHILDREN = key("orchard_children");
