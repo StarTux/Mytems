@@ -666,23 +666,6 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         return options.isEmpty() ? null : options.get(ThreadLocalRandom.current().nextInt(options.size()));
     }
 
-    /** Grow one batch using the currently available fruit sites. */
-    public int cheatFruit(final Block soil) {
-        final Part root = parts.find(soil);
-        if (root == null || root.kind() != Kind.SOIL) return 0;
-        final Site site = new Site(root, BlockMarker.getTag(soil), profile);
-        final List<FruitSite> sites = fruitSites(site, survey(root));
-        if (sites.isEmpty()) return 0;
-        Collections.shuffle(sites);
-        final int total = rules.fruit().yield().roll();
-        final int count = Math.min(total, sites.size());
-        for (int i = 0; i < count; i += 1) {
-            final int amount = total / count + (i < total % count ? 1 : 0);
-            placeFruit(sites.get(i), amount);
-        }
-        return total;
-    }
-
     private record FruitSite(Block block, Part support) { }
 
     private List<FruitSite> fruitSites(final Site site, final TreeState state) {

@@ -145,47 +145,47 @@ final class PlantRulePresets {
 
     static final FruitTreeRules APPLE = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, SUMMER, FALL), 180),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL), new HarvestYield(10, 15)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL)));
 
     static final FruitTreeRules AVOCADO = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 270),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), new HarvestYield(5, 10)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER)));
 
     static final FruitTreeRules BANANA = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 120),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), new HarvestYield(10, 15)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER)));
 
     static final FruitTreeRules CHERRY = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER), 180),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER), new HarvestYield(15, 20)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER)));
 
     static final FruitTreeRules COCONUT = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 365),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), new HarvestYield(3, 5)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER)));
 
     static final FruitTreeRules FIG = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 120),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), new HarvestYield(10, 15)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL)));
 
     static final FruitTreeRules LEMON = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 180),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), new HarvestYield(5, 10)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER)));
 
     static final FruitTreeRules OLIVE = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 270),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), new HarvestYield(10, 15)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL)));
 
     static final FruitTreeRules ORANGE = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 180),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), new HarvestYield(10, 15)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER)));
 
     static final FruitTreeRules PLUM = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE), SUMMER), 180),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE), SUMMER), new HarvestYield(10, 15)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE), SUMMER)));
 
     static final FruitTreeRules COCOA = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 365),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), new HarvestYield(5, 10)));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER)));
 
     private PlantRulePresets() { }
 }

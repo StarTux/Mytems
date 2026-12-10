@@ -37,9 +37,7 @@ public final class MytemsFarmingCommand {
 
     public void enable() {
         farmingNode.addChild("inspect").denyTabCompletion().description("Inspect the tree you are looking at")
-            .playerCaller(player -> farmingTree(player, false));
-        farmingNode.addChild("cheatfruit").denyTabCompletion().description("Grow a batch of fruit on the targeted tree")
-            .playerCaller(player -> farmingTree(player, true));
+            .playerCaller(this::inspectTree);
         farmingNode.addChild("cheatgrowth").arguments("[days] [radius]")
             .description("Advance a targeted plant or all plants within a radius of you")
             .playerCaller(this::cheatGrowth);
@@ -78,20 +76,12 @@ public final class MytemsFarmingCommand {
         return true;
     }
 
-    private void farmingTree(final Player player, final boolean cheatFruit) {
+    private void inspectTree(final Player player) {
         final Block target = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
         if (target == null) throw new CommandWarn("Look at the soil or a tree block.");
         final PlacedBlock part = blockRegistry().getPlacements().findAt(target);
         if (part == null || !(part.type().behavior() instanceof FruitTree tree)) throw new CommandWarn("No planted tree here.");
-        if (cheatFruit) {
-            final Block root = part.root();
-            if (root == null) throw new CommandWarn("The tree's root is unavailable.");
-            final int fruit = tree.cheatFruit(root);
-            if (fruit == 0) throw new CommandWarn("The tree has no available fruit sites.");
-            player.sendMessage(text("Grew " + fruit + " fruit.", GREEN));
-        } else {
-            for (String line : tree.inspect(part, Instant.now())) player.sendMessage(text(line, GREEN));
-        }
+        for (String line : tree.inspect(part, Instant.now())) player.sendMessage(text(line, GREEN));
     }
 
     private boolean cheatGrowth(final Player player, final String[] args) {
