@@ -10,6 +10,7 @@ import com.cavetale.mytems.farming.AppleTreeParts.Kind;
 import com.cavetale.mytems.farming.AppleTreeParts.Part;
 import com.cavetale.worldmarker.block.BlockMarker;
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,6 +54,8 @@ import static com.cavetale.mytems.farming.FarmlandTick.MINIMUM_SKY_LIGHT;
 public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedParts {
     private static final int GERMINATION_DAY = 3;
     private static final int FIRST_LOG_DAY = 14;
+    private static final Duration LEAF_DROP_INTERVAL = Duration.ofHours(1);
+    private static final int FALL_LEAVES_PER_TICK = 8;
     private static final WateringNeed WATERING = WateringNeed.MODERATE;
     private static final List<BlockFace> FACES = List.of(BlockFace.DOWN, BlockFace.UP, BlockFace.NORTH,
                                                         BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST);
@@ -61,6 +64,7 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
     private static final NamespacedKey BRANCH_MISSES = key("orchard_branch_misses");
     private static final NamespacedKey BRANCH_TRIED = key("orchard_branch_tried");
     private static final NamespacedKey LEAF_GROWN_AT = key("leaf_grown_at");
+    private static final NamespacedKey LAST_LEAF_DROP = key("last_leaf_drop");
     private static final NamespacedKey FRUIT = key("tree_fruit");
     private static final NamespacedKey FRUIT_AGE = key("tree_fruit_age");
 
@@ -130,7 +134,9 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
         if (age < FIRST_LOG_DAY && soil.getBlockData() instanceof Farmland farmland) {
             advanceSeedling(placement, root, farmland, age, now, forced);
         } else if (age >= FIRST_LOG_DAY && (soil.getType() == Material.OAK_LOG || soil.getType() == Material.DIRT)) {
-            if (forced || !now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(FarmlandTick.GROWTH_DAY))) {
+            if (!growingSeason(soil, now)) {
+                advanceLeafDrop(root, tag, now, forced);
+            } else if (forced || !now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(FarmlandTick.GROWTH_DAY))) {
                 if (soil.getType() == Material.DIRT) setLog(soil, soil);
                 advanceWood(root, tag, age, now);
             }
@@ -318,23 +324,54 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
         step.block().setType(Material.ROOTED_DIRT, false);
     }
 
+    private static boolean missedWinter(final Instant since, final Instant now) {
+        return Farming.seasons().endedAfter(since, now, window -> window.getSeason() == Season.WINTER);
+    }
+
+    private void advanceLeafDrop(final Part root, final PersistentDataContainer tag, final Instant now, final boolean forced) {
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        final Instant lastDrop = Instant.ofEpochMilli(tag.getOrDefault(LAST_LEAF_DROP, PersistentDataType.LONG, 0L));
+        final boolean gradual = season.season() == SeasonWindow.LATE_FALL;
+        final boolean enteringDormancy = !FarmingKeys.HIBERNATING.getBoolean(tag);
+        if (!forced && !lastDrop.isBefore(season.startsAt()) && (gradual || !enteringDormancy)
+            && now.isBefore(lastDrop.plus(LEAF_DROP_INTERVAL))) return;
+        final TreeState state = survey(root);
+        if (gradual) {
+            int removed = 0;
+            for (Part leaf : state.leaves.reversed()) {
+                final AppleTreeParts.Children children = parts.children(leaf, false);
+                if (children.incomplete() || !children.parts().isEmpty()) continue;
+                removePart(leaf, null);
+                removed += 1;
+                if (removed == FALL_LEAVES_PER_TICK) break;
+            }
+        } else {
+            shedCanopy(state);
+        }
+        BlockMarker.getTag(root.block(), false, writable -> {
+                writable.set(LAST_LEAF_DROP, PersistentDataType.LONG, now.toEpochMilli());
+                writable.set(FRUIT_AGE, PersistentDataType.INTEGER, 0);
+                FarmingKeys.HIBERNATING.setBoolean(writable, !gradual);
+                return true;
+            });
+    }
+
+    private void shedCanopy(final TreeState state) {
+        for (Part leaf : state.leaves.reversed()) removePart(leaf, null);
+        for (Part shoot : state.shoots) removePart(shoot, null);
+    }
+
     private void advanceWood(final Part root, final PersistentDataContainer tag, final int age, final Instant now) {
         final Block soil = root.block();
-        final boolean growing = growingSeason(soil, now);
-        final boolean missedDormancy = missedLeaflessSeason(FarmingKeys.GROWTH_START.getInstant(tag), now);
+        final boolean missedDormancy = missedWinter(FarmingKeys.GROWTH_START.getInstant(tag), now);
         TreeState state = survey(root);
         for (Part part : state.roots) {
             if (part.kind() != Kind.ROOT_LOG) continue;
             parts.replace(part, Kind.ROOT);
             part.block().setType(Material.ROOTED_DIRT, false);
         }
-        if (!growing || missedDormancy) {
-            for (Part leaf : state.leaves.reversed()) removePart(leaf, null);
-            for (Part shoot : state.shoots) removePart(shoot, null);
-            if (!growing) {
-                saveGrowth(soil, age, now, 0);
-                return;
-            }
+        if (missedDormancy) {
+            shedCanopy(state);
             state = survey(parts.find(soil));
         }
 
@@ -657,8 +694,9 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
             final Instant now = Instant.now();
             final Block soil = placement.root();
             final Instant grown = Instant.ofEpochMilli(tag.getOrDefault(LEAF_GROWN_AT, PersistentDataType.LONG, 0L));
-            if (!leafySeason(Farming.seasons().current(now).season()) || missedLeaflessSeason(grown, now)
-                || (soil != null && !growingSeason(soil, now))) {
+            final SeasonWindow season = Farming.seasons().current(now).season();
+            if (season.getSeason() == Season.WINTER || missedWinter(grown, now)
+                || (season != SeasonWindow.LATE_FALL && soil != null && !growingSeason(soil, now))) {
                 removeSubtree(part, null);
             } else if (tag.has(FRUIT)) {
                 reconcileDisplay(placement, variety.getHarvestItem().createItemStack(), false);
@@ -743,6 +781,7 @@ public final class AppleTree implements GrowthTestable, BlockBehavior.RenderedPa
                 FarmingKeys.AGE.setInt(tag, age);
                 FarmingKeys.GROWTH_START.setInstant(tag, now);
                 tag.set(FRUIT_AGE, PersistentDataType.INTEGER, fruitAge);
+                FarmingKeys.HIBERNATING.remove(tag);
                 return true;
             });
     }
