@@ -8,6 +8,7 @@ import static com.cavetale.mytems.MytemsPlugin.namespacedKey;
 
 public enum FarmingKeys {
     AGE,
+    LOCKED,
     GROWTH_STAGE,
     VINE_LIMIT,
     BERRY_DEPTH,

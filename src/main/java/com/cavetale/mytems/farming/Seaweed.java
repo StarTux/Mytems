@@ -117,6 +117,7 @@ public final class Seaweed implements PlantSegments.Column {
             trim(soil, size, now);
             return;
         }
+        if (FarmingKeys.LOCKED.getBoolean(tag)) return;
         if (stalled(soil, size) != null) {
             if (FarmingKeys.GROWTH_START.has(tag)) {
                 BlockMarker.getTag(soil, false, writable -> {
@@ -189,13 +190,14 @@ public final class Seaweed implements PlantSegments.Column {
         final Block soil = part.root();
         if (soil == null || !soil.getChunk().isEntitiesLoaded() || !substrate(soil)) return;
         final int size = height(soil);
-        final int keep = Math.max(1, part.block().getY() - soil.getY() - 1);
+        final boolean locked = GrowthLock.isLocked(soil);
+        final int keep = Math.max(locked ? 0 : 1, part.block().getY() - soil.getY() - 1);
         if (keep >= size || !PlayerBlockAbilityQuery.Action.BUILD.query(player, soil)) return;
         for (int level = keep + 1; level <= size; level += 1) {
             if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, soil.getRelative(0, level, 0))) return;
         }
         trim(soil, keep, Instant.now());
-        if (player.getGameMode() != GameMode.CREATIVE) {
+        if (!locked && player.getGameMode() != GameMode.CREATIVE) {
             soil.getWorld().dropItem(soil.getLocation().add(0.5, keep + 1.5, 0.5), variety.getHarvestItem().createItemStack(size - keep));
         }
         soil.getWorld().playSound(part.block().getLocation(), Sound.BLOCK_WET_GRASS_BREAK, SoundCategory.MASTER, 1f, 1f);
@@ -209,6 +211,7 @@ public final class Seaweed implements PlantSegments.Column {
 
     @Override
     public void onBlockBreakAllowed(final BlockBreakEvent event, final PlacedBlock placement) {
+        GrowthLock.suppressDrops(event, placement);
         trim(placement.block(), 0, Instant.now());
     }
 

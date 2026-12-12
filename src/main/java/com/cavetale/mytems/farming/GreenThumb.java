@@ -76,12 +76,18 @@ public final class GreenThumb implements Mytem {
     }
 
     public static List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
-        return switch (part.type().behavior()) {
+        final List<String> lines = switch (part.type().behavior()) {
         case PlantSegments.Column column -> column.inspect(part);
         case FruitTree tree -> tree.inspect(part, now, detailed);
         case CropBlock plant -> inspectCrop(plant, part.root(), now);
         default -> List.of();
         };
+        if (lines.isEmpty()) return lines;
+        final Block root = part.root();
+        if (root != null && GrowthLock.isLocked(root)) {
+            return List.of(lines.getFirst(), "Growth locked · Breaking this plant drops nothing.");
+        }
+        return lines;
     }
 
     private static List<String> inspectCrop(final CropBlock plant, final Block soil, final Instant now) {

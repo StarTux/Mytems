@@ -121,7 +121,7 @@ public final class GlowBerryVine implements PlantSegments.Column {
             if (i == berry && block.isEmpty()) illuminate(block);
         }
         // Light propagation may lag a tick, especially during cheatgrowth.
-        if (berry != 0) return;
+        if (berry != 0 || LOCKED.getBoolean(tag)) return;
         if (!forced && now.isBefore(GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY))) return;
         if (brightest(support, size) > rules.maxLight()) return;
         final ThreadLocalRandom random = ThreadLocalRandom.current();
@@ -201,7 +201,7 @@ public final class GlowBerryVine implements PlantSegments.Column {
             trim(support, depth - 1, Instant.now());
             return;
         }
-        if (depth != BERRY_DEPTH.getInt(tag, 0) || !PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
+        if (LOCKED.getBoolean(tag) || depth != BERRY_DEPTH.getInt(tag, 0) || !PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
         if (block.getType() != Material.LIGHT) return;
         block.setType(Material.AIR, false);
         save(support, size, 0, Instant.now());
@@ -220,6 +220,7 @@ public final class GlowBerryVine implements PlantSegments.Column {
 
     @Override
     public void onBlockBreakAllowed(final BlockBreakEvent event, final PlacedBlock placement) {
+        GrowthLock.suppressDrops(event, placement);
         trim(placement.block(), 0, Instant.now());
     }
 

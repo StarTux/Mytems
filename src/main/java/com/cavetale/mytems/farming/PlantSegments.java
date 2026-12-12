@@ -63,7 +63,7 @@ public final class PlantSegments implements Listener {
         }
     }
 
-    private static PlacedBlock target(final Entity entity) {
+    public static PlacedBlock target(final Entity entity) {
         if (!(entity instanceof Interaction interaction)) return null;
         final Block block = entity.getLocation().getBlock();
         final PlacedBlock part = blockRegistry().getPlacements().findAt(block);

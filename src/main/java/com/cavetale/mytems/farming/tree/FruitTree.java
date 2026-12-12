@@ -13,6 +13,7 @@ import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.CropTick;
 import com.cavetale.mytems.farming.FarmlandWater;
+import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.GrowthTestable;
 import com.cavetale.mytems.farming.PlantModel;
 import com.cavetale.mytems.farming.PlantSegments;
@@ -152,7 +153,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         if (!soil.getChunk().isEntitiesLoaded() || Farming.seasons().current(now) == null) return;
         final PersistentDataContainer tag = BlockMarker.getTag(soil);
         final Part root = parts.find(soil);
-        if (root == null || root.kind() != Kind.SOIL) return;
+        if (root == null || root.kind() != Kind.SOIL || FarmingKeys.LOCKED.getBoolean(tag)) return;
         final int age = FarmingKeys.AGE.getInt(tag, 0);
         if (age < FIRST_LOG_DAY && soil.getBlockData() instanceof Farmland farmland) {
             advanceSeedling(placement, root, farmland, age, now, forced);
@@ -640,7 +641,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             || !PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
         if (prune) {
             removeSubtree(part, null);
-        } else if (part.fruit() > 0) {
+        } else if (part.fruit() > 0 && !GrowthLock.isLocked(placement)) {
             BlockMarker.getTag(block, false, tag -> {
                     tag.remove(FRUIT);
                     return true;
@@ -896,7 +897,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final Material fruitBlock = profile.fruitOnWood() ? Material.COCOA : profile.leaves();
         if (block.getType() != fruitBlock || !block.getChunk().isEntitiesLoaded()) return;
         final int amount = fruitAmount(block);
-        if (amount < 1 || !PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) return;
+        if (amount < 1 || GrowthLock.isLocked(placement) || !PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) return;
         if (profile.fruitOnWood()) {
             final Part pod = parts.find(block);
             if (pod == null || pod.kind() != Kind.POD) return;
@@ -935,6 +936,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final Part cut = parts.find(placement.block());
         if (cut == null) return;
         final Block block = cut.block();
+        final boolean locked = GrowthLock.suppressDrops(event, placement);
         int amount = 0;
         if (cut.kind() == Kind.POD) {
             if (block.getType() == Material.COCOA && event.isDropItems() && event.getPlayer().getGameMode() != GameMode.CREATIVE) {
@@ -942,20 +944,28 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             }
             event.setDropItems(false);
         }
-        removeSubtree(cut, block);
+        removeSubtree(cut, block, locked);
         if (amount > 0) dropFruit(block, amount);
     }
 
     private void removeSubtree(final Part part, final Block brokenByPlayer) {
+        removeSubtree(part, brokenByPlayer, false);
+    }
+
+    private void removeSubtree(final Part part, final Block brokenByPlayer, final boolean noDrops) {
         if (part.block().equals(brokenByPlayer) && part.parent() != null && !loaded(part.parent())) {
             final Block parent = part.parent();
             parent.getWorld().loadChunk(parent.getX() >> 4, parent.getZ() >> 4, false);
         }
-        for (Part child : parts.children(part, true).parts()) removeSubtree(child, brokenByPlayer);
-        removePart(part, brokenByPlayer);
+        for (Part child : parts.children(part, true).parts()) removeSubtree(child, brokenByPlayer, noDrops);
+        removePart(part, brokenByPlayer, noDrops);
     }
 
     private void removePart(final Part part, final Block brokenByPlayer) {
+        removePart(part, brokenByPlayer, false);
+    }
+
+    private void removePart(final Part part, final Block brokenByPlayer, final boolean noDrops) {
         final Block block = part.block();
         if (block.getChunk().isEntitiesLoaded() && (part.kind() == Kind.SOIL || part.kind() == Kind.LEAF)) {
             final PlacedBlock placement = new PlacedBlock(block, blockType);
@@ -975,7 +985,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         if (part.kind() == Kind.ROOT || part.kind() == Kind.ROOT_LOG) return;
         if (!block.equals(brokenByPlayer) && part.kind() != Kind.SOIL && part.kind() != Kind.SAPLING
             && block.getType() == material(part.kind())) {
-            if (part.kind() == Kind.POD) block.setType(Material.AIR, false);
+            if (noDrops || part.kind() == Kind.POD) block.setType(Material.AIR, false);
             else block.breakNaturally();
         }
     }
@@ -995,7 +1005,8 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             final Instant now = Instant.now();
             final Instant grown = Instant.ofEpochMilli(tag.getOrDefault(LEAF_GROWN_AT, PersistentDataType.LONG, 0L));
             final SeasonCycle.Window season = Farming.seasons().current(now);
-            if (!profile.evergreen() && season != null && (season.season().getSeason() == Season.WINTER || missedWinter(grown, now))) {
+            if (!profile.evergreen() && season != null && (season.season().getSeason() == Season.WINTER || missedWinter(grown, now))
+                && !GrowthLock.isLocked(placement)) {
                 removeSubtree(part, null);
             } else if (tag.has(FRUIT)) {
                 reconcileDisplay(placement, variety.getHarvestItem().createItemStack(), false);

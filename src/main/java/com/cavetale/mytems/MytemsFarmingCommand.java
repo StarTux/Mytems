@@ -3,6 +3,7 @@ package com.cavetale.mytems;
 import com.cavetale.core.command.CommandArgCompleter;
 import com.cavetale.core.command.CommandNode;
 import com.cavetale.core.command.CommandWarn;
+import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.PlacedBlock;
@@ -10,9 +11,10 @@ import com.cavetale.mytems.farming.CropBlock;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandRules;
-import com.cavetale.mytems.farming.PlantSegments;
 import com.cavetale.mytems.farming.GreenThumb;
+import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.GrowthTestable;
+import com.cavetale.mytems.farming.PlantSegments;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.worldmarker.block.BlockMarker;
@@ -21,12 +23,16 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.util.RayTraceResult;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static net.kyori.adventure.text.Component.text;
@@ -38,6 +44,8 @@ public final class MytemsFarmingCommand {
     private final CommandNode farmingNode;
 
     public void enable() {
+        farmingNode.addChild("lockgrowth").denyTabCompletion().description("Toggle decorative mode for the targeted plant")
+            .playerCaller(this::lockGrowth);
         farmingNode.addChild("inspect").denyTabCompletion().description("Inspect the crop or tree you are looking at")
             .playerCaller(this::inspect);
         farmingNode.addChild("cheatgrowth").arguments("[days] [radius]")
@@ -84,12 +92,36 @@ public final class MytemsFarmingCommand {
         return true;
     }
 
+    private PlacedBlock targetPlant(final Player player) {
+        final Location eye = player.getEyeLocation();
+        final double reach = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue();
+        final RayTraceResult hit = player.getWorld().rayTrace(eye, eye.getDirection(), reach, FluidCollisionMode.NEVER,
+                                                            false, 0.0, entity -> entity instanceof Interaction && PlantSegments.target(entity) != null);
+        if (hit == null) throw new CommandWarn("Look at a plant or its support.");
+        final PlacedBlock part = hit.getHitEntity() != null
+            ? PlantSegments.target(hit.getHitEntity())
+            : blockRegistry().getPlacements().findAt(hit.getHitBlock());
+        if (part == null || !(part.type().behavior() instanceof GrowthTestable)) throw new CommandWarn("No plant here.");
+        return part;
+    }
+
+    private void lockGrowth(final Player player) {
+        final PlacedBlock part = targetPlant(player);
+        final Block root = part.root();
+        if (root == null) throw new CommandWarn("Plant root is unavailable.");
+        if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, root)
+            || (!root.equals(part.block()) && !PlayerBlockAbilityQuery.Action.BUILD.query(player, part.block()))) {
+            throw new CommandWarn("You cannot edit this plant.");
+        }
+        final boolean locked = GrowthLock.toggle(root);
+        player.sendMessage(locked
+                           ? text("Growth locked. Breaking this plant drops nothing.", YELLOW)
+                           : text("Growth unlocked.", GREEN));
+    }
+
     private void inspect(final Player player) {
-        final Block target = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
-        if (target == null) throw new CommandWarn("Look at a crop, its soil, or a tree block.");
-        final PlacedBlock part = blockRegistry().getPlacements().findAt(target);
-        final List<String> lines = part == null ? List.of() : GreenThumb.inspect(part, Instant.now(), true);
-        if (lines.isEmpty()) throw new CommandWarn("No planted crop or tree here.");
+        final PlacedBlock part = targetPlant(player);
+        final List<String> lines = GreenThumb.inspect(part, Instant.now(), true);
         for (final String line : lines) player.sendMessage(text(line, GREEN));
     }
 
@@ -102,15 +134,13 @@ public final class MytemsFarmingCommand {
             final int radius = CommandArgCompleter.requireInt(args[1], i -> i > 0 && i <= 64);
             roots = growthRoots(player.getLocation().getBlock(), radius, placements);
             if (roots.isEmpty()) throw new CommandWarn("No loaded plants within " + radius + " blocks");
+            roots.removeIf(root -> GrowthLock.isLocked(root.block()));
+            if (roots.isEmpty()) throw new CommandWarn("All plants in range are locked.");
         } else {
-            final Block block = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
-            if (block == null) throw new CommandWarn("No target block");
-            final PlacedBlock part = placements.findAt(block);
-            if (part == null || !(part.type().behavior() instanceof GrowthTestable)) {
-                throw new CommandWarn("No plant at " + Vec3i.of(block));
-            }
+            final PlacedBlock part = targetPlant(player);
             final Block root = part.root();
             if (root == null) throw new CommandWarn("Plant root is unavailable");
+            if (GrowthLock.isLocked(root)) throw new CommandWarn("Plant growth is locked.");
             requireEntitiesLoaded(root);
             roots = List.of(new PlacedBlock(root, part.type()));
         }
@@ -191,6 +221,7 @@ public final class MytemsFarmingCommand {
         if (!(placement.type().behavior() instanceof CropBlock crop) || !(crop.getRules() instanceof FarmlandRules rules)) {
             throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
         }
+        if (GrowthLock.isLocked(placement)) throw new CommandWarn("Plant growth is locked.");
         final var it = BlockMarker.getTag(block, false, tag -> {
                 final Instant inst = Instant.now().minus(rules.watering().getDrinkInterval());
                 FarmingKeys.LAST_DRINK.setInstant(tag, inst);

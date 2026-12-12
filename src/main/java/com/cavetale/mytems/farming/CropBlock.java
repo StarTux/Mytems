@@ -74,11 +74,12 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
             removePlant(block, index);
             return;
         }
-        new CropTick(this, block, now, index).run();
+        if (!FarmingKeys.LOCKED.getBoolean(tag)) new CropTick(this, block, now, index).run();
     }
 
     @Override
     public void cheatGrowth(final PlacedBlock placement, final Instant now) {
+        if (GrowthLock.isLocked(placement)) return;
         if (rules instanceof SeasonalCropRules && Farming.seasons().current(now) == null) return;
         BlockMarker.getTag(placement.block(), false, tag -> {
                 FarmingKeys.GROWTH_START.setInstant(tag, now.minus(CropTick.GROWTH_DAY));
@@ -126,6 +127,7 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
         final Block block = placement.block();
         final PersistentDataContainer tag = BlockMarker.getTag(block);
         if (tag == null) return;
+        GrowthLock.suppressDrops(event, placement);
         removePlant(block, stageIndex(tag));
         if (rules.accepts(block.getType()) && event.isDropItems()
             && event.getPlayer().getGameMode() != GameMode.CREATIVE && canHarvest(tag, block, Instant.now())) {
@@ -168,7 +170,7 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
     }
 
     boolean canHarvest(final PersistentDataContainer tag, final Block block, final Instant now) {
-        if (!isRipe(tag)) return false;
+        if (FarmingKeys.LOCKED.getBoolean(tag) || !isRipe(tag)) return false;
         if (!(rules instanceof SeasonalCropRules seasonal)) return true;
         final Climate climate = Climate.of(block);
         final SeasonCycle.Window season = Farming.seasons().current(now);
