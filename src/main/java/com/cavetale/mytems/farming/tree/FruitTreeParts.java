@@ -24,7 +24,11 @@ final class FruitTreeParts {
     private final BlockType type;
 
     enum Kind {
-        SOIL, SAPLING, ROOT, ROOT_LOG, TRUNK, BRANCH, TRUNK_SHOOT, BRANCH_SHOOT, LEAF, POD;
+        SOIL, SAPLING, ROOT, ROOT_LOG, TRUNK, BRANCH, TRUNK_SHOOT, BRANCH_SHOOT, LEAF, POD, VINE_TIP, VINE_BUD, VINE;
+
+        boolean isVine() {
+            return this == VINE_TIP || this == VINE_BUD || this == VINE;
+        }
     }
 
     record Part(Block block, Block parent, String tree, Kind kind, int children, int remaining, int fruit) { }

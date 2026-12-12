@@ -163,6 +163,10 @@ final class PlantRulePresets {
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 270),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 8));
 
+    static final FruitTreeRules KIWI = new FruitTreeRules(
+        new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING, SUMMER, FALL), 120),
+        new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE, HOT), SUMMER, FALL), 8));
+
     static final FruitTreeRules BANANA = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 120),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 8));

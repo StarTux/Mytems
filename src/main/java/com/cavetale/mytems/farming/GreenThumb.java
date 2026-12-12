@@ -17,6 +17,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -58,6 +59,10 @@ public final class GreenThumb implements Mytem {
     public void onPlayerRightClick(final PlayerInteractEvent event, final Player player, final ItemStack item) {
         final Block block = event.getClickedBlock();
         final PlacedBlock part = block == null ? null : blockRegistry().getPlacements().findAt(block);
+        showInspection(player, part, event);
+    }
+
+    public static void showInspection(final Player player, final PlacedBlock part, final Cancellable event) {
         final List<String> lines = part == null ? List.of() : inspect(part, Instant.now(), false);
         if (lines.isEmpty()) {
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.MASTER, 0.6f, 0.7f);

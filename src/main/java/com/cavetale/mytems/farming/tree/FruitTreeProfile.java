@@ -28,7 +28,10 @@ public record FruitTreeProfile(Material log, Material leaves, Material sapling,
     public static final FruitTreeProfile COCOA = new FruitTreeProfile(
         Material.JUNGLE_LOG, Material.JUNGLE_LEAVES, Material.JUNGLE_SAPLING, 4, 6, 3, true, Shape.BRANCHING, true);
 
+    public static final FruitTreeProfile ARBOR = new FruitTreeProfile(
+        Material.JUNGLE_LOG, Material.JUNGLE_LEAVES, Material.JUNGLE_SAPLING, 3, 5, 3, false, Shape.ARBOR, false);
+
     public enum Shape {
-        BRANCHING, PALM, BANANA;
+        BRANCHING, PALM, BANANA, ARBOR;
     }
 }

@@ -61,6 +61,7 @@ public final class Farming {
         return switch (variety) {
         case GRANNY_SMITH_APPLE, HONEYCRISP_APPLE, RED_DELICIOUS_APPLE -> FruitTreeProfile.OAK;
         case BLACK_CHERRY, MORELLO_CHERRY, QUEEN_ANNE_CHERRY -> FruitTreeProfile.CHERRY;
+        case KIWI, GOLD_KIWI -> FruitTreeProfile.ARBOR;
         case SIMCA_PLUM -> FruitTreeProfile.PLUM;
         case SPICY_FIG -> FruitTreeProfile.FIG;
         case EUREKA_LEMON, NAVEL_ORANGE -> FruitTreeProfile.CITRUS;

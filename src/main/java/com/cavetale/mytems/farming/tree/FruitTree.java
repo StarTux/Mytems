@@ -259,6 +259,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         private final List<Part> logs = new ArrayList<>();
         private final List<Part> roots = new ArrayList<>();
         private final List<Part> leaves = new ArrayList<>();
+        private final List<Part> vines = new ArrayList<>();
         private final List<Part> shoots = new ArrayList<>();
         private boolean incomplete;
         private int daylitLeaves;
@@ -292,6 +293,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             switch (part.kind()) {
             case TRUNK, BRANCH -> state.logs.add(part);
             case ROOT, ROOT_LOG -> state.roots.add(part);
+            case VINE_TIP, VINE_BUD, VINE -> state.vines.add(part);
             case LEAF -> state.leaves.add(part);
             case TRUNK_SHOOT, BRANCH_SHOOT -> state.shoots.add(part);
             default -> { }
@@ -302,7 +304,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             if (part.kind() == Kind.LEAF && part.block().getRelative(BlockFace.UP).getLightFromSky() == 15) {
                 state.sunlitLeaves += 1;
             }
-            if ((part.kind() == Kind.LEAF || part.kind() == Kind.POD) && part.fruit() > 0) state.fruit += 1;
+            if ((part.kind() == Kind.LEAF || part.kind() == Kind.POD || part.kind() == Kind.VINE) && part.fruit() > 0) state.fruit += 1;
             surveyChildren(part, state);
         }
     }
@@ -310,7 +312,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
     private Material material(final Kind kind) {
         return switch (kind) {
         case SOIL -> profile.log();
-        case SAPLING -> Material.AIR;
+        case SAPLING, VINE_TIP, VINE_BUD, VINE -> Material.AIR;
         case ROOT -> Material.ROOTED_DIRT;
         case ROOT_LOG, TRUNK, BRANCH -> profile.log();
         case TRUNK_SHOOT, BRANCH_SHOOT, LEAF -> profile.leaves();
@@ -370,7 +372,12 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         final TreeState state = survey(root);
         if (gradual) {
             int removed = 0;
+            for (final Part vine : state.vines.reversed()) {
+                removePart(vine, null);
+                if (++removed == FALL_LEAVES_PER_TICK) break;
+            }
             for (Part leaf : state.leaves.reversed()) {
+                if (removed >= FALL_LEAVES_PER_TICK) break;
                 final FruitTreeParts.Children children = parts.children(leaf, false);
                 if (children.incomplete() || !children.parts().isEmpty()) continue;
                 removePart(leaf, null);
@@ -388,6 +395,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
     }
 
     private void shedCanopy(final TreeState state) {
+        for (final Part vine : state.vines.reversed()) removePart(vine, null);
         for (Part leaf : state.leaves.reversed()) removePart(leaf, null);
         for (Part shoot : state.shoots) removePart(shoot, null);
     }
@@ -423,7 +431,9 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             final GrowthStep step = nextRoot(site, rootParents(parts.find(soil), state));
             if (step != null) growRoot(step);
         }
-        if (profile.shape() != Shape.BRANCHING) {
+        if (profile.shape() == Shape.ARBOR) {
+            growArbor(site, state, now);
+        } else if (profile.shape() != Shape.BRANCHING) {
             final Part tip = trunkTip(state);
             if (tip != null) growTipCrown(site, tip, now);
         } else {
@@ -436,6 +446,9 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             nextAge = Math.min(age + 1, maturity);
             final int target = 1 + (nextAge - FIRST_LOG_DAY) * (site.growth().logs() - 1) / (maturity - FIRST_LOG_DAY);
             if (state.logs.size() < target) growWood(site, state, now);
+            if (profile.shape() == Shape.ARBOR && top == soil.getY() + site.growth().height()) {
+                growVines(site, state);
+            }
             if (age >= maturity && state.fruit < fruitCapacity(state)
                 && rules.fruit().ripening().allows(Climate.of(soil), Farming.seasons().current(now).season())) {
                 final List<FruitSite> sites = fruitSites(site, state);
@@ -457,7 +470,11 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
                 if (parent.kind() == Kind.TRUNK) saveBranchRoll(site.root().block(), parent.block(), 0);
             }
             setLog(shoot.block(), shoot.parent());
-            if (profile.shape() != Shape.BRANCHING) {
+            if (profile.shape() == Shape.ARBOR && shoot.kind() == Kind.TRUNK_SHOOT) {
+                for (final Part child : parts.children(parts.find(shoot.parent()), false).parts()) {
+                    if (child.kind() == Kind.LEAF) removeSubtree(child, null);
+                }
+            } else if (profile.shape() == Shape.PALM || profile.shape() == Shape.BANANA) {
                 // A taller trunk carries its crown up with it.
                 final Part previousTip = parts.find(shoot.parent());
                 for (Part child : parts.children(previousTip, false).parts()) {
@@ -479,7 +496,11 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         final Block above = tip.block().getRelative(BlockFace.UP);
         final boolean canRise = above.getY() - soil.getY() <= site.growth().height() && woodRoom(site, above);
         if (profile.shape() != Shape.BRANCHING) {
-            if (canRise) growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0), now);
+            if (canRise) {
+                growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0), now);
+            } else if (profile.shape() == Shape.ARBOR && tip.block().getY() == soil.getY() + site.growth().height()) {
+                growArborBranch(site, state, tip, now);
+            }
             return;
         }
 
@@ -503,6 +524,116 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0), now);
         } else if (!limbs.isEmpty()) {
             growShoot(choose(limbs), now);
+        }
+    }
+
+    private void growArbor(final Site site, final TreeState state, final Instant now) {
+        final Part tip = trunkTip(state);
+        if (tip == null) return;
+        final List<GrowthStep> leaves = new ArrayList<>();
+        for (final Part log : state.logs) {
+            if (log.block().getY() != tip.block().getY()) continue;
+            for (int dx = -1; dx <= 1; dx += 1) {
+                for (int dz = -1; dz <= 1; dz += 1) {
+                    final Block target = log.block().getRelative(dx, 1, dz);
+                    if (site.allows(target) && isFree(target)) {
+                        leaves.add(new GrowthStep(log, target, Kind.LEAF, 0));
+                    }
+                }
+            }
+        }
+        Collections.shuffle(leaves);
+        int added = 0;
+        for (final GrowthStep leaf : leaves) {
+            if (!isFree(leaf.block())) continue;
+            growLeaf(leaf, now);
+            if (++added == 4) break;
+        }
+    }
+
+    private void growArborBranch(final Site site, final TreeState state, final Part tip, final Instant now) {
+        final List<GrowthStep> steps = new ArrayList<>();
+        for (final BlockFace face : HORIZONTAL) {
+            Part parent = tip;
+            for (int length = 1; length <= profile.limbLength(); length += 1) {
+                final Block target = parent.block().getRelative(face);
+                if (!site.allows(target)) break;
+                if (isFree(target)) {
+                    steps.add(new GrowthStep(parent, target, Kind.BRANCH_SHOOT, 0));
+                    break;
+                }
+                final Part branch = parts.find(target);
+                if (branch == null || branch.kind() != Kind.BRANCH || !branch.tree().equals(tip.tree())
+                    || !parent.block().equals(branch.parent())) break;
+                parent = branch;
+            }
+        }
+        if (!steps.isEmpty()) growShoot(choose(steps), now);
+    }
+
+    private void growVines(final Site site, final TreeState state) {
+        final Block soil = site.root().block();
+        final List<Part> tips = new ArrayList<>();
+        int count = 0;
+        for (final Part vine : state.vines) {
+            if (vine.children() != 0) continue;
+            count += 1;
+            if (!vine.block().getChunk().isEntitiesLoaded()) continue;
+            if (vine.kind() == Kind.VINE_TIP || (vine.remaining() > 0 && vineRoom(site, vine.block()))) tips.add(vine);
+        }
+        if (!tips.isEmpty()) {
+            final Part tip = choose(tips);
+            if (tip.kind() == Kind.VINE_TIP) {
+                parts.replace(tip, Kind.VINE_BUD);
+            } else {
+                final Block below = tip.block().getRelative(BlockFace.DOWN);
+                parts.add(below, tip, Kind.VINE_TIP, tip.remaining() - 1);
+                parts.replace(tip, Kind.VINE);
+                renderVine(below);
+            }
+            renderVine(tip.block());
+            return;
+        }
+        if (count >= Math.min(7, state.leaves.size() / 4)) return;
+        final List<Part> supports = new ArrayList<>();
+        for (final Part leaf : state.leaves) {
+            final Block block = leaf.block();
+            // Reserve the axes for extending wooden arms.
+            if (block.getX() == soil.getX() || block.getZ() == soil.getZ()) continue;
+            if (vineRoom(site, block) && vineRoom(site, block.getRelative(BlockFace.DOWN))) supports.add(leaf);
+        }
+        if (supports.isEmpty()) return;
+        final Part leaf = choose(supports);
+        final Block below = leaf.block().getRelative(BlockFace.DOWN);
+        parts.add(below, leaf, Kind.VINE_TIP, ThreadLocalRandom.current().nextInt(1, 4));
+        renderVine(below);
+    }
+
+    private boolean vineRoom(final Site site, final Block parent) {
+        final Block below = parent.getRelative(BlockFace.DOWN);
+        final Block gap = below.getRelative(BlockFace.DOWN);
+        return gap.getY() > site.root().block().getY() && site.allows(below)
+            && below.getChunk().isEntitiesLoaded() && isFree(below) && isFree(gap);
+    }
+
+    private void renderVine(final Block block) {
+        KiwiVines.render(new PlacedBlock(block, blockType), variety, parts.find(block));
+    }
+
+    void useVine(final Player player, final PlacedBlock placement, final boolean prune) {
+        final Block block = placement.block();
+        final Part part = parts.find(block);
+        if (part == null || !part.kind().isVine() || !block.getChunk().isEntitiesLoaded()
+            || !PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
+        if (prune) {
+            removeSubtree(part, null);
+        } else if (part.fruit() > 0) {
+            BlockMarker.getTag(block, false, tag -> {
+                    tag.remove(FRUIT);
+                    return true;
+                });
+            renderVine(block);
+            dropFruit(block, part.fruit());
         }
     }
 
@@ -583,7 +714,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         final List<List<Vec3i>> paths = switch (profile.shape()) {
         case PALM -> PalmCrown.fronds(profile.limbLength(), tip.tree());
         case BANANA -> BananaCrown.blades(profile.limbLength(), tip.tree());
-        case BRANCHING -> throw new IllegalStateException("Branching trees grow foliage from their limbs");
+        case BRANCHING, ARBOR -> throw new IllegalStateException("Branching trees grow foliage from their limbs");
         };
         for (List<Vec3i> path : paths) {
             Part parent = tip;
@@ -680,6 +811,14 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
 
     private List<FruitSite> fruitSites(final Site site, final TreeState state) {
         final List<FruitSite> emptySites = new ArrayList<>();
+        if (profile.shape() == Shape.ARBOR) {
+            for (final Part vine : state.vines) {
+                if (vine.kind() == Kind.VINE && vine.fruit() == 0 && vine.block().getChunk().isEntitiesLoaded()) {
+                    emptySites.add(new FruitSite(vine.block(), null));
+                }
+            }
+            return emptySites;
+        }
         if (profile.fruitOnWood()) {
             final Set<Block> seen = new HashSet<>();
             for (Part wood : state.logs) {
@@ -728,7 +867,9 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
                 tag.set(FRUIT, PersistentDataType.INTEGER, amount);
                 return true;
             });
-        if (site.support() == null) {
+        if (profile.shape() == Shape.ARBOR) {
+            renderVine(block);
+        } else if (site.support() == null) {
             reconcileDisplay(new PlacedBlock(block, blockType), variety.getHarvestItem().createItemStack(), false);
         }
         block.getWorld().playSound(fruitLocation(block), Sound.ENTITY_ITEM_PICKUP, SoundCategory.MASTER, 0.4f, 1.4f);
@@ -811,6 +952,11 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
                 reconcileDisplay(placement, null, false);
             }
         }
+        if (part.kind().isVine()) {
+            KiwiVines.render(new PlacedBlock(block, blockType), variety, null);
+            parts.remove(part);
+            return;
+        }
         parts.remove(part);
         // Detached roots remain in place after their tree markers are removed.
         if (part.kind() == Kind.ROOT || part.kind() == Kind.ROOT_LOG) return;
@@ -830,6 +976,8 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         if (part.kind() == Kind.SOIL) {
             final int age = FarmingKeys.AGE.getInt(tag, 0);
             reconcileSapling(placement, age);
+        } else if (part.kind().isVine()) {
+            KiwiVines.render(placement, variety, part);
         } else if (block.getType() == profile.leaves()) {
             final Instant now = Instant.now();
             final Instant grown = Instant.ofEpochMilli(tag.getOrDefault(LEAF_GROWN_AT, PersistentDataType.LONG, 0L));
@@ -901,6 +1049,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
     }
 
     private Location fruitLocation(final Block block) {
+        if (profile.shape() == Shape.ARBOR) return block.getLocation().add(0.5, 0.5, 0.5);
         return profile.fruitOnWood() ? block.getLocation().add(0.5, 0.35, 0.5) : displayLocation(block, false);
     }
 
@@ -962,6 +1111,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             if (state.roots.size() < state.requiredRoots() && rootSteps(site, rootParents(root, state)).isEmpty()) {
                 lines.add("The roots need more connected dirt.");
             }
+            if (profile.shape() == Shape.ARBOR) lines.add(state.vines.size() + " hanging vine segments");
             if (age >= rules.tree().maturationDays()) {
                 final SeasonWindow season = current.season();
                 final int capacity = fruitCapacity(state);
