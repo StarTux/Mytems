@@ -4,7 +4,7 @@ import com.cavetale.mytems.farming.season.SeasonSchedule;
 import org.bukkit.Material;
 
 public record MushroomRules(SeasonSchedule planting, int maxLight, int growthDays,
-                            int regrowthDays, HarvestYield yield) implements CropRules {
+                            int regrowthDays, HarvestYield yield) implements SeasonalCropRules {
     public MushroomRules {
         if (maxLight < 0 || maxLight > 15 || regrowthDays < 1 || regrowthDays > growthDays) {
             throw new IllegalArgumentException("Invalid mushroom growth rules");

@@ -56,6 +56,12 @@ public final class PlantingItem implements Mytem {
                 lore.add(displayName);
                 if (variety.getRules() instanceof FarmlandRules rules) {
                     addFarmlandLore(lore, rules);
+                } else if (variety.getRules() instanceof NetherWartRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant on soul sand in the Nether. Keep a lava source within "
+                                         + rules.lavaRadius() + " blocks at soil level or one block below."
+                                         + " Left-click the soil to harvest " + rules.yield().describe()
+                                         + " after " + rules.growthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof MushroomRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on podzol, mycelium or moss. Keep sky and block light at "
@@ -124,34 +130,41 @@ public final class PlantingItem implements Mytem {
         if (plant != null ? !plant.getRules().accepts(clicked.getType()) : clicked.getType() != Material.FARMLAND) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
         final Block root = clicked;
-        final SeasonSchedule planting;
-        if (plant != null) {
-            planting = plant.getRules().planting();
-        } else if (tree != null && variety.getRules() instanceof FruitTreeRules rules) {
-            planting = rules.tree().planting();
-        } else {
-            return;
-        }
-        final World.Environment environment = root.getWorld().getEnvironment();
-        if (environment == World.Environment.NETHER || environment == World.Environment.THE_END) {
-            denyPlanting(player, "This crop grows in the Overworld.");
-            return;
-        }
-        final Climate climate = Climate.of(root);
         final Instant now = Instant.now();
-        final SeasonCycle.Window season = Farming.seasons().current(now);
-        if (season == null) {
-            denyPlanting(player, "Waiting for the authoritative farming season.");
-            return;
-        }
-        if (!planting.allows(climate, season.season())) {
-            final String windows = planting.describe(climate);
-            final String climateName = climate.getDisplayName().toLowerCase(Locale.ROOT);
-            final String reason = windows.isEmpty()
-                ? "This crop cannot grow in a " + climateName + " climate."
-                : "This plot is " + climateName + ". You can plant here in " + windows + ".";
-            denyPlanting(player, reason);
-            return;
+        final World.Environment environment = root.getWorld().getEnvironment();
+        if (variety.getRules() instanceof NetherWartRules) {
+            if (environment != World.Environment.NETHER) {
+                denyPlanting(player, "This crop grows in the Nether.");
+                return;
+            }
+        } else {
+            final SeasonSchedule planting;
+            if (variety.getRules() instanceof SeasonalCropRules rules) {
+                planting = rules.planting();
+            } else if (tree != null && variety.getRules() instanceof FruitTreeRules rules) {
+                planting = rules.tree().planting();
+            } else {
+                return;
+            }
+            if (environment == World.Environment.NETHER || environment == World.Environment.THE_END) {
+                denyPlanting(player, "This crop grows in the Overworld.");
+                return;
+            }
+            final Climate climate = Climate.of(root);
+            final SeasonCycle.Window season = Farming.seasons().current(now);
+            if (season == null) {
+                denyPlanting(player, "Waiting for the authoritative farming season.");
+                return;
+            }
+            if (!planting.allows(climate, season.season())) {
+                final String windows = planting.describe(climate);
+                final String climateName = climate.getDisplayName().toLowerCase(Locale.ROOT);
+                final String reason = windows.isEmpty()
+                    ? "This crop cannot grow in a " + climateName + " climate."
+                    : "This plot is " + climateName + ". You can plant here in " + windows + ".";
+                denyPlanting(player, reason);
+                return;
+            }
         }
         if (plant != null) {
             if (!plant.plant(root)) return;

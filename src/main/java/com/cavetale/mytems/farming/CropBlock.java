@@ -79,7 +79,7 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
 
     @Override
     public void cheatGrowth(final PlacedBlock placement, final Instant now) {
-        if (Farming.seasons().current(now) == null) return;
+        if (rules instanceof SeasonalCropRules && Farming.seasons().current(now) == null) return;
         BlockMarker.getTag(placement.block(), false, tag -> {
                 FarmingKeys.GROWTH_START.setInstant(tag, now.minus(CropTick.GROWTH_DAY));
                 return true;
@@ -169,15 +169,16 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
 
     boolean canHarvest(final PersistentDataContainer tag, final Block block, final Instant now) {
         if (!isRipe(tag)) return false;
+        if (!(rules instanceof SeasonalCropRules seasonal)) return true;
         final Climate climate = Climate.of(block);
         final SeasonCycle.Window season = Farming.seasons().current(now);
-        return season != null && rules.canGrow(climate, season.season()) && (rules.perennial() || !skippedOffSeason(tag, climate, now));
+        return season != null && seasonal.canGrow(climate, season.season()) && (seasonal.perennial() || !skippedOffSeason(tag, climate, now));
     }
 
     boolean skippedOffSeason(final PersistentDataContainer tag, final Climate climate, final Instant now) {
-        return FarmingKeys.LAST_SEASON_CHECK.has(tag)
+        return rules instanceof SeasonalCropRules seasonal && FarmingKeys.LAST_SEASON_CHECK.has(tag)
             && Farming.seasons().endedAfter(FarmingKeys.LAST_SEASON_CHECK.getInstant(tag), now,
-                                           window -> !rules.canGrow(climate, window));
+                                           window -> !seasonal.canGrow(climate, window));
     }
 
     private void dropCrop(final Block block) {

@@ -94,7 +94,9 @@ public final class MytemsFarmingCommand {
 
     private boolean cheatGrowth(final Player player, final String[] args) {
         if (args.length > 2) return false;
-        if (Farming.seasons().current(Instant.now()) == null) throw new CommandWarn("Waiting for the authoritative farming season.");
+        if (player.getWorld().getEnvironment() != World.Environment.NETHER && Farming.seasons().current(Instant.now()) == null) {
+            throw new CommandWarn("Waiting for the authoritative farming season.");
+        }
         final int days = args.length >= 1 ? CommandArgCompleter.requireInt(args[0], i -> i > 0 && i <= 365) : 1;
         final List<PlacedBlock> roots;
         final BlockPlacements placements = blockRegistry().getPlacements();

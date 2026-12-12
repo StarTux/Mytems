@@ -13,6 +13,10 @@ import static com.cavetale.mytems.farming.season.SeasonWindow.*;
 
 /** Shared growing rules selected explicitly by each variety. */
 final class PlantRulePresets {
+    static final NetherWartRules ASHEN_NETHER_WART = new NetherWartRules(4, 24, new HarvestYield(2, 4));
+    static final NetherWartRules GLOOMROT_NETHER_WART = new NetherWartRules(3, 24, new HarvestYield(2, 4));
+    static final NetherWartRules INFERNAL_NETHER_WART = new NetherWartRules(2, 24, new HarvestYield(2, 4));
+
     static final MushroomRules PORTOBELLO_MUSHROOM = new MushroomRules(
         SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING, SUMMER, FALL, WINTER), 7, 18, 6, new HarvestYield(2, 4));
 

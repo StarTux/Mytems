@@ -30,6 +30,14 @@ public final class CropTick {
 
     private boolean update(final PersistentDataContainer tag) {
         final CropRules rules = plant.getRules();
+        if (rules instanceof NetherWartRules wart) {
+            if (plant.isRipe(tag)) return false;
+            return advance(tag, wart.warm(block));
+        }
+        return updateSeasonal(tag, (SeasonalCropRules) rules);
+    }
+
+    private boolean updateSeasonal(final PersistentDataContainer tag, final SeasonalCropRules rules) {
         final Climate climate = Climate.of(block);
         final SeasonCycle.Window season = Farming.seasons().current(now);
         if (season == null) return false;
@@ -58,12 +66,17 @@ public final class CropTick {
 
         final Block above = block.getRelative(0, 1, 0);
         final boolean light = rules.allowsLight(above.getLightFromSky(), above.getLightFromBlocks());
+        return advance(tag, light) || wasHibernating || newSeason;
+    }
+
+    private boolean advance(final PersistentDataContainer tag, final boolean suitable) {
+        final CropRules rules = plant.getRules();
         // Credit a completed day before checking for the next drink.
         final boolean needsWater = rules instanceof FarmlandRules;
-        final boolean grew = light && (!needsWater || FarmingKeys.HYDRATED.getBoolean(tag)) && grow(tag);
+        final boolean grew = suitable && (!needsWater || FarmingKeys.HYDRATED.getBoolean(tag)) && grow(tag);
         final boolean drank = rules instanceof FarmlandRules field
             && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, now, field.watering());
-        final boolean growing = light && (!needsWater || FarmingKeys.HYDRATED.getBoolean(tag)) && !plant.isRipe(tag);
+        final boolean growing = suitable && (!needsWater || FarmingKeys.HYDRATED.getBoolean(tag)) && !plant.isRipe(tag);
         if (growing && !FarmingKeys.GROWTH_START.has(tag)) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);
             return true;
@@ -72,7 +85,7 @@ public final class CropTick {
             FarmingKeys.GROWTH_START.remove(tag);
             return true;
         }
-        return grew || drank || wasHibernating || newSeason;
+        return grew || drank;
     }
 
     private void resetGrowth(final PersistentDataContainer tag) {

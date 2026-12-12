@@ -93,13 +93,20 @@ public final class GreenThumb implements Mytem {
         final List<String> lines = new ArrayList<>();
         lines.add(plant.getVariety().getDisplayName() + " · Stage " + (stage + 1) + "/" + plant.getStages().size()
                   + " · " + age + "/" + rules.growthDays() + " growth days");
+        if (rules instanceof NetherWartRules wart) {
+            lines.add((wart.warm(soil) ? "Warm enough" : "Too cold") + " · Lava source within "
+                      + wart.lavaRadius() + " blocks at soil level or one below");
+            if (plant.isRipe(tag)) lines.add("Ready to harvest with a left-click.");
+            return lines;
+        }
+        final SeasonalCropRules seasonal = (SeasonalCropRules) rules;
         final SeasonCycle.Window season = Farming.seasons().current(now);
         if (season == null) {
             lines.add("Waiting for the farming season.");
             return lines;
         }
         final Climate climate = Climate.of(soil);
-        final boolean growing = rules.canGrow(climate, season.season());
+        final boolean growing = seasonal.canGrow(climate, season.season());
         lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()
                   + (growing ? " · Growing season" : " · Dormant"));
         final Block above = soil.getRelative(0, 1, 0);
@@ -115,7 +122,7 @@ public final class GreenThumb implements Mytem {
             lines.add(rules.doesRegrow() ? "Ready to harvest with an empty hand." : "Ready to harvest with a left-click.");
             return lines;
         }
-        if (!rules.perennial() && plant.skippedOffSeason(tag, climate, now)) {
+        if (!seasonal.perennial() && plant.skippedOffSeason(tag, climate, now)) {
             lines.add("Growth will restart on the next tick.");
             return lines;
         }
