@@ -93,6 +93,14 @@ final class PlantRulePresets {
         SeasonSchedule.of(Set.of(TEMPERATE), SUMMER),
         SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 14, true, new HarvestYield(5, 10));
 
+    static final FarmlandRules CUCUMBER = new FarmlandRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING, SUMMER),
+        SeasonSchedule.growth(SPRING, SUMMER), WateringNeed.THIRSTY, 24, 6, false, new HarvestYield(2, 4));
+
+    static final FarmlandRules PITAYA = new FarmlandRules(
+        SeasonSchedule.of(Set.of(HOT), SPRING, SUMMER),
+        SeasonSchedule.growth(SPRING, SUMMER), WateringNeed.HARDY, 84, 12, true, new HarvestYield(1, 3));
+
     static final FarmlandRules GRAPE = new FarmlandRules(
         SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING),
         SeasonSchedule.of(Set.of(Climate.values()), SPRING, SUMMER, FALL), WateringNeed.MODERATE, 48, 12, true, new HarvestYield(3, 5));
