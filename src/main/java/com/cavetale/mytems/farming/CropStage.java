@@ -9,18 +9,23 @@ import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.type.Light;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.inventory.ItemStack;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 /** A display and the vertical space it occupies above the soil. */
-record CropStage(PlantModel model, Mytems harvestItem) {
+record CropStage(PlantModel model, Mytems harvestItem, int emittedLight) {
     boolean canPlace(final Block root) {
         final BlockPlacements placements = blockRegistry().getPlacements();
         for (int dy = 1; dy <= model.getShape().getHeight(); dy += 1) {
             if (root.getY() + dy >= root.getWorld().getMaxHeight()) return false;
             final Block part = root.getRelative(0, dy, 0);
-            if (!part.isEmpty() || (placements.isMarked(part) && !belongsTo(placements, part, root))) return false;
+            if (placements.isMarked(part)) {
+                if (!belongsTo(placements, part, root)) return false;
+                if (emittedLight > 0 && part.getType() == Material.LIGHT) continue;
+            }
+            if (!part.isEmpty()) return false;
         }
         return true;
     }
@@ -28,7 +33,13 @@ record CropStage(PlantModel model, Mytems harvestItem) {
     void placeParts(final Block root, final BlockType type) {
         final BlockPlacements placements = blockRegistry().getPlacements();
         for (int dy = 1; dy <= model.getShape().getHeight(); dy += 1) {
-            placements.place(root.getRelative(0, dy, 0), root, type);
+            final Block part = root.getRelative(0, dy, 0);
+            placements.place(part, root, type);
+            if (emittedLight > 0 && dy == 1) {
+                final Light light = (Light) Material.LIGHT.createBlockData();
+                light.setLevel(emittedLight);
+                if (!light.equals(part.getBlockData())) part.setBlockData(light, false);
+            }
         }
     }
 
@@ -67,7 +78,9 @@ record CropStage(PlantModel model, Mytems harvestItem) {
         for (int dy = 1; dy <= model.getShape().getHeight(); dy += 1) {
             if (root.getY() + dy >= root.getWorld().getMaxHeight()) break;
             final Block part = root.getRelative(0, dy, 0);
-            if (belongsTo(placements, part, root)) placements.remove(part, type);
+            if (!belongsTo(placements, part, root)) continue;
+            if (emittedLight > 0 && part.getType() == Material.LIGHT) part.setType(Material.AIR, false);
+            placements.remove(part, type);
         }
     }
 

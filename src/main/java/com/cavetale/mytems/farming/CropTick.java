@@ -30,6 +30,11 @@ public final class CropTick {
 
     private boolean update(final PersistentDataContainer tag) {
         final CropRules rules = plant.getRules();
+        if (rules instanceof GlowrootRules glowroot) {
+            if (plant.isRipe(tag)) return false;
+            final Block above = block.getRelative(0, 1, 0);
+            return advance(tag, glowroot.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()));
+        }
         if (rules instanceof NetherWartRules wart) {
             if (plant.isRipe(tag)) return false;
             return advance(tag, wart.warm(block));

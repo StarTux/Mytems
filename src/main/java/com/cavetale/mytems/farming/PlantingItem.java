@@ -68,6 +68,12 @@ public final class PlantingItem implements Mytem {
                                          + " climates. Needs daylight and source water. Grows one block every "
                                          + rules.hours() + " hours, up to " + rules.height() + " blocks."
                                          + " Left-click a segment to harvest it and everything above.", c -> c.color(GRAY)));
+                } else if (variety.getRules() instanceof GlowrootRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant on rooted dirt with zero skylight and block light of at least "
+                                         + rules.minBlockLight() + ". Glowroot shines brighter as it grows."
+                                         + " Left-click the soil to harvest " + rules.yield().describe()
+                                         + " after " + rules.growthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof NetherWartRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on soul sand in the Nether. Keep a lava source within "
@@ -155,7 +161,14 @@ public final class PlantingItem implements Mytem {
             finishPlanting(event, player, item, clicked);
             return;
         }
-        if (variety.getRules() instanceof NetherWartRules) {
+        if (variety.getRules() instanceof GlowrootRules) {
+            if (environment != World.Environment.NORMAL) {
+                denyPlanting(player, "Glowroot grows in the Overworld.");
+                return;
+            }
+            if (root.getY() + 1 >= root.getWorld().getMaxHeight()
+                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(BlockFace.UP))) return;
+        } else if (variety.getRules() instanceof NetherWartRules) {
             if (environment != World.Environment.NETHER) {
                 denyPlanting(player, "This crop grows in the Nether.");
                 return;

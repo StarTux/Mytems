@@ -15,6 +15,7 @@ import com.cavetale.mytems.farming.GreenThumb;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.GrowthTestable;
 import com.cavetale.mytems.farming.PlantSegments;
+import com.cavetale.mytems.farming.SeasonalCropRules;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.worldmarker.block.BlockMarker;
@@ -144,8 +145,8 @@ public final class MytemsFarmingCommand {
             requireEntitiesLoaded(root);
             roots = List.of(new PlacedBlock(root, part.type()));
         }
-        if (player.getWorld().getEnvironment() != World.Environment.NETHER
-            && roots.stream().noneMatch(root -> root.type().behavior() instanceof PlantSegments.Column)
+        if (roots.stream().noneMatch(root -> root.type().behavior() instanceof PlantSegments.Column
+                                               || (root.type().behavior() instanceof CropBlock crop && !(crop.getRules() instanceof SeasonalCropRules)))
             && Farming.seasons().current(Instant.now()) == null) {
             throw new CommandWarn("Waiting for the authoritative farming season.");
         }

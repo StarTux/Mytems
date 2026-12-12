@@ -100,6 +100,19 @@ public final class GreenThumb implements Mytem {
         final List<String> lines = new ArrayList<>();
         lines.add(plant.getVariety().getDisplayName() + " · Stage " + (stage + 1) + "/" + plant.getStages().size()
                   + " · " + age + "/" + rules.growthDays() + " growth days");
+        if (rules instanceof GlowrootRules glowroot) {
+            final Block above = soil.getRelative(0, 1, 0);
+            final int sky = above.getLightFromSky();
+            final int light = above.getLightFromBlocks();
+            lines.add("Skylight " + sky + " · Block light " + light + " · Emits " + glowroot.emittedLight(stage));
+            if (plant.isRipe(tag)) {
+                lines.add("Ready to harvest with a left-click.");
+            } else {
+                if (sky > 0) lines.add("Block all skylight to grow.");
+                if (light < glowroot.minBlockLight()) lines.add("Needs block light of at least " + glowroot.minBlockLight() + ".");
+            }
+            return lines;
+        }
         if (rules instanceof NetherWartRules wart) {
             lines.add((wart.warm(soil) ? "Warm enough" : "Too cold") + " · Lava source within "
                       + wart.lavaRadius() + " blocks at soil level or one below");

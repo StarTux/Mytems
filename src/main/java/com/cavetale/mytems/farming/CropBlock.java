@@ -9,6 +9,7 @@ import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Instant;
 import java.util.List;
+import java.util.stream.IntStream;
 import lombok.Getter;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -35,7 +36,10 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
     CropBlock(final PlantVariety variety, final CropRules rules) {
         this.variety = variety;
         this.rules = rules;
-        this.stages = variety.getCropModels().stream().map(model -> new CropStage(model, variety.getHarvestItem())).toList();
+        final List<PlantModel> models = variety.getCropModels();
+        this.stages = IntStream.range(0, models.size())
+            .mapToObj(index -> new CropStage(models.get(index), variety.getHarvestItem(), rules.emittedLight(index)))
+            .toList();
     }
 
     void register(final BlockRegistry registry) {
