@@ -1,0 +1,110 @@
+package com.cavetale.mytems.farming;
+
+import com.cavetale.mytems.Mytem;
+import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.season.SeasonCycle;
+import com.cavetale.mytems.farming.tree.FruitTree;
+import com.cavetale.worldmarker.block.BlockMarker;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import net.kyori.adventure.text.Component;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.type.Farmland;
+import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataContainer;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
+import static com.cavetale.mytems.util.Items.tooltip;
+import static net.kyori.adventure.text.Component.text;
+import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
+import static net.kyori.adventure.text.format.NamedTextColor.GREEN;
+
+@Getter
+@RequiredArgsConstructor
+public final class GreenThumb implements Mytem {
+    private final Mytems key;
+    private final Component displayName = text("Green Thumb", GREEN);
+    private ItemStack prototype;
+
+    @Override
+    public void enable() {
+        prototype = new ItemStack(key.material);
+        tooltip(prototype, List.of(displayName, text("Right-click a crop or tree to inspect it.", GRAY)));
+        key.markItemStack(prototype);
+    }
+
+    @Override
+    public ItemStack createItemStack() {
+        return prototype.clone();
+    }
+
+    @Override
+    public void onPlayerRightClick(final PlayerInteractEvent event, final Player player, final ItemStack item) {
+        final Block block = event.getClickedBlock();
+        final PlacedBlock part = block == null ? null : blockRegistry().getPlacements().findAt(block);
+        final List<String> lines = part == null ? List.of() : inspect(part, Instant.now(), false);
+        if (lines.isEmpty()) {
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.MASTER, 0.6f, 0.7f);
+            return;
+        }
+        event.setCancelled(true);
+        player.playSound(player.getLocation(), Sound.ITEM_BONE_MEAL_USE, SoundCategory.MASTER, 0.7f, 1.2f);
+        for (final String line : lines) {
+            player.sendMessage(text(line, GREEN));
+        }
+    }
+
+    public static List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
+        return switch (part.type().behavior()) {
+        case FruitTree tree -> tree.inspect(part, now, detailed);
+        case FarmlandPlantBlock plant -> inspectCrop(plant, part.root(), now);
+        default -> List.of();
+        };
+    }
+
+    private static List<String> inspectCrop(final FarmlandPlantBlock plant, final Block soil, final Instant now) {
+        if (soil == null || !(soil.getBlockData() instanceof Farmland farmland)) return List.of("The soil is unavailable.");
+        final PersistentDataContainer tag = BlockMarker.getTag(soil);
+        if (tag == null) return List.of("The crop is unavailable.");
+        final FarmlandRules rules = plant.getRules();
+        final int age = FarmingKeys.AGE.getInt(tag, 0);
+        final int stage = plant.stageIndex(tag);
+        final List<String> lines = new ArrayList<>();
+        lines.add(plant.getVariety().getDisplayName() + " · Stage " + (stage + 1) + "/" + plant.getStages().size()
+                  + " · " + age + "/" + rules.growthDays() + " growth days");
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        if (season == null) {
+            lines.add("Waiting for the farming season.");
+            return lines;
+        }
+        final Climate climate = Climate.of(soil);
+        final boolean growing = rules.canGrow(climate, season.season());
+        lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()
+                  + (growing ? " · Growing season" : " · Dormant"));
+        if (!growing) return lines;
+        if (plant.canHarvest(tag, soil, now)) {
+            lines.add(rules.doesRegrow() ? "Ready to harvest with an empty hand." : "Ready to harvest with a left-click.");
+            return lines;
+        }
+        if (!rules.perennial() && plant.skippedOffSeason(tag, climate, now)) {
+            lines.add("Growth will restart on the next tick.");
+            return lines;
+        }
+        final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
+            && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(rules.watering().getDrinkInterval()));
+        final boolean watered = farmland.getMoisture() == farmland.getMaximumMoisture();
+        final int light = soil.getRelative(0, 1, 0).getLightFromSky();
+        lines.add((hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · "
+                  + (light < FarmlandTick.MINIMUM_SKY_LIGHT ? "Needs more daylight" : "Enough daylight"));
+        final int next = plant.stageForAge(age + 1);
+        if (next != stage && !plant.getStages().get(next).canPlace(soil)) lines.add("The next stage needs more room.");
+        return lines;
+    }
+}

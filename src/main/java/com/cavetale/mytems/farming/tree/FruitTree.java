@@ -2,6 +2,7 @@ package com.cavetale.mytems.farming.tree;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.struct.Vec3i;
+import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
@@ -736,6 +737,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
     @Override
     public void onPlayerInteract(final PlayerInteractEvent event, final PlacedBlock placement) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.useInteractedBlock() == Event.Result.DENY) return;
+        if (Mytems.forItem(event.getItem()) == Mytems.GREEN_THUMB) return;
         final Block block = placement.block();
         final Material fruitBlock = profile.fruitOnWood() ? Material.COCOA : profile.leaves();
         if (block.getType() != fruitBlock || !block.getChunk().isEntitiesLoaded()) return;
@@ -907,13 +909,18 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
     }
 
     public List<String> inspect(final PlacedBlock part, final Instant now) {
+        return inspect(part, now, true);
+    }
+
+    public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
         final Block soil = part.root();
         if (soil == null) return List.of("The tree's root is unavailable.");
         final PersistentDataContainer tag = BlockMarker.getTag(soil);
         final Part root = parts.find(soil);
         if (root == null || root.kind() != Kind.SOIL) return List.of("This tree uses the old growth system.");
         final int age = FarmingKeys.AGE.getInt(tag, 0);
-        final String stage = age < GERMINATION_DAY ? "SEED" : age < FIRST_LOG_DAY ? "SAPLING" : "LOG";
+        final String stage = age < GERMINATION_DAY ? "Seed" : age < FIRST_LOG_DAY ? "Sapling"
+            : age < rules.tree().maturationDays() ? "Young tree" : "Mature tree";
         final List<String> lines = new ArrayList<>();
         lines.add(variety.getDisplayName() + " · " + stage + " · " + age + " growth days");
         final SeasonCycle.Window current = Farming.seasons().current(now);
@@ -938,19 +945,37 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             }
         } else {
             final TreeState state = survey(root);
-            lines.add(state.logs.size() + " logs · " + state.roots.size() + "/" + state.requiredRoots() + " root blocks · "
-                      + state.daylitLeaves + "/" + state.requiredLeaves() + " daylit leaves");
-            if (state.incomplete) lines.add("Some of the tree is in unloaded chunks.");
+            if (state.incomplete) {
+                lines.add("Some of the tree is in unloaded chunks.");
+                return lines;
+            }
+            if (detailed) {
+                lines.add(state.logs.size() + " logs · " + state.roots.size() + "/" + state.requiredRoots() + " root blocks · "
+                          + state.daylitLeaves + "/" + state.requiredLeaves() + " daylit leaves");
+            } else if (state.roots.size() < state.requiredRoots()) {
+                lines.add("Needs more roots (" + state.roots.size() + "/" + state.requiredRoots() + ").");
+            }
+            if (!detailed && state.daylitLeaves < state.requiredLeaves()) {
+                lines.add("Needs more daylit leaves (" + state.daylitLeaves + "/" + state.requiredLeaves() + ").");
+            }
             final Site site = new Site(root, tag, profile);
             if (state.roots.size() < state.requiredRoots() && rootSteps(site, rootParents(root, state)).isEmpty()) {
                 lines.add("The roots need more connected dirt.");
             }
             if (age >= rules.tree().maturationDays()) {
-                final SeasonWindow season = Farming.seasons().current(now).season();
+                final SeasonWindow season = current.season();
                 final int capacity = fruitCapacity(state);
                 final boolean canFruit = inSeason && state.healthy() && state.fruit < capacity
                     && rules.fruit().ripening().allows(Climate.of(soil), season);
                 final int sites = fruitSites(site, state).size();
+                if (!detailed) {
+                    lines.add(state.fruit + "/" + capacity + " fruit");
+                    if (inSeason && state.healthy() && state.fruit < capacity) {
+                        if (!canFruit) lines.add("Outside the fruiting season.");
+                        else if (sites == 0) lines.add("No room for new fruit.");
+                    }
+                    return lines;
+                }
                 lines.add(state.fruit + "/" + capacity + " fruit · " + state.sunlitLeaves + " full-sun leaves · " + sites + " available sites · "
                           + (canFruit ? fruitChance(sites) : 0) + "% hourly fruit chance");
             }

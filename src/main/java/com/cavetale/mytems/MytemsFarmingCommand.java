@@ -6,10 +6,10 @@ import com.cavetale.core.command.CommandWarn;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.mytems.farming.tree.FruitTree;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandPlantBlock;
+import com.cavetale.mytems.farming.GreenThumb;
 import com.cavetale.mytems.farming.GrowthTestable;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
@@ -36,8 +36,8 @@ public final class MytemsFarmingCommand {
     private final CommandNode farmingNode;
 
     public void enable() {
-        farmingNode.addChild("inspect").denyTabCompletion().description("Inspect the tree you are looking at")
-            .playerCaller(this::inspectTree);
+        farmingNode.addChild("inspect").denyTabCompletion().description("Inspect the crop or tree you are looking at")
+            .playerCaller(this::inspect);
         farmingNode.addChild("cheatgrowth").arguments("[days] [radius]")
             .description("Advance a targeted plant or all plants within a radius of you")
             .playerCaller(this::cheatGrowth);
@@ -82,12 +82,13 @@ public final class MytemsFarmingCommand {
         return true;
     }
 
-    private void inspectTree(final Player player) {
+    private void inspect(final Player player) {
         final Block target = player.getTargetBlockExact((int) player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE).getValue());
-        if (target == null) throw new CommandWarn("Look at the soil or a tree block.");
+        if (target == null) throw new CommandWarn("Look at a crop, its soil, or a tree block.");
         final PlacedBlock part = blockRegistry().getPlacements().findAt(target);
-        if (part == null || !(part.type().behavior() instanceof FruitTree tree)) throw new CommandWarn("No planted tree here.");
-        for (String line : tree.inspect(part, Instant.now())) player.sendMessage(text(line, GREEN));
+        final List<String> lines = part == null ? List.of() : GreenThumb.inspect(part, Instant.now(), true);
+        if (lines.isEmpty()) throw new CommandWarn("No planted crop or tree here.");
+        for (final String line : lines) player.sendMessage(text(line, GREEN));
     }
 
     private boolean cheatGrowth(final Player player, final String[] args) {

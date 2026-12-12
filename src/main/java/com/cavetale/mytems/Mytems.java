@@ -2,6 +2,7 @@ package com.cavetale.mytems;
 
 import com.cavetale.core.item.ItemKind;
 import com.cavetale.core.util.Json;
+import com.cavetale.mytems.farming.GreenThumb;
 import com.cavetale.mytems.farming.HarvestItem;
 import com.cavetale.mytems.farming.PlantingItem;
 import com.cavetale.mytems.item.ArmorPart;
@@ -249,6 +250,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     GOLDEN_TREE_CHOPPER(TreeChopper.class, DIAMOND_AXE, 0xF29B, (char) 0xF29B, TREE_CHOPPERS),
     ARMOR_STAND_EDITOR(ArmorStandEditor.class, FLINT, 241, (char) 0xF020, UTILITY),
     FERTILIZER(Fertilizer.class, BONE_MEAL, 285, (char) 0xF021, UTILITY),
+    GREEN_THUMB(GreenThumb.class, PAPER, 0xf3e5, GARDENING),
     WATERING_CAN(WateringCan.class, STONE_HOE, 297, (char) 0xF022, GARDENING),
     EMPTY_WATERING_CAN(EmptyWateringCan.class, STONE_HOE, 334, (char) 0xF023, GARDENING),
     GOLDEN_WATERING_CAN(WateringCan.class, GOLDEN_HOE, 307, (char) 0xF024, GARDENING),

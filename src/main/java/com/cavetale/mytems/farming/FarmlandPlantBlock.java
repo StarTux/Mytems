@@ -89,7 +89,7 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
         randomTick(placement, now);
     }
 
-    private int stageIndex(final PersistentDataContainer tag) {
+    int stageIndex(final PersistentDataContainer tag) {
         return Math.clamp(FarmingKeys.GROWTH_STAGE.getInt(tag, 0), 0, stages.size() - 1);
     }
 
@@ -169,7 +169,7 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
         dropCrop(block);
     }
 
-    private boolean canHarvest(final PersistentDataContainer tag, final Block block, final Instant now) {
+    boolean canHarvest(final PersistentDataContainer tag, final Block block, final Instant now) {
         if (!isRipe(tag)) return false;
         final Climate climate = Climate.of(block);
         final SeasonCycle.Window season = Farming.seasons().current(now);
