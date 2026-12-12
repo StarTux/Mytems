@@ -62,6 +62,10 @@ public final class Items {
         return item;
     }
 
+    public static ItemStack tooltip(ItemStack item, Component... text) {
+        return tooltip(item, List.of(text));
+    }
+
     public static ItemStack tooltipCustomName(ItemStack item, List<Component> text) {
         item.setData(DataComponentTypes.CUSTOM_NAME, text.isEmpty() ? Component.empty() : text.get(0));
         item.setData(DataComponentTypes.LORE,
