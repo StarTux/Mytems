@@ -56,6 +56,12 @@ public final class PlantingItem implements Mytem {
                 lore.add(displayName);
                 if (variety.getRules() instanceof FarmlandRules rules) {
                     addFarmlandLore(lore, rules);
+                } else if (variety.getRules() instanceof GlowBerryRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant under a solid block. Keep the whole vine at light level "
+                                         + rules.maxLight() + " or below. Longer vines fruit more often."
+                                         + " Right-click a glowing berry to pick it and let the vine grow again."
+                                         + " Left-click to prune.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof SeaweedRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant underwater on sand, gravel or clay in " + rules.climateNames()
@@ -128,19 +134,20 @@ public final class PlantingItem implements Mytem {
         if (event.useItemInHand() == Event.Result.DENY || event.useInteractedBlock() == Event.Result.DENY) return;
         event.setUseItemInHand(Event.Result.DENY);
         final Block clicked = event.getClickedBlock();
-        if (clicked == null || event.getBlockFace() != BlockFace.UP) return;
+        final BlockFace face = variety.getRules() instanceof GlowBerryRules ? BlockFace.DOWN : BlockFace.UP;
+        if (clicked == null || event.getBlockFace() != face) return;
         final Farming farming = mytemsPlugin().getFarming();
         final CropBlock plant = farming.getCrop(variety);
         final FruitTree tree = farming.getFruitTree(variety);
         if (blockRegistry().getPlacements().isMarked(clicked)) return;
-        final Seaweed seaweed = farming.getSeaweed(variety);
-        if (seaweed == null && (plant != null ? !plant.getRules().accepts(clicked.getType()) : clicked.getType() != Material.FARMLAND)) return;
+        final PlantSegments.Column column = farming.getColumn(variety);
+        if (column == null && (plant != null ? !plant.getRules().accepts(clicked.getType()) : clicked.getType() != Material.FARMLAND)) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
         final Block root = clicked;
         final Instant now = Instant.now();
         final World.Environment environment = root.getWorld().getEnvironment();
-        if (seaweed != null) {
-            final String error = seaweed.plant(player, root, now);
+        if (column != null) {
+            final String error = column.plant(player, root, now);
             if (error != null) {
                 denyPlanting(player, error);
                 return;

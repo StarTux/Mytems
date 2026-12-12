@@ -19,7 +19,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 
-public final class Seaweed implements GrowthTestable, PlantSegments.Grower {
+public final class Seaweed implements PlantSegments.Column {
     private static final int MIN_SKYLIGHT = 5;
     private final BlockPlacements placements;
     private final PlantVariety variety;
@@ -44,7 +44,8 @@ public final class Seaweed implements GrowthTestable, PlantSegments.Grower {
         return block.getType() == Material.WATER && block.getBlockData() instanceof Levelled water && water.getLevel() == 0;
     }
 
-    String plant(final Player player, final Block soil, final Instant now) {
+    @Override
+    public String plant(final Player player, final Block soil, final Instant now) {
         if (!substrate(soil)) return "Plant on sand, gravel or clay.";
         if (soil.getWorld().getEnvironment() != World.Environment.NORMAL) return "Plant seaweed in the Overworld.";
         if (!rules.climates().contains(Climate.of(soil))) return "Plant in " + rules.climateNames() + " climates.";
@@ -211,7 +212,8 @@ public final class Seaweed implements GrowthTestable, PlantSegments.Grower {
         trim(placement.block(), 0, Instant.now());
     }
 
-    List<String> inspect(final PlacedBlock part) {
+    @Override
+    public List<String> inspect(final PlacedBlock part) {
         final Block soil = part.root();
         if (soil == null || !substrate(soil)) return List.of("The seabed is unavailable.");
         final int size = height(soil);

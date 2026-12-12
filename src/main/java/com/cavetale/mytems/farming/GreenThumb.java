@@ -77,7 +77,7 @@ public final class GreenThumb implements Mytem {
 
     public static List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
         return switch (part.type().behavior()) {
-        case Seaweed seaweed -> seaweed.inspect(part);
+        case PlantSegments.Column column -> column.inspect(part);
         case FruitTree tree -> tree.inspect(part, now, detailed);
         case CropBlock plant -> inspectCrop(plant, part.root(), now);
         default -> List.of();

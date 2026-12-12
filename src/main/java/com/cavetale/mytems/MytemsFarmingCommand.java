@@ -10,7 +10,7 @@ import com.cavetale.mytems.farming.CropBlock;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandRules;
-import com.cavetale.mytems.farming.Seaweed;
+import com.cavetale.mytems.farming.PlantSegments;
 import com.cavetale.mytems.farming.GreenThumb;
 import com.cavetale.mytems.farming.GrowthTestable;
 import com.cavetale.mytems.farming.season.SeasonCycle;
@@ -115,7 +115,7 @@ public final class MytemsFarmingCommand {
             roots = List.of(new PlacedBlock(root, part.type()));
         }
         if (player.getWorld().getEnvironment() != World.Environment.NETHER
-            && roots.stream().noneMatch(root -> root.type().behavior() instanceof Seaweed)
+            && roots.stream().noneMatch(root -> root.type().behavior() instanceof PlantSegments.Column)
             && Farming.seasons().current(Instant.now()) == null) {
             throw new CommandWarn("Waiting for the authoritative farming season.");
         }
