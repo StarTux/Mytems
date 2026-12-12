@@ -6,9 +6,10 @@ import com.cavetale.core.command.CommandWarn;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.CropBlock;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
-import com.cavetale.mytems.farming.FarmlandPlantBlock;
+import com.cavetale.mytems.farming.FarmlandRules;
 import com.cavetale.mytems.farming.GreenThumb;
 import com.cavetale.mytems.farming.GrowthTestable;
 import com.cavetale.mytems.farming.season.SeasonCycle;
@@ -182,11 +183,11 @@ public final class MytemsFarmingCommand {
         if (placement == null) {
             throw new CommandWarn("No block entry at " + Vec3i.of(block));
         }
-        if (!(placement.type().behavior() instanceof FarmlandPlantBlock farmlandPlantBlock)) {
+        if (!(placement.type().behavior() instanceof CropBlock crop) || !(crop.getRules() instanceof FarmlandRules rules)) {
             throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
         }
         final var it = BlockMarker.getTag(block, false, tag -> {
-                final Instant inst = Instant.now().minus(farmlandPlantBlock.getRules().watering().getDrinkInterval());
+                final Instant inst = Instant.now().minus(rules.watering().getDrinkInterval());
                 FarmingKeys.LAST_DRINK.setInstant(tag, inst);
                 player.sendMessage(textOfChildren(text("Last drink was set to ", YELLOW),
                                                   text("" + inst, WHITE),

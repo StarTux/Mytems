@@ -1,22 +1,23 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.farming.season.SeasonSchedule;
-import com.cavetale.mytems.farming.season.SeasonWindow;
-
+import org.bukkit.Material;
 
 public record FarmlandRules(SeasonSchedule planting, SeasonSchedule growth, WateringNeed watering,
-                            int growthDays, int regrowthDays, boolean perennial, HarvestYield yield) implements PlantRules {
+                            int growthDays, int regrowthDays, boolean perennial, HarvestYield yield) implements CropRules {
     public FarmlandRules {
         if (growthDays < 1 || regrowthDays < 0 || regrowthDays > growthDays) {
             throw new IllegalArgumentException("Invalid farmland growth rules");
         }
     }
 
-    public boolean doesRegrow() {
-        return regrowthDays > 0;
+    @Override
+    public boolean accepts(final Material soil) {
+        return soil == Material.FARMLAND;
     }
 
-    boolean canGrow(final Climate climate, final SeasonWindow season) {
-        return growth.allows(climate, season);
+    @Override
+    public boolean allowsLight(final int sky, final int block) {
+        return sky >= CropTick.MINIMUM_SKY_LIGHT;
     }
 }

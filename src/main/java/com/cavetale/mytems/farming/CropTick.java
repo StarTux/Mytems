@@ -10,13 +10,12 @@ import org.bukkit.block.data.type.Farmland;
 import org.bukkit.persistence.PersistentDataContainer;
 
 @RequiredArgsConstructor
-public final class FarmlandTick {
+public final class CropTick {
     public static final Duration GROWTH_DAY = Duration.ofHours(1);
     public static final int MINIMUM_SKY_LIGHT = 8;
 
-    private final FarmlandPlantBlock plant;
+    private final CropBlock plant;
     private final Block block;
-    private final Farmland farmland;
     private final Instant now;
     private final int oldStage;
     private int newStage;
@@ -30,7 +29,7 @@ public final class FarmlandTick {
     }
 
     private boolean update(final PersistentDataContainer tag) {
-        final FarmlandRules rules = plant.getRules();
+        final CropRules rules = plant.getRules();
         final Climate climate = Climate.of(block);
         final SeasonCycle.Window season = Farming.seasons().current(now);
         if (season == null) return false;
@@ -57,11 +56,14 @@ public final class FarmlandTick {
             FarmingKeys.LAST_SEASON_CHECK.setInstant(tag, seasonStart);
         }
 
-        final boolean daylight = block.getRelative(0, 1, 0).getLightFromSky() >= MINIMUM_SKY_LIGHT;
+        final Block above = block.getRelative(0, 1, 0);
+        final boolean light = rules.allowsLight(above.getLightFromSky(), above.getLightFromBlocks());
         // Credit a completed day before checking for the next drink.
-        final boolean grew = daylight && FarmingKeys.HYDRATED.getBoolean(tag) && grow(tag);
-        final boolean drank = FarmlandWater.drink(block, farmland, tag, now, rules.watering());
-        final boolean growing = daylight && FarmingKeys.HYDRATED.getBoolean(tag) && !plant.isRipe(tag);
+        final boolean needsWater = rules instanceof FarmlandRules;
+        final boolean grew = light && (!needsWater || FarmingKeys.HYDRATED.getBoolean(tag)) && grow(tag);
+        final boolean drank = rules instanceof FarmlandRules field
+            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, now, field.watering());
+        final boolean growing = light && (!needsWater || FarmingKeys.HYDRATED.getBoolean(tag)) && !plant.isRipe(tag);
         if (growing && !FarmingKeys.GROWTH_START.has(tag)) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);
             return true;
@@ -80,7 +82,7 @@ public final class FarmlandTick {
     }
 
     private boolean grow(final PersistentDataContainer tag) {
-        final FarmlandRules rules = plant.getRules();
+        final CropRules rules = plant.getRules();
         final int age = FarmingKeys.AGE.getInt(tag, 0);
         if (age >= rules.growthDays() || !FarmingKeys.GROWTH_START.has(tag)) return false;
         if (now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(GROWTH_DAY))) return false;

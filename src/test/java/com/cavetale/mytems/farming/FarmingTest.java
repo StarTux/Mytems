@@ -21,7 +21,7 @@ import static org.junit.Assert.assertTrue;
 
 public final class FarmingTest {
     @Test
-    public void treesHaveSaplingModelsAndFarmlandHasGrowthStages() {
+    public void treesHaveSaplingModelsAndCropsHaveGrowthStages() {
         final Map<PlantVariety, PlantModel> expected = Map.of(
             PlantVariety.BLUESHELL_BANANA, PlantModel.BLUESHELL_BANANA_SAPLING,
             PlantVariety.CAVENDISH_BANANA, PlantModel.CAVENDISH_BANANA_SAPLING,
@@ -30,7 +30,7 @@ public final class FarmingTest {
             PlantVariety.SIMCA_PLUM, PlantModel.SIMCA_PLUM_SAPLING);
         for (PlantVariety variety : PlantVariety.values()) {
             if (variety.getRules() instanceof FruitTreeRules) {
-                assertTrue(variety.getFarmlandModels().isEmpty());
+                assertTrue(variety.getCropModels().isEmpty());
             } else {
                 assertTrue(variety.getSaplingModels().isEmpty());
             }
@@ -85,6 +85,22 @@ public final class FarmingTest {
     }
 
     @Test
+    public void mushroomsLimitBothLightSourcesIndependently() {
+        final Map<PlantVariety, Integer> limits = Map.of(
+            PlantVariety.PORTOBELLO_MUSHROOM, 7,
+            PlantVariety.FLY_AGARIC_MUSHROOM, 5,
+            PlantVariety.MOREL_MUSHROOM, 3);
+        limits.forEach((variety, limit) -> {
+                final MushroomRules rules = (MushroomRules) variety.getRules();
+                assertTrue(rules.allowsLight(0, 0));
+                assertTrue(rules.allowsLight(limit, limit));
+                assertFalse(rules.allowsLight(limit + 1, 0));
+                assertFalse(rules.allowsLight(0, limit + 1));
+                assertEquals(4, variety.getCropModels().size());
+            });
+    }
+
+    @Test
     public void establishedCropsHaveTimeBeforeTheOffSeason() {
         final FarmlandRules rules = (FarmlandRules) PlantVariety.RUSSET_POTATO.getRules();
         assertFalse(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SUMMER));
@@ -128,7 +144,7 @@ public final class FarmingTest {
         final FruitTreeRules rules = (FruitTreeRules) PlantVariety.HONEYCRISP_APPLE.getRules();
         assertEquals(180, rules.tree().maturationDays());
         assertSame(PlantVariety.DENT_CORN, PlantVariety.ofPlantingItem(Mytems.DENT_CORN_SEEDS));
-        assertEquals(PlantModel.DENT_CORN_2, PlantVariety.DENT_CORN.getFarmlandModels().get(2));
+        assertEquals(PlantModel.DENT_CORN_2, PlantVariety.DENT_CORN.getCropModels().get(2));
     }
 
     @Test

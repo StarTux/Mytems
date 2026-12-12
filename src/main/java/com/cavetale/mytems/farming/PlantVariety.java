@@ -61,7 +61,9 @@ public enum PlantVariety {
     FALSE_PICKLE(CropGroup.CUCUMBER, Mytems.FALSE_PICKLE, Mytems.FALSE_PICKLE_SEEDS, PlantRulePresets.CUCUMBER,
          PlantModel.FALSE_PICKLE_0, PlantModel.FALSE_PICKLE_1, PlantModel.FALSE_PICKLE_2,
          PlantModel.FALSE_PICKLE_3),
-    FLY_AGARIC_MUSHROOM(CropGroup.MUSHROOM, Mytems.FLY_AGARIC_MUSHROOM, Mytems.FLY_AGARIC_MUSHROOM_SPORES, null),
+    FLY_AGARIC_MUSHROOM(CropGroup.MUSHROOM, Mytems.FLY_AGARIC_MUSHROOM, Mytems.FLY_AGARIC_MUSHROOM_SPORES, PlantRulePresets.FLY_AGARIC_MUSHROOM,
+         PlantModel.FLY_AGARIC_MUSHROOM_0, PlantModel.FLY_AGARIC_MUSHROOM_1,
+         PlantModel.FLY_AGARIC_MUSHROOM_2, PlantModel.FLY_AGARIC_MUSHROOM_3),
     FORASTERO_COCOA(CropGroup.COCOA, Mytems.FORASTERO_COCOA, Mytems.FORASTERO_COCOA_SEEDS, PlantRulePresets.COCOA),
     GARDEN_CUCUMBER(CropGroup.CUCUMBER, Mytems.GARDEN_CUCUMBER, Mytems.GARDEN_CUCUMBER_SEEDS, PlantRulePresets.CUCUMBER,
          PlantModel.GARDEN_CUCUMBER_0, PlantModel.GARDEN_CUCUMBER_1, PlantModel.GARDEN_CUCUMBER_2,
@@ -128,7 +130,9 @@ public enum PlantVariety {
     KIWI(CropGroup.KIWI, Mytems.KIWI, Mytems.KIWI_SEEDS, PlantRulePresets.KIWI, PlantModel.KIWI_0),
     MIDNIGHT_DRAGONBLOOM(CropGroup.DRAGONBLOOM, Mytems.MIDNIGHT_DRAGONBLOOM, Mytems.MIDNIGHT_DRAGONBLOOM_SEEDS, null),
     MORELLO_CHERRY(CropGroup.CHERRY, Mytems.MORELLO_CHERRIES, Mytems.MORELLO_CHERRY_SEEDS, PlantRulePresets.CHERRY),
-    MOREL_MUSHROOM(CropGroup.MUSHROOM, Mytems.MOREL_MUSHROOM, Mytems.MOREL_MUSHROOM_SPORES, null),
+    MOREL_MUSHROOM(CropGroup.MUSHROOM, Mytems.MOREL_MUSHROOM, Mytems.MOREL_MUSHROOM_SPORES, PlantRulePresets.MOREL_MUSHROOM,
+         PlantModel.MOREL_MUSHROOM_0, PlantModel.MOREL_MUSHROOM_1,
+         PlantModel.MOREL_MUSHROOM_2, PlantModel.MOREL_MUSHROOM_3),
     NAVEL_ORANGE(CropGroup.ORANGE, Mytems.NAVEL_ORANGE, Mytems.NAVEL_ORANGE_SEEDS, PlantRulePresets.ORANGE),
     NORI(CropGroup.NORI, Mytems.NORI, Mytems.NORI_SEEDS, null),
     NORTHERN_BLUEBERRY(CropGroup.BLUEBERRY, Mytems.NORTHERN_BLUEBERRIES, Mytems.NORTHERN_BLUEBERRY_SEEDS, PlantRulePresets.BLUEBERRY,
@@ -139,7 +143,9 @@ public enum PlantVariety {
          PlantModel.PIRI_PEPPER_1, PlantModel.PIRI_PEPPER_2, PlantModel.PIRI_PEPPER_3),
     PLANTAIN(CropGroup.PLANTAIN, Mytems.PLANTAIN, Mytems.PLANTAIN_SEEDS, PlantRulePresets.PLANTAIN,
          PlantModel.PLAINTAIN_0),
-    PORTOBELLO_MUSHROOM(CropGroup.MUSHROOM, Mytems.PORTOBELLO_MUSHROOM, Mytems.PORTOBELLO_MUSHROOM_SPORES, null),
+    PORTOBELLO_MUSHROOM(CropGroup.MUSHROOM, Mytems.PORTOBELLO_MUSHROOM, Mytems.PORTOBELLO_MUSHROOM_SPORES, PlantRulePresets.PORTOBELLO_MUSHROOM,
+         PlantModel.PORTOBELLO_MUSHROOM_0, PlantModel.PORTOBELLO_MUSHROOM_1,
+         PlantModel.PORTOBELLO_MUSHROOM_2, PlantModel.PORTOBELLO_MUSHROOM_3),
     PURPLE_CARROT(CropGroup.CARROT, Mytems.PURPLE_CARROT, Mytems.PURPLE_CARROT_SEEDS, PlantRulePresets.CARROT,
          PlantModel.PURPLE_CARROT0, PlantModel.PURPLE_CARROT1, PlantModel.PURPLE_CARROT2,
          PlantModel.PURPLE_CARROT3),
@@ -228,8 +234,8 @@ public enum PlantVariety {
     private final Mytems plantingItem;
     // Varieties with planting mechanics still to be designed have no rules yet.
     private final PlantRules rules;
-    // The order of farmland stages is stored in existing placements.
-    private final List<PlantModel> farmlandModels;
+    // The order of crop stages is stored in existing placements.
+    private final List<PlantModel> cropModels;
     private final List<PlantModel> saplingModels;
 
     PlantVariety(final CropGroup cropGroup, final Mytems harvestItem, final Mytems plantingItem, final PlantRules rules,
@@ -238,9 +244,9 @@ public enum PlantVariety {
         this.harvestItem = harvestItem;
         this.plantingItem = plantingItem;
         this.rules = rules;
-        this.farmlandModels = rules instanceof FarmlandRules ? List.of(models) : List.of();
+        this.cropModels = rules instanceof CropRules ? List.of(models) : List.of();
         this.saplingModels = rules instanceof FruitTreeRules ? List.of(models) : List.of();
-        if (rules instanceof FarmlandRules && farmlandModels.isEmpty()) throw new IllegalArgumentException("Missing farmland models for " + name());
+        if (rules instanceof CropRules && cropModels.isEmpty()) throw new IllegalArgumentException("Missing crop models for " + name());
         if (rules == null && models.length != 0) throw new IllegalArgumentException("Models without plant rules for " + name());
     }
 

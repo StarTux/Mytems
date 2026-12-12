@@ -78,16 +78,16 @@ public final class GreenThumb implements Mytem {
     public static List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
         return switch (part.type().behavior()) {
         case FruitTree tree -> tree.inspect(part, now, detailed);
-        case FarmlandPlantBlock plant -> inspectCrop(plant, part.root(), now);
+        case CropBlock plant -> inspectCrop(plant, part.root(), now);
         default -> List.of();
         };
     }
 
-    private static List<String> inspectCrop(final FarmlandPlantBlock plant, final Block soil, final Instant now) {
-        if (soil == null || !(soil.getBlockData() instanceof Farmland farmland)) return List.of("The soil is unavailable.");
+    private static List<String> inspectCrop(final CropBlock plant, final Block soil, final Instant now) {
+        if (soil == null || !plant.getRules().accepts(soil.getType())) return List.of("The soil is unavailable.");
         final PersistentDataContainer tag = BlockMarker.getTag(soil);
         if (tag == null) return List.of("The crop is unavailable.");
-        final FarmlandRules rules = plant.getRules();
+        final CropRules rules = plant.getRules();
         final int age = FarmingKeys.AGE.getInt(tag, 0);
         final int stage = plant.stageIndex(tag);
         final List<String> lines = new ArrayList<>();
@@ -102,6 +102,14 @@ public final class GreenThumb implements Mytem {
         final boolean growing = rules.canGrow(climate, season.season());
         lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()
                   + (growing ? " · Growing season" : " · Dormant"));
+        final Block above = soil.getRelative(0, 1, 0);
+        if (rules instanceof MushroomRules mushroom) {
+            final int sky = above.getLightFromSky();
+            final int artificial = above.getLightFromBlocks();
+            lines.add("Light " + Math.max(sky, artificial) + " (sky " + sky + ", block " + artificial
+                      + ") · Maximum " + mushroom.maxLight()
+                      + (mushroom.allowsLight(sky, artificial) ? "" : " · Too bright"));
+        }
         if (!growing) return lines;
         if (plant.canHarvest(tag, soil, now)) {
             lines.add(rules.doesRegrow() ? "Ready to harvest with an empty hand." : "Ready to harvest with a left-click.");
@@ -111,12 +119,13 @@ public final class GreenThumb implements Mytem {
             lines.add("Growth will restart on the next tick.");
             return lines;
         }
-        final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
-            && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(rules.watering().getDrinkInterval()));
-        final boolean watered = farmland.getMoisture() == farmland.getMaximumMoisture();
-        final int light = soil.getRelative(0, 1, 0).getLightFromSky();
-        lines.add((hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · "
-                  + (light < FarmlandTick.MINIMUM_SKY_LIGHT ? "Needs more daylight" : "Enough daylight"));
+        if (rules instanceof FarmlandRules field && soil.getBlockData() instanceof Farmland farmland) {
+            final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
+                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(field.watering().getDrinkInterval()));
+            final boolean watered = farmland.getMoisture() == farmland.getMaximumMoisture();
+            lines.add((hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · "
+                      + (field.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight"));
+        }
         final int next = plant.stageForAge(age + 1);
         if (next != stage && !plant.getStages().get(next).canPlace(soil)) lines.add("The next stage needs more room.");
         return lines;

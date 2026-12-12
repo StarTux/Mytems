@@ -16,16 +16,16 @@ import java.util.Map;
 import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 
 public final class Farming {
-    private final Map<PlantVariety, FarmlandPlantBlock> farmlandPlants = new EnumMap<>(PlantVariety.class);
+    private final Map<PlantVariety, CropBlock> crops = new EnumMap<>(PlantVariety.class);
     private final Map<PlantVariety, FruitTree> fruitTrees = new EnumMap<>(PlantVariety.class);
     private SeasonSync seasonSync;
 
     public void enable(final BlockRegistry registry) {
         for (PlantVariety variety : PlantVariety.values()) {
-            if (variety.getRules() instanceof FarmlandRules rules) {
-                final FarmlandPlantBlock plant = new FarmlandPlantBlock(variety, rules);
+            if (variety.getRules() instanceof CropRules rules) {
+                final CropBlock plant = new CropBlock(variety, rules);
                 plant.register(registry);
-                farmlandPlants.put(variety, plant);
+                crops.put(variety, plant);
                 continue;
             }
             final FruitTreeProfile profile = fruitTreeProfile(variety);
@@ -53,8 +53,8 @@ public final class Farming {
         return mytemsPlugin().getFarming().seasonSync.set(window, now);
     }
 
-    FarmlandPlantBlock getFarmlandPlant(final PlantVariety variety) {
-        return farmlandPlants.get(variety);
+    CropBlock getCrop(final PlantVariety variety) {
+        return crops.get(variety);
     }
 
     static FruitTreeProfile fruitTreeProfile(final PlantVariety variety) {

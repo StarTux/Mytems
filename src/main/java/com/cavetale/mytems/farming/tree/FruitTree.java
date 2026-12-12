@@ -12,7 +12,7 @@ import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
-import com.cavetale.mytems.farming.FarmlandTick;
+import com.cavetale.mytems.farming.CropTick;
 import com.cavetale.mytems.farming.FarmlandWater;
 import com.cavetale.mytems.farming.GrowthTestable;
 import com.cavetale.mytems.farming.PlantModel;
@@ -69,7 +69,7 @@ import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.FRUIT;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.key;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.loaded;
-import static com.cavetale.mytems.farming.FarmlandTick.MINIMUM_SKY_LIGHT;
+import static com.cavetale.mytems.farming.CropTick.MINIMUM_SKY_LIGHT;
 
 /** An orchard tree with independently owned roots, wood, foliage, and fruit. */
 @RequiredArgsConstructor
@@ -161,7 +161,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             if (!leafySeason(season)) {
                 if (!profile.evergreen()) advanceLeafDrop(root, tag, now, forced);
             } else if (rules.tree().planting().allows(Climate.of(soil), season)
-                       && (forced || !now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(FarmlandTick.GROWTH_DAY)))) {
+                       && (forced || !now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY)))) {
                 if (soil.getType() == Material.DIRT) setLog(soil, soil);
                 advanceWood(root, tag, age, now);
             }
@@ -194,7 +194,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         final boolean suitable = inSeason && room && above.getLightFromSky() >= MINIMUM_SKY_LIGHT;
         final PersistentDataContainer tag = BlockMarker.getTag(soil);
         final Instant started = FarmingKeys.GROWTH_START.getInstant(tag);
-        final Instant due = started.plus(FarmlandTick.GROWTH_DAY);
+        final Instant due = started.plus(CropTick.GROWTH_DAY);
         final boolean continuousSeason = !missedLeaflessSeason(started, now);
         final boolean completed = suitable && continuousSeason && FarmingKeys.HYDRATED.getBoolean(tag)
             && !now.isBefore(due) && !due.isAfter(FarmingKeys.LAST_DRINK.getInstant(tag).plus(WATERING.getDrinkInterval()));

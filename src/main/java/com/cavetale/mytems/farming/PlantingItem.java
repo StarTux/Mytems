@@ -56,6 +56,14 @@ public final class PlantingItem implements Mytem {
                 lore.add(displayName);
                 if (variety.getRules() instanceof FarmlandRules rules) {
                     addFarmlandLore(lore, rules);
+                } else if (variety.getRules() instanceof MushroomRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant on podzol, mycelium or moss. Keep sky and block light at "
+                                         + rules.maxLight() + " or below. No watering needed.", c -> c.color(GRAY)));
+                    addPlantingWindows(lore, rules.planting());
+                    lore.addAll(wrapLore("Right-click the soil with an empty hand to harvest " + rules.yield().describe()
+                                         + " after " + rules.growthDays() + " hours. Regrows in "
+                                         + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (Farming.fruitTreeProfile(variety) != null && variety.getRules() instanceof FruitTreeRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on farmland in daylight. Water every two hours until the trunk appears."
@@ -110,9 +118,10 @@ public final class PlantingItem implements Mytem {
         final Block clicked = event.getClickedBlock();
         if (clicked == null || event.getBlockFace() != BlockFace.UP) return;
         final Farming farming = mytemsPlugin().getFarming();
-        final FarmlandPlantBlock plant = farming.getFarmlandPlant(variety);
+        final CropBlock plant = farming.getCrop(variety);
         final FruitTree tree = farming.getFruitTree(variety);
-        if (clicked.getType() != Material.FARMLAND || blockRegistry().getPlacements().isMarked(clicked)) return;
+        if (blockRegistry().getPlacements().isMarked(clicked)) return;
+        if (plant != null ? !plant.getRules().accepts(clicked.getType()) : clicked.getType() != Material.FARMLAND) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
         final Block root = clicked;
         final SeasonSchedule planting;

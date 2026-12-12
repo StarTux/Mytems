@@ -12,12 +12,10 @@ import java.util.List;
 import lombok.Getter;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.type.Farmland;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -26,18 +24,18 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
-/** A farmland root and the marked space reserved for its crop. */
+/** A soil block and the marked space reserved for its crop. */
 @Getter
-public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.Rendered {
+public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
     private final PlantVariety variety;
-    private final FarmlandRules rules;
-    private final List<FarmlandStage> stages;
+    private final CropRules rules;
+    private final List<CropStage> stages;
     private BlockType blockType;
 
-    FarmlandPlantBlock(final PlantVariety variety, final FarmlandRules rules) {
+    CropBlock(final PlantVariety variety, final CropRules rules) {
         this.variety = variety;
         this.rules = rules;
-        this.stages = variety.getFarmlandModels().stream().map(model -> new FarmlandStage(model, variety.getHarvestItem())).toList();
+        this.stages = variety.getCropModels().stream().map(model -> new CropStage(model, variety.getHarvestItem())).toList();
     }
 
     void register(final BlockRegistry registry) {
@@ -45,8 +43,8 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
     }
 
     boolean plant(final Block block) {
-        final FarmlandStage stage = stages.getFirst();
-        if (!block.getChunk().isEntitiesLoaded() || !stage.canPlace(block)) return false;
+        final CropStage stage = stages.getFirst();
+        if (!rules.accepts(block.getType()) || !block.getChunk().isEntitiesLoaded() || !stage.canPlace(block)) return false;
         blockRegistry().getPlacements().place(block, blockType);
         stage.placeParts(block, blockType);
         stage.ensureDisplay(block);
@@ -57,8 +55,8 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
     public void onRenderersLoad(final PlacedBlock placement) {
         final Block block = placement.block();
         final PersistentDataContainer tag = BlockMarker.getTag(block);
-        if (tag == null || !(block.getBlockData() instanceof Farmland)) return;
-        final FarmlandStage stage = stages.get(stageIndex(tag));
+        if (tag == null || !rules.accepts(block.getType())) return;
+        final CropStage stage = stages.get(stageIndex(tag));
         if (stage.canPlace(block)) {
             stage.placeParts(block, blockType);
             stage.ensureDisplay(block);
@@ -72,18 +70,18 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
         final PersistentDataContainer tag = BlockMarker.getTag(block);
         if (tag == null) return;
         final int index = stageIndex(tag);
-        if (!(block.getBlockData() instanceof Farmland farmland) || !stages.get(index).canPlace(block)) {
+        if (!rules.accepts(block.getType()) || !stages.get(index).canPlace(block)) {
             removePlant(block, index);
             return;
         }
-        new FarmlandTick(this, block, farmland, now, index).run();
+        new CropTick(this, block, now, index).run();
     }
 
     @Override
     public void cheatGrowth(final PlacedBlock placement, final Instant now) {
         if (Farming.seasons().current(now) == null) return;
         BlockMarker.getTag(placement.block(), false, tag -> {
-                FarmingKeys.GROWTH_START.setInstant(tag, now.minus(FarmlandTick.GROWTH_DAY));
+                FarmingKeys.GROWTH_START.setInstant(tag, now.minus(CropTick.GROWTH_DAY));
                 return true;
             });
         randomTick(placement, now);
@@ -104,7 +102,7 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
     void replaceStage(final Block block, final int oldIndex, final int newIndex) {
         if (oldIndex == newIndex) return;
         stages.get(oldIndex).remove(block, blockType);
-        final FarmlandStage newStage = stages.get(newIndex);
+        final CropStage newStage = stages.get(newIndex);
         newStage.placeParts(block, blockType);
         newStage.ensureDisplay(block);
     }
@@ -129,7 +127,7 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
         final PersistentDataContainer tag = BlockMarker.getTag(block);
         if (tag == null) return;
         removePlant(block, stageIndex(tag));
-        if (block.getType() == Material.FARMLAND && event.isDropItems()
+        if (rules.accepts(block.getType()) && event.isDropItems()
             && event.getPlayer().getGameMode() != GameMode.CREATIVE && canHarvest(tag, block, Instant.now())) {
             dropCrop(block);
         }
@@ -144,7 +142,7 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
             return;
         }
         final Block block = placement.root();
-        if (block == null || !block.getChunk().isEntitiesLoaded() || block.getType() != Material.FARMLAND) return;
+        if (block == null || !block.getChunk().isEntitiesLoaded() || !rules.accepts(block.getType())) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) return;
         final PersistentDataContainer tag = BlockMarker.getTag(block);
         final Instant now = Instant.now();
@@ -187,6 +185,6 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
         block.getWorld().dropItem(location, variety.getHarvestItem().createItemStack(rules.yield().roll()));
         block.getWorld().playSound(location, Sound.BLOCK_ROOTED_DIRT_BREAK, SoundCategory.MASTER, 2f, 0.8f);
         block.getWorld().playSound(location, Sound.ENTITY_SNIFFER_DROP_SEED, SoundCategory.MASTER, 0.5f, 0.5f);
-        block.getWorld().spawnParticle(Particle.BLOCK, location, 16, 0.125, 0.125, 0.125, 0.0, Material.FARMLAND.createBlockData());
+        block.getWorld().spawnParticle(Particle.BLOCK, location, 16, 0.125, 0.125, 0.125, 0.0, block.getBlockData());
     }
 }

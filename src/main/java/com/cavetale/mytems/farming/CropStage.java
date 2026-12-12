@@ -13,8 +13,8 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.inventory.ItemStack;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
-/** A display and the vertical space it occupies above the farmland. */
-record FarmlandStage(PlantModel model, Mytems harvestItem) {
+/** A display and the vertical space it occupies above the soil. */
+record CropStage(PlantModel model, Mytems harvestItem) {
     boolean canPlace(final Block root) {
         final BlockPlacements placements = blockRegistry().getPlacements();
         for (int dy = 1; dy <= model.getShape().getHeight(); dy += 1) {

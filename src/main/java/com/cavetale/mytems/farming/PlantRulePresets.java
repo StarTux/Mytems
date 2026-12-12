@@ -13,6 +13,15 @@ import static com.cavetale.mytems.farming.season.SeasonWindow.*;
 
 /** Shared growing rules selected explicitly by each variety. */
 final class PlantRulePresets {
+    static final MushroomRules PORTOBELLO_MUSHROOM = new MushroomRules(
+        SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING, SUMMER, FALL, WINTER), 7, 18, 6, new HarvestYield(2, 4));
+
+    static final MushroomRules FLY_AGARIC_MUSHROOM = new MushroomRules(
+        SeasonSchedule.of(Set.of(COOL, TEMPERATE), SUMMER, FALL), 5, 24, 8, new HarvestYield(2, 4));
+
+    static final MushroomRules MOREL_MUSHROOM = new MushroomRules(
+        SeasonSchedule.of(Set.of(COOL, TEMPERATE), SPRING), 3, 30, 10, new HarvestYield(2, 4));
+
     static final FarmlandRules BEET = new FarmlandRules(
         SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL),
         SeasonSchedule.growth(SPRING, FALL), WateringNeed.THIRSTY, 21, 0, false, new HarvestYield(3, 5));
