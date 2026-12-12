@@ -18,6 +18,7 @@ import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 public final class Farming {
     private final Map<PlantVariety, CropBlock> crops = new EnumMap<>(PlantVariety.class);
     private final Map<PlantVariety, FruitTree> fruitTrees = new EnumMap<>(PlantVariety.class);
+    private final Map<PlantVariety, Seaweed> seaweeds = new EnumMap<>(PlantVariety.class);
     private SeasonSync seasonSync;
 
     public void enable(final BlockRegistry registry) {
@@ -26,6 +27,10 @@ public final class Farming {
                 final CropBlock plant = new CropBlock(variety, rules);
                 plant.register(registry);
                 crops.put(variety, plant);
+                continue;
+            }
+            if (variety.getRules() instanceof SeaweedRules rules) {
+                seaweeds.put(variety, new Seaweed(registry, variety, rules));
                 continue;
             }
             final FruitTreeProfile profile = fruitTreeProfile(variety);
@@ -51,6 +56,10 @@ public final class Farming {
 
     public static SeasonCycle.Window setSeason(final SeasonWindow window, final Instant now) {
         return mytemsPlugin().getFarming().seasonSync.set(window, now);
+    }
+
+    Seaweed getSeaweed(final PlantVariety variety) {
+        return seaweeds.get(variety);
     }
 
     CropBlock getCrop(final PlantVariety variety) {

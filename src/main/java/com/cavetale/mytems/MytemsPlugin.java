@@ -9,7 +9,7 @@ import com.cavetale.mytems.block.BlockDamageListener;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.chair.Chairs;
 import com.cavetale.mytems.farming.Farming;
-import com.cavetale.mytems.farming.tree.KiwiVines;
+import com.cavetale.mytems.farming.PlantSegments;
 import com.cavetale.mytems.item.photo.Photo;
 import com.cavetale.mytems.loot.LootTableListener;
 import com.cavetale.mytems.session.Session;
@@ -84,7 +84,7 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
         enableItems();
         farming.enableSeasons(this);
         farming.enable(blockRegistry);
-        Bukkit.getPluginManager().registerEvents(new KiwiVines(), this);
+        Bukkit.getPluginManager().registerEvents(new PlantSegments(), this);
         fixAllPlayerInventoriesLater();
         sessions.enable();
         Gui.enable();

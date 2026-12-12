@@ -3,7 +3,6 @@ package com.cavetale.mytems.farming.tree;
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.Mytems;
-import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockRenderers;
@@ -16,6 +15,7 @@ import com.cavetale.mytems.farming.CropTick;
 import com.cavetale.mytems.farming.FarmlandWater;
 import com.cavetale.mytems.farming.GrowthTestable;
 import com.cavetale.mytems.farming.PlantModel;
+import com.cavetale.mytems.farming.PlantSegments;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.WateringNeed;
 import com.cavetale.mytems.farming.season.Season;
@@ -73,7 +73,7 @@ import static com.cavetale.mytems.farming.CropTick.MINIMUM_SKY_LIGHT;
 
 /** An orchard tree with independently owned roots, wood, foliage, and fruit. */
 @RequiredArgsConstructor
-public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedParts {
+public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     private static final int GERMINATION_DAY = 3;
     private static final int FIRST_LOG_DAY = 14;
     private static final Duration LEAF_DROP_INTERVAL = Duration.ofHours(1);
@@ -616,11 +616,24 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             && below.getChunk().isEntitiesLoaded() && isFree(below) && isFree(gap);
     }
 
-    private void renderVine(final Block block) {
-        KiwiVines.render(new PlacedBlock(block, blockType), variety, parts.find(block));
+    private PlantModel vineModel(final Part part) {
+        final boolean gold = variety == PlantVariety.GOLD_KIWI;
+        return switch (part.kind()) {
+        case VINE_TIP -> gold ? PlantModel.GOLD_KIWI_1 : PlantModel.KIWI_1;
+        case VINE_BUD -> gold ? PlantModel.GOLD_KIWI_2 : PlantModel.KIWI_2;
+        case VINE -> part.fruit() > 0
+            ? (gold ? PlantModel.GOLD_KIWI_4 : PlantModel.KIWI_4)
+            : (gold ? PlantModel.GOLD_KIWI_3 : PlantModel.KIWI_3);
+        default -> throw new IllegalArgumentException("Invalid vine segment");
+        };
     }
 
-    void useVine(final Player player, final PlacedBlock placement, final boolean prune) {
+    private void renderVine(final Block block) {
+        PlantSegments.render(new PlacedBlock(block, blockType), vineModel(parts.find(block)));
+    }
+
+    @Override
+    public void useSegment(final Player player, final PlacedBlock placement, final boolean prune) {
         final Block block = placement.block();
         final Part part = parts.find(block);
         if (part == null || !part.kind().isVine() || !block.getChunk().isEntitiesLoaded()
@@ -953,7 +966,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             }
         }
         if (part.kind().isVine()) {
-            KiwiVines.render(new PlacedBlock(block, blockType), variety, null);
+            PlantSegments.render(new PlacedBlock(block, blockType), null);
             parts.remove(part);
             return;
         }
@@ -977,7 +990,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
             final int age = FarmingKeys.AGE.getInt(tag, 0);
             reconcileSapling(placement, age);
         } else if (part.kind().isVine()) {
-            KiwiVines.render(placement, variety, part);
+            PlantSegments.render(placement, vineModel(part));
         } else if (block.getType() == profile.leaves()) {
             final Instant now = Instant.now();
             final Instant grown = Instant.ofEpochMilli(tag.getOrDefault(LEAF_GROWN_AT, PersistentDataType.LONG, 0L));

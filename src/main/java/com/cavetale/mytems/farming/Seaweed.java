@@ -1,0 +1,226 @@
+package com.cavetale.mytems.farming;
+
+import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
+import com.cavetale.mytems.block.BlockPlacements;
+import com.cavetale.mytems.block.BlockRegistry;
+import com.cavetale.mytems.block.BlockType;
+import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.worldmarker.block.BlockMarker;
+import java.time.Instant;
+import java.util.List;
+import org.bukkit.GameMode;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.data.Levelled;
+import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.persistence.PersistentDataContainer;
+
+public final class Seaweed implements GrowthTestable, PlantSegments.Grower {
+    private static final int MIN_SKYLIGHT = 5;
+    private final BlockPlacements placements;
+    private final PlantVariety variety;
+    private final SeaweedRules rules;
+    private final BlockType type;
+
+    Seaweed(final BlockRegistry registry, final PlantVariety variety, final SeaweedRules rules) {
+        this.placements = registry.getPlacements();
+        this.variety = variety;
+        this.rules = rules;
+        this.type = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
+    }
+
+    private static boolean substrate(final Block block) {
+        return switch (block.getType()) {
+        case SAND, RED_SAND, GRAVEL, CLAY -> true;
+        default -> false;
+        };
+    }
+
+    private static boolean source(final Block block) {
+        return block.getType() == Material.WATER && block.getBlockData() instanceof Levelled water && water.getLevel() == 0;
+    }
+
+    String plant(final Player player, final Block soil, final Instant now) {
+        if (!substrate(soil)) return "Plant on sand, gravel or clay.";
+        if (soil.getWorld().getEnvironment() != World.Environment.NORMAL) return "Plant seaweed in the Overworld.";
+        if (!rules.climates().contains(Climate.of(soil))) return "Plant in " + rules.climateNames() + " climates.";
+        if (!soil.getChunk().isEntitiesLoaded() || placements.isMarked(soil)) return "This plot is unavailable.";
+        final Block first = soil.getRelative(0, 1, 0);
+        if (!source(first) || placements.isMarked(first)) return "Leave a free water source above the seabed.";
+        // Remember the accessible part of the column for later growth while the planter is offline.
+        int limit = 0;
+        for (int level = 1; level <= rules.height() && soil.getY() + level < soil.getWorld().getMaxHeight(); level += 1) {
+            if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, soil.getRelative(0, level, 0))) break;
+            limit = level;
+        }
+        if (limit < 2) return "Seaweed needs room to grow outside protected areas.";
+        placements.place(soil, type);
+        final int allowed = limit;
+        BlockMarker.getTag(soil, false, tag -> {
+                FarmingKeys.SEAWEED_LIMIT.setInt(tag, allowed);
+                return true;
+            });
+        placements.place(first, soil, type);
+        resetTimer(soil, now);
+        render(soil, 1, 1);
+        return null;
+    }
+
+    private boolean owns(final Block soil, final Block block) {
+        return placements.isAt(block, type) && soil.equals(new PlacedBlock(block, type).root());
+    }
+
+    private int height(final Block soil) {
+        int size = 0;
+        while (size < rules.height() && soil.getY() + size + 1 < soil.getWorld().getMaxHeight()) {
+            final Block block = soil.getRelative(0, size + 1, 0);
+            if (!source(block) || !owns(soil, block)) break;
+            size += 1;
+        }
+        return size;
+    }
+
+    private String stalled(final Block soil, final int size) {
+        if (size >= rules.height()) return "Fully grown";
+        if (size >= FarmingKeys.SEAWEED_LIMIT.getInt(BlockMarker.getTag(soil), 0)) return "Protected area above";
+        final Block next = soil.getRelative(0, size + 1, 0);
+        if (!source(next) || placements.isMarked(next)) return "Needs a free water source above";
+        if (soil.getRelative(0, size, 0).getLightFromSky() < MIN_SKYLIGHT) return "Needs more daylight";
+        return null;
+    }
+
+    @Override
+    public void randomTick(final PlacedBlock placement, final Instant now) {
+        advance(placement, now, false);
+    }
+
+    @Override
+    public void cheatGrowth(final PlacedBlock placement, final Instant now) {
+        advance(placement, now, true);
+    }
+
+    private void advance(final PlacedBlock placement, final Instant now, final boolean forced) {
+        final Block soil = placement.block();
+        if (!soil.equals(placement.root()) || !soil.getChunk().isEntitiesLoaded()) return;
+        final int size = substrate(soil) ? height(soil) : 0;
+        if (size == 0) {
+            trim(soil, 0, now);
+            return;
+        }
+        final PersistentDataContainer tag = BlockMarker.getTag(soil);
+        if (size < FarmingKeys.GROWTH_STAGE.getInt(tag, 1)) {
+            trim(soil, size, now);
+            return;
+        }
+        if (stalled(soil, size) != null) {
+            if (FarmingKeys.GROWTH_START.has(tag)) {
+                BlockMarker.getTag(soil, false, writable -> {
+                        FarmingKeys.GROWTH_START.remove(writable);
+                        return true;
+                    });
+            }
+            return;
+        }
+        if (!forced && !FarmingKeys.GROWTH_START.has(tag)) {
+            resetTimer(soil, now);
+            return;
+        }
+        if (!forced && now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY))) return;
+        final int hours = FarmingKeys.AGE.getInt(tag, 0) + 1;
+        if (hours >= rules.hours()) {
+            placements.place(soil.getRelative(0, size + 1, 0), soil, type);
+            render(soil, size, size + 1);
+            render(soil, size + 1, size + 1);
+        }
+        save(soil, now, hours % rules.hours(), hours >= rules.hours() ? size + 1 : size);
+    }
+
+    private void resetTimer(final Block soil, final Instant now) {
+        save(soil, now, 0, height(soil));
+    }
+
+    private void save(final Block soil, final Instant now, final int age, final int size) {
+        BlockMarker.getTag(soil, false, tag -> {
+                FarmingKeys.GROWTH_START.setInstant(tag, now);
+                FarmingKeys.AGE.setInt(tag, age);
+                FarmingKeys.GROWTH_STAGE.setInt(tag, size);
+                return true;
+            });
+    }
+
+    private void render(final Block soil, final int level, final int size) {
+        final Block block = soil.getRelative(0, level, 0);
+        PlantSegments.render(new PlacedBlock(block, type), rules.model(level, size));
+    }
+
+    @Override
+    public void onRenderersLoad(final PlacedBlock placement) {
+        final Block soil = placement.root();
+        if (soil == null || soil.equals(placement.block())) return;
+        final int size = height(soil);
+        final int level = placement.block().getY() - soil.getY();
+        if (level > 0 && level <= size) render(soil, level, size);
+    }
+
+    private void trim(final Block soil, final int keep, final Instant now) {
+        for (int level = rules.height(); level > keep; level -= 1) {
+            if (soil.getY() + level >= soil.getWorld().getMaxHeight()) continue;
+            final Block block = soil.getRelative(0, level, 0);
+            if (!owns(soil, block)) continue;
+            PlantSegments.render(new PlacedBlock(block, type), null);
+            placements.remove(block, type);
+        }
+        if (keep == 0) {
+            placements.remove(soil, type);
+        } else {
+            render(soil, keep, keep);
+            save(soil, now, 0, keep);
+        }
+    }
+
+    @Override
+    public void useSegment(final Player player, final PlacedBlock part, final boolean attack) {
+        if (!attack) return;
+        final Block soil = part.root();
+        if (soil == null || !soil.getChunk().isEntitiesLoaded() || !substrate(soil)) return;
+        final int size = height(soil);
+        final int keep = Math.max(1, part.block().getY() - soil.getY() - 1);
+        if (keep >= size || !PlayerBlockAbilityQuery.Action.BUILD.query(player, soil)) return;
+        for (int level = keep + 1; level <= size; level += 1) {
+            if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, soil.getRelative(0, level, 0))) return;
+        }
+        trim(soil, keep, Instant.now());
+        if (player.getGameMode() != GameMode.CREATIVE) {
+            soil.getWorld().dropItem(soil.getLocation().add(0.5, keep + 1.5, 0.5), variety.getHarvestItem().createItemStack(size - keep));
+        }
+        soil.getWorld().playSound(part.block().getLocation(), Sound.BLOCK_WET_GRASS_BREAK, SoundCategory.MASTER, 1f, 1f);
+    }
+
+    @Override
+    public void onBlockBreak(final BlockBreakEvent event, final PlacedBlock placement) {
+        if (!placement.block().equals(placement.root()) || !placement.block().getChunk().isEntitiesLoaded()
+            || !PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), placement.block())) event.setCancelled(true);
+    }
+
+    @Override
+    public void onBlockBreakAllowed(final BlockBreakEvent event, final PlacedBlock placement) {
+        trim(placement.block(), 0, Instant.now());
+    }
+
+    List<String> inspect(final PlacedBlock part) {
+        final Block soil = part.root();
+        if (soil == null || !substrate(soil)) return List.of("The seabed is unavailable.");
+        final int size = height(soil);
+        if (size == 0) return List.of("The base needs source water.");
+        final String reason = stalled(soil, size);
+        return List.of(variety.getDisplayName() + " · Height " + size + "/" + rules.height() + " · " + (size - 1) + " harvestable",
+                       Climate.of(soil).getDisplayName() + " · Skylight " + soil.getRelative(0, size, 0).getLightFromSky()
+                       + " (needs " + MIN_SKYLIGHT + ")",
+                       reason != null ? reason : "Growing · " + FarmingKeys.AGE.getInt(BlockMarker.getTag(soil), 0)
+                       + "/" + rules.hours() + " hours toward next segment");
+    }
+}

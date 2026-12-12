@@ -10,6 +10,7 @@ import com.cavetale.mytems.farming.CropBlock;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandRules;
+import com.cavetale.mytems.farming.Seaweed;
 import com.cavetale.mytems.farming.GreenThumb;
 import com.cavetale.mytems.farming.GrowthTestable;
 import com.cavetale.mytems.farming.season.SeasonCycle;
@@ -94,9 +95,6 @@ public final class MytemsFarmingCommand {
 
     private boolean cheatGrowth(final Player player, final String[] args) {
         if (args.length > 2) return false;
-        if (player.getWorld().getEnvironment() != World.Environment.NETHER && Farming.seasons().current(Instant.now()) == null) {
-            throw new CommandWarn("Waiting for the authoritative farming season.");
-        }
         final int days = args.length >= 1 ? CommandArgCompleter.requireInt(args[0], i -> i > 0 && i <= 365) : 1;
         final List<PlacedBlock> roots;
         final BlockPlacements placements = blockRegistry().getPlacements();
@@ -115,6 +113,11 @@ public final class MytemsFarmingCommand {
             if (root == null) throw new CommandWarn("Plant root is unavailable");
             requireEntitiesLoaded(root);
             roots = List.of(new PlacedBlock(root, part.type()));
+        }
+        if (player.getWorld().getEnvironment() != World.Environment.NETHER
+            && roots.stream().noneMatch(root -> root.type().behavior() instanceof Seaweed)
+            && Farming.seasons().current(Instant.now()) == null) {
+            throw new CommandWarn("Waiting for the authoritative farming season.");
         }
         player.sendMessage(text("Advancing " + roots.size() + " plant(s) by " + days + " growth day(s).", YELLOW));
         new BukkitRunnable() {

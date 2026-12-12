@@ -15,6 +15,7 @@ public enum FarmingKeys {
     LAST_DRINK,
     LAST_SEASON_CHECK,
     RIPE,
+    SEAWEED_LIMIT,
     TOTAL_AGE,
     ;
 

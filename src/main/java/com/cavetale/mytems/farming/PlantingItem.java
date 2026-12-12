@@ -56,6 +56,12 @@ public final class PlantingItem implements Mytem {
                 lore.add(displayName);
                 if (variety.getRules() instanceof FarmlandRules rules) {
                     addFarmlandLore(lore, rules);
+                } else if (variety.getRules() instanceof SeaweedRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant underwater on sand, gravel or clay in " + rules.climateNames()
+                                         + " climates. Needs daylight and source water. Grows one block every "
+                                         + rules.hours() + " hours, up to " + rules.height() + " blocks."
+                                         + " Left-click a segment to harvest it and everything above.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof NetherWartRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on soul sand in the Nether. Keep a lava source within "
@@ -127,11 +133,21 @@ public final class PlantingItem implements Mytem {
         final CropBlock plant = farming.getCrop(variety);
         final FruitTree tree = farming.getFruitTree(variety);
         if (blockRegistry().getPlacements().isMarked(clicked)) return;
-        if (plant != null ? !plant.getRules().accepts(clicked.getType()) : clicked.getType() != Material.FARMLAND) return;
+        final Seaweed seaweed = farming.getSeaweed(variety);
+        if (seaweed == null && (plant != null ? !plant.getRules().accepts(clicked.getType()) : clicked.getType() != Material.FARMLAND)) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
         final Block root = clicked;
         final Instant now = Instant.now();
         final World.Environment environment = root.getWorld().getEnvironment();
+        if (seaweed != null) {
+            final String error = seaweed.plant(player, root, now);
+            if (error != null) {
+                denyPlanting(player, error);
+                return;
+            }
+            finishPlanting(event, player, item, clicked);
+            return;
+        }
         if (variety.getRules() instanceof NetherWartRules) {
             if (environment != World.Environment.NETHER) {
                 denyPlanting(player, "This crop grows in the Nether.");
@@ -175,6 +191,10 @@ public final class PlantingItem implements Mytem {
                 return;
             }
         }
+        finishPlanting(event, player, item, clicked);
+    }
+
+    private void finishPlanting(final PlayerInteractEvent event, final Player player, final ItemStack item, final Block clicked) {
         event.setUseInteractedBlock(Event.Result.DENY);
         if (player.getGameMode() != GameMode.CREATIVE) item.subtract(1);
         clicked.getWorld().playSound(clicked.getLocation().add(0.5, 1.5, 0.5), Sound.ITEM_CROP_PLANT, SoundCategory.MASTER, 1f, 1f);
