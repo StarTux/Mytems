@@ -56,6 +56,7 @@ public final class MytemsFarmingCommand {
     private void getSeason(final CommandSender sender) {
         final Instant now = Instant.now();
         final SeasonCycle.Window current = Farming.seasons().current(now);
+        if (current == null) throw new CommandWarn("Waiting for the authoritative farming season.");
         final Duration remaining = Duration.between(now, current.endsAt());
         final String timeLeft = remaining.toMinutes() == 0
             ? "less than a minute"
@@ -70,7 +71,12 @@ public final class MytemsFarmingCommand {
         if (args.length != 1) return false;
         final SeasonWindow window = CommandArgCompleter.requireEnum(SeasonWindow.class, args[0]);
         final Instant now = Instant.now();
-        final SeasonCycle.Window current = Farming.seasons().set(window, now);
+        final SeasonCycle.Window current;
+        try {
+            current = Farming.setSeason(window, now);
+        } catch (IllegalStateException error) {
+            throw new CommandWarn(error.getMessage());
+        }
         final long days = Duration.between(current.startsAt(), current.endsAt()).toDays();
         sender.sendMessage(text(window.getDisplayName() + " will last " + days + " days.", GREEN));
         return true;
@@ -86,6 +92,7 @@ public final class MytemsFarmingCommand {
 
     private boolean cheatGrowth(final Player player, final String[] args) {
         if (args.length > 2) return false;
+        if (Farming.seasons().current(Instant.now()) == null) throw new CommandWarn("Waiting for the authoritative farming season.");
         final int days = args.length >= 1 ? CommandArgCompleter.requireInt(args[0], i -> i > 0 && i <= 365) : 1;
         final List<PlacedBlock> roots;
         final BlockPlacements placements = blockRegistry().getPlacements();

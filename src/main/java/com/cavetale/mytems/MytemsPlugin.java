@@ -81,6 +81,7 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
         damageListener.enable();
         new TradeListener().enable();
         enableItems();
+        farming.enableSeasons(this);
         farming.enable(blockRegistry);
         fixAllPlayerInventoriesLater();
         sessions.enable();

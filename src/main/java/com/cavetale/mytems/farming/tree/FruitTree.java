@@ -100,7 +100,9 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
 
     public String plant(final Player player, final Block soil, final Instant now) {
         if (soil.getType() != Material.FARMLAND || placements().isMarked(soil)) return "Plant on empty farmland.";
-        if (!rules.tree().planting().allows(Climate.of(soil), Farming.seasons().current(now).season())) return "It is outside the planting season.";
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        if (season == null) return "Waiting for the authoritative farming season.";
+        if (!rules.tree().planting().allows(Climate.of(soil), season.season())) return "It is outside the planting season.";
         if (!soil.getChunk().isEntitiesLoaded() || !isFree(soil.getRelative(BlockFace.UP))) return "Leave space above the farmland.";
         if (soil.getRelative(BlockFace.UP).getLightFromSky() < MINIMUM_SKY_LIGHT) return "Tree seeds need daylight.";
         if (soil.getY() + 2 >= soil.getWorld().getMaxHeight()) return "The sapling needs more vertical room.";
@@ -146,7 +148,7 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
 
     private void advance(final PlacedBlock placement, final Instant now, final boolean forced) {
         final Block soil = placement.block();
-        if (!soil.getChunk().isEntitiesLoaded()) return;
+        if (!soil.getChunk().isEntitiesLoaded() || Farming.seasons().current(now) == null) return;
         final PersistentDataContainer tag = BlockMarker.getTag(soil);
         final Part root = parts.find(soil);
         if (root == null || root.kind() != Kind.SOIL) return;
@@ -829,8 +831,8 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         } else if (block.getType() == profile.leaves()) {
             final Instant now = Instant.now();
             final Instant grown = Instant.ofEpochMilli(tag.getOrDefault(LEAF_GROWN_AT, PersistentDataType.LONG, 0L));
-            final SeasonWindow season = Farming.seasons().current(now).season();
-            if (!profile.evergreen() && (season.getSeason() == Season.WINTER || missedWinter(grown, now))) {
+            final SeasonCycle.Window season = Farming.seasons().current(now);
+            if (!profile.evergreen() && season != null && (season.season().getSeason() == Season.WINTER || missedWinter(grown, now))) {
                 removeSubtree(part, null);
             } else if (tag.has(FRUIT)) {
                 reconcileDisplay(placement, variety.getHarvestItem().createItemStack(), false);
@@ -914,8 +916,13 @@ public final class FruitTree implements GrowthTestable, BlockBehavior.RenderedPa
         final String stage = age < GERMINATION_DAY ? "SEED" : age < FIRST_LOG_DAY ? "SAPLING" : "LOG";
         final List<String> lines = new ArrayList<>();
         lines.add(variety.getDisplayName() + " · " + stage + " · " + age + " growth days");
+        final SeasonCycle.Window current = Farming.seasons().current(now);
+        if (current == null) {
+            lines.add("Waiting for the authoritative farming season.");
+            return lines;
+        }
         final boolean inSeason = growingSeason(soil, now);
-        lines.add(Climate.of(soil).getDisplayName() + " · " + Farming.seasons().current(now).season().getDisplayName()
+        lines.add(Climate.of(soil).getDisplayName() + " · " + current.season().getDisplayName()
                   + (inSeason ? " · Growing season" : " · Dormant"));
         if (age < FIRST_LOG_DAY) {
             final Block above = soil.getRelative(BlockFace.UP);

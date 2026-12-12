@@ -33,6 +33,7 @@ public final class FarmlandTick {
         final FarmlandRules rules = plant.getRules();
         final Climate climate = Climate.of(block);
         final SeasonCycle.Window season = Farming.seasons().current(now);
+        if (season == null) return false;
         if (!rules.canGrow(climate, season.season())) {
             if (FarmingKeys.HIBERNATING.getBoolean(tag)) return false;
             FarmingKeys.HIBERNATING.setBoolean(tag, true);

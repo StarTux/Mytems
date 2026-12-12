@@ -3,6 +3,7 @@ package com.cavetale.mytems.farming;
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonSchedule;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import com.cavetale.mytems.farming.tree.FruitTree;
@@ -129,7 +130,12 @@ public final class PlantingItem implements Mytem {
         }
         final Climate climate = Climate.of(root);
         final Instant now = Instant.now();
-        if (!planting.allows(climate, Farming.seasons().current(now).season())) {
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        if (season == null) {
+            denyPlanting(player, "Waiting for the authoritative farming season.");
+            return;
+        }
+        if (!planting.allows(climate, season.season())) {
             final String windows = planting.describe(climate);
             final String climateName = climate.getDisplayName().toLowerCase(Locale.ROOT);
             final String reason = windows.isEmpty()

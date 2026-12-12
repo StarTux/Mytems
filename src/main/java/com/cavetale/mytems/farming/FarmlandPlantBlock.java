@@ -5,6 +5,7 @@ import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Instant;
 import java.util.List;
@@ -80,6 +81,7 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
 
     @Override
     public void cheatGrowth(final PlacedBlock placement, final Instant now) {
+        if (Farming.seasons().current(now) == null) return;
         BlockMarker.getTag(placement.block(), false, tag -> {
                 FarmingKeys.GROWTH_START.setInstant(tag, now.minus(FarmlandTick.GROWTH_DAY));
                 return true;
@@ -170,7 +172,8 @@ public final class FarmlandPlantBlock implements GrowthTestable, BlockBehavior.R
     private boolean canHarvest(final PersistentDataContainer tag, final Block block, final Instant now) {
         if (!isRipe(tag)) return false;
         final Climate climate = Climate.of(block);
-        return rules.canGrow(climate, Farming.seasons().current(now).season()) && (rules.perennial() || !skippedOffSeason(tag, climate, now));
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        return season != null && rules.canGrow(climate, season.season()) && (rules.perennial() || !skippedOffSeason(tag, climate, now));
     }
 
     boolean skippedOffSeason(final PersistentDataContainer tag, final Climate climate, final Instant now) {

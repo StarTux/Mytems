@@ -1,12 +1,15 @@
 package com.cavetale.mytems.farming;
 
+import com.cavetale.mytems.MytemsPlugin;
 import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.farming.season.SeasonCycle;
-import com.cavetale.mytems.farming.tree.FruitTreeRules;
+import com.cavetale.mytems.farming.season.SeasonSync;
+import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTree;
 import com.cavetale.mytems.farming.tree.FruitTreeProfile;
+import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
@@ -15,10 +18,9 @@ import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 public final class Farming {
     private final Map<PlantVariety, FarmlandPlantBlock> farmlandPlants = new EnumMap<>(PlantVariety.class);
     private final Map<PlantVariety, FruitTree> fruitTrees = new EnumMap<>(PlantVariety.class);
-    private SeasonCycle seasonCycle;
+    private SeasonSync seasonSync;
 
     public void enable(final BlockRegistry registry) {
-        seasonCycle = new SeasonCycle(Instant.now());
         for (PlantVariety variety : PlantVariety.values()) {
             if (variety.getRules() instanceof FarmlandRules rules) {
                 final FarmlandPlantBlock plant = new FarmlandPlantBlock(variety, rules);
@@ -38,8 +40,17 @@ public final class Farming {
         }
     }
 
+    public void enableSeasons(final MytemsPlugin plugin) {
+        seasonSync = new SeasonSync(plugin);
+        seasonSync.enable();
+    }
+
     public static SeasonCycle seasons() {
-        return mytemsPlugin().getFarming().seasonCycle;
+        return mytemsPlugin().getFarming().seasonSync.getCycle();
+    }
+
+    public static SeasonCycle.Window setSeason(final SeasonWindow window, final Instant now) {
+        return mytemsPlugin().getFarming().seasonSync.set(window, now);
     }
 
     FarmlandPlantBlock getFarmlandPlant(final PlantVariety variety) {
