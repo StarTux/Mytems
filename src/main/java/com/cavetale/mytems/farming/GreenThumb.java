@@ -20,9 +20,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
+import static com.cavetale.core.font.Unicode.tiny;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.util.Items.tooltip;
 import static net.kyori.adventure.text.Component.text;
+import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
 import static net.kyori.adventure.text.format.NamedTextColor.GREEN;
 
@@ -36,7 +38,14 @@ public final class GreenThumb implements Mytem {
     @Override
     public void enable() {
         prototype = new ItemStack(key.material);
-        tooltip(prototype, List.of(displayName, text("Right-click a crop or tree to inspect it.", GRAY)));
+        tooltip(
+            prototype,
+            displayName,
+            textOfChildren(
+                Mytems.MOUSE_RIGHT,
+                text(tiny(" inspect plant"), GRAY)
+            )
+        );
         key.markItemStack(prototype);
     }
 
