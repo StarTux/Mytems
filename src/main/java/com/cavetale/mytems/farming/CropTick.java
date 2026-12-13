@@ -126,7 +126,6 @@ public final class CropTick {
 
     private void resetGrowth(final PersistentDataContainer tag) {
         FarmingKeys.AGE.setInt(tag, 0);
-        FarmingKeys.RIPE.setBoolean(tag, false);
         setStage(tag, 0);
     }
 
@@ -148,8 +147,6 @@ public final class CropTick {
         }
         setStage(tag, nextStage);
         FarmingKeys.AGE.setInt(tag, nextAge);
-        FarmingKeys.TOTAL_AGE.setInt(tag, 1 + FarmingKeys.TOTAL_AGE.getInt(tag, 0));
-        FarmingKeys.RIPE.setBoolean(tag, nextAge >= rules.growthDays());
         FarmingKeys.GROWTH_START.setInstant(tag, now);
         return true;
     }

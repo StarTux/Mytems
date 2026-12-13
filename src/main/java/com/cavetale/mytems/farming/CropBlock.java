@@ -204,7 +204,6 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
             if (!stages.get(newIndex).canPlace(block)) return;
             blockRegistry().getPlacements().editTag(block, writable -> {
                     FarmingKeys.REGROWTHS.setInt(writable, regrowths + 1);
-                    FarmingKeys.RIPE.setBoolean(writable, false);
                     FarmingKeys.AGE.setInt(writable, newAge);
                     FarmingKeys.GROWTH_STAGE.setInt(writable, newIndex);
                     FarmingKeys.GROWTH_START.remove(writable);

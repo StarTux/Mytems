@@ -29,6 +29,17 @@ public record FruitTreeProfile(Material log, Material leaves, Material sapling,
     public static final FruitTreeProfile ARBOR = new FruitTreeProfile(
         Material.JUNGLE_LOG, Material.JUNGLE_LEAVES, Material.JUNGLE_SAPLING, 3, 5, 3, false, Shape.ARBOR, false);
 
+    Material material(final FruitTreeParts.Kind kind) {
+        return switch (kind) {
+        case SOIL -> log();
+        case SAPLING, VINE_TIP, VINE_BUD, VINE -> Material.AIR;
+        case ROOT -> Material.ROOTED_DIRT;
+        case TRUNK, BRANCH -> log();
+        case TRUNK_SHOOT, BRANCH_SHOOT, LEAF -> leaves();
+        case POD -> Material.COCOA;
+        };
+    }
+
     public enum Shape {
         BRANCHING, PALM, BANANA, ARBOR;
     }
