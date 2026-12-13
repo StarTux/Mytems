@@ -35,7 +35,7 @@ public final class CropTick {
         if (rules instanceof SpicyFigRules) {
             return !plant.isRipe(tag) && advance(tag, block.getWorld().getEnvironment() == World.Environment.NETHER);
         }
-        if (rules instanceof ChorusRules) {
+        if (rules instanceof EndStoneRules) {
             return !plant.isRipe(tag) && advance(tag, block.getWorld().getEnvironment() == World.Environment.THE_END);
         }
         if (rules instanceof DragonbloomRules) {

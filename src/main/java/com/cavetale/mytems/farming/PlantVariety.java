@@ -211,7 +211,7 @@ public enum PlantVariety {
          PlantModel.TURBO_COFFEE_0, PlantModel.TURBO_COFFEE_1, PlantModel.TURBO_COFFEE_2,
          PlantModel.TURBO_COFFEE_3),
     WAKAME(CropGroup.WAKAME, Mytems.WAKAME, Mytems.WAKAME_SEEDS, SeaweedRules.WAKAME),
-    WARPAL_BERRY(CropGroup.BERRY, Mytems.WARPAL_BERRIES, Mytems.WARPAL_BERRY_SEEDS, PlantRulePresets.BERRY,
+    WARPAL_BERRY(CropGroup.BERRY, Mytems.WARPAL_BERRIES, Mytems.WARPAL_BERRY_SEEDS, PlantRulePresets.WARPAL_BERRY,
          PlantModel.WARPAL_BERRIES_0, PlantModel.WARPAL_BERRIES_1, PlantModel.WARPAL_BERRIES_2,
          PlantModel.WARPAL_BERRIES_3),
     WATERMELON(CropGroup.MELON, Mytems.WATERMELON, Mytems.WATERMELON_SEEDS, PlantRulePresets.MELON,

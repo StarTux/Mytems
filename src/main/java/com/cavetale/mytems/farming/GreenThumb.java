@@ -116,8 +116,10 @@ public final class GreenThumb implements Mytem {
             if (plant.isRipe(tag)) lines.add("Right-click the nylium to harvest.");
             return lines;
         }
-        if (rules instanceof ChorusRules) {
-            if (plant.isRipe(tag)) lines.add("Ready to harvest with a left-click.");
+        if (rules instanceof EndStoneRules) {
+            if (plant.isRipe(tag)) {
+                lines.add(rules.doesRegrow() ? "Right-click the end stone to harvest." : "Left-click the end stone to harvest.");
+            }
             return lines;
         }
         if (rules instanceof GlowrootRules glowroot) {

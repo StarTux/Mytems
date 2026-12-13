@@ -90,6 +90,24 @@ public final class FarmingTest {
     }
 
     @Test
+    public void onlyWarpalBerriesRegrowOnEndStone() {
+        final Farming farming = new Farming();
+        farming.registerBlocks(new BlockRegistry());
+        final CropBlock bush = farming.getCrop(PlantVariety.WARPAL_BERRY);
+        final CropRules rules = bush.getRules();
+        assertTrue(rules instanceof EndStoneRules);
+        assertTrue(rules.accepts(Material.END_STONE));
+        assertFalse(rules.accepts(Material.FARMLAND));
+        assertEquals(new HarvestYield(1, 3), rules.yield());
+        assertEquals(PlantModel.WARPAL_BERRIES_3, bush.getStages().get(bush.stageForAge(null, rules.growthDays())).model());
+        final int afterHarvest = rules.growthDays() - rules.regrowthDays();
+        assertEquals(PlantModel.WARPAL_BERRIES_1, bush.getStages().get(bush.stageForAge(null, afterHarvest)).model());
+        final CropRules chorus = farming.getCrop(PlantVariety.ETHEREAL_CHORUS_FRUIT).getRules();
+        assertTrue(chorus.accepts(Material.END_STONE));
+        assertFalse(chorus.doesRegrow());
+    }
+
+    @Test
     public void spicyFigGrowsOnNyliumAndRegrowsFromItsThirdStage() {
         final Farming farming = new Farming();
         farming.registerBlocks(new BlockRegistry());

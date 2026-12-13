@@ -15,7 +15,8 @@ import static com.cavetale.mytems.farming.season.SeasonWindow.*;
 /** Shared growing rules selected explicitly by each variety. */
 final class PlantRulePresets {
     static final SpicyFigRules SPICY_FIG = new SpicyFigRules(36, 12, new HarvestYield(1, 1));
-    static final ChorusRules ETHEREAL_CHORUS_FRUIT = new ChorusRules(42, new HarvestYield(2, 4));
+    static final EndStoneRules ETHEREAL_CHORUS_FRUIT = new EndStoneRules(42, 0, new HarvestYield(2, 4));
+    static final EndStoneRules WARPAL_BERRY = new EndStoneRules(30, 14, new HarvestYield(1, 3));
     static final DragonbloomRules MIDNIGHT_DRAGONBLOOM = new DragonbloomRules(84, 12, new HarvestYield(1, 2));
 
     static final GlowrootRules GLOWROOT = new GlowrootRules(30, 12, new HarvestYield(2, 4));
@@ -109,9 +110,6 @@ final class PlantRulePresets {
         SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER),
         SeasonSchedule.growth(SUMMER), WateringNeed.THIRSTY, 30, 0, ANNUAL, new HarvestYield(10, 15));
 
-    static final FarmlandRules BERRY = new FarmlandRules(
-        SeasonSchedule.of(Set.of(TEMPERATE), SUMMER),
-        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 14, PERENNIAL, new HarvestYield(5, 10));
 
     static final FarmlandRules CUCUMBER = new FarmlandRules(
         SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING, SUMMER),

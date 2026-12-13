@@ -75,10 +75,12 @@ public final class PlantingItem implements Mytem {
                     lore.addAll(wrapLore("Plant on crimson or warped nylium in the Nether. Matures in " + rules.growthDays()
                                          + " hours. Right-click the nylium to pick one fig."
                                          + " Regrows in " + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
-                } else if (variety.getRules() instanceof ChorusRules rules) {
+                } else if (variety.getRules() instanceof EndStoneRules rules) {
                     lore.add(empty());
-                    lore.addAll(wrapLore("Plant on end stone in the End. Left-click the soil to harvest "
-                                         + rules.yield().describe() + " after " + rules.growthDays() + " hours.", c -> c.color(GRAY)));
+                    final String action = rules.doesRegrow() ? "Right-click" : "Left-click";
+                    final String regrowth = rules.doesRegrow() ? " Regrows in " + rules.regrowthDays() + " hours." : "";
+                    lore.addAll(wrapLore("Plant on end stone in the End. " + action + " the end stone to harvest "
+                                         + rules.yield().describe() + " after " + rules.growthDays() + " hours." + regrowth, c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof PitayaRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on sand or red sand in daylight with two blocks of space. No watering needed."
@@ -204,9 +206,9 @@ public final class PlantingItem implements Mytem {
             finishPlanting(event, player, item, clicked);
             return;
         }
-        if (variety.getRules() instanceof ChorusRules) {
+        if (variety.getRules() instanceof EndStoneRules) {
             if (environment != World.Environment.THE_END) {
-                denyPlanting(player, "Ethereal Chorus Fruit grows in the End.");
+                denyPlanting(player, "This crop grows in the End.");
                 return;
             }
         } else if (variety.getRules() instanceof DragonbloomRules) {
