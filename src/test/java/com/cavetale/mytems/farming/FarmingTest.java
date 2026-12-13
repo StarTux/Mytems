@@ -219,6 +219,19 @@ public final class FarmingTest {
     }
 
     @Test
+    public void eachVarietyHasItsOwnBehavior() {
+        final Farming farming = new Farming();
+        farming.registerBlocks(new BlockRegistry());
+        final Set<PlantBehavior> plants = new HashSet<>();
+        for (final PlantVariety variety : PlantVariety.values()) {
+            final PlantBehavior plant = farming.getPlant(variety);
+            assertTrue(variety.name(), plant != null && plants.add(plant));
+            assertEquals(variety.name(), variety.getRules() instanceof SeasonalCropRules
+                         || variety.getRules() instanceof FruitTreeRules, plant.needsSeason());
+        }
+    }
+
+    @Test
     public void eachImplementedTreeVarietyRegistersItsOwnTree() {
         final Farming farming = new Farming();
         farming.registerBlocks(new BlockRegistry());

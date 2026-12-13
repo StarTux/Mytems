@@ -15,9 +15,7 @@ import org.bukkit.Bukkit;
 import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 
 public final class Farming {
-    private final Map<PlantVariety, CropBlock> crops = new EnumMap<>(PlantVariety.class);
-    private final Map<PlantVariety, FruitTree> fruitTrees = new EnumMap<>(PlantVariety.class);
-    private final Map<PlantVariety, PlantSegments.Column> columns = new EnumMap<>(PlantVariety.class);
+    private final Map<PlantVariety, PlantBehavior> plants = new EnumMap<>(PlantVariety.class);
     private SeasonSync seasonSync;
 
     public void enable() {
@@ -32,27 +30,14 @@ public final class Farming {
 
     void registerBlocks(final BlockRegistry registry) {
         for (PlantVariety variety : PlantVariety.values()) {
-            if (variety.getRules() instanceof CropRules rules) {
-                final CropBlock plant = new CropBlock(variety, rules);
-                plant.register(registry);
-                crops.put(variety, plant);
-                continue;
-            }
-            if (variety.getRules() instanceof SeaweedRules rules) {
-                columns.put(variety, new Seaweed(registry, variety, rules));
-                continue;
-            }
-            if (variety.getRules() instanceof GlowBerryRules rules) {
-                columns.put(variety, new GlowBerryVine(registry, variety, rules));
-                continue;
-            }
-            if (variety.getRules() instanceof FruitTreeRules rules) {
-                final FruitTree tree = new FruitTree(variety, rules);
-                tree.register(registry);
-                fruitTrees.put(variety, tree);
-            } else {
-                throw new IllegalArgumentException("Missing plant behavior for " + variety);
-            }
+            final PlantBehavior behavior = switch (variety.getRules()) {
+            case CropRules rules -> new CropBlock(registry, variety, rules);
+            case SeaweedRules rules -> new Seaweed(registry, variety, rules);
+            case GlowBerryRules rules -> new GlowBerryVine(registry, variety, rules);
+            case FruitTreeRules rules -> new FruitTree(registry, variety, rules);
+            default -> throw new IllegalArgumentException("Missing plant behavior for " + variety);
+            };
+            plants.put(variety, behavior);
         }
     }
 
@@ -64,15 +49,15 @@ public final class Farming {
         return mytemsPlugin().getFarming().seasonSync.set(window, now);
     }
 
-    PlantSegments.Column getColumn(final PlantVariety variety) {
-        return columns.get(variety);
+    public PlantBehavior getPlant(final PlantVariety variety) {
+        return plants.get(variety);
     }
 
     CropBlock getCrop(final PlantVariety variety) {
-        return crops.get(variety);
+        return getPlant(variety) instanceof CropBlock crop ? crop : null;
     }
 
     FruitTree getFruitTree(final PlantVariety variety) {
-        return fruitTrees.get(variety);
+        return getPlant(variety) instanceof FruitTree tree ? tree : null;
     }
 }

@@ -22,7 +22,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.farming.FarmingKeys.*;
 
-public final class GlowBerryVine implements PlantSegments.Column {
+public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower {
     private final BlockPlacements placements;
     private final PlantVariety variety;
     private final GlowBerryRules rules;
@@ -33,6 +33,11 @@ public final class GlowBerryVine implements PlantSegments.Column {
         this.variety = variety;
         this.rules = rules;
         this.type = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
+    }
+
+    @Override
+    public BlockFace plantingFace() {
+        return BlockFace.DOWN;
     }
 
     private static boolean supportsVine(final Block block) {
@@ -226,7 +231,7 @@ public final class GlowBerryVine implements PlantSegments.Column {
     }
 
     @Override
-    public List<String> inspect(final PlacedBlock part) {
+    public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
         final Block support = part.root();
         if (support == null) return List.of("The vine support is unavailable.");
         final PersistentDataContainer tag = placements.getTag(support);

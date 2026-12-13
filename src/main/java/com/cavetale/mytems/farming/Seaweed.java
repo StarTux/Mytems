@@ -19,7 +19,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 
-public final class Seaweed implements PlantSegments.Column {
+public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
     private static final int MIN_SKYLIGHT = 5;
     private final BlockPlacements placements;
     private final PlantVariety variety;
@@ -217,7 +217,7 @@ public final class Seaweed implements PlantSegments.Column {
     }
 
     @Override
-    public List<String> inspect(final PlacedBlock part) {
+    public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
         final Block soil = part.root();
         if (soil == null || !substrate(soil)) return List.of("The seabed is unavailable.");
         final int size = height(soil);

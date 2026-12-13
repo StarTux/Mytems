@@ -1,5 +1,6 @@
 package com.cavetale.mytems.farming;
 
+import java.time.Instant;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
@@ -54,5 +55,21 @@ public record NetherWartRules(Habitat habitat, int growthDays, HarvestYield yiel
             }
         }
         return false;
+    }
+
+    private String habitatProblem(final Block soil) {
+        return habitat.allows(soil) ? null : "Needs " + habitat.description() + ".";
+    }
+
+    @Override
+    public String plantingProblem(final Block soil, final Instant now) {
+        return habitatProblem(soil);
+    }
+
+    @Override
+    public String growthProblem(final Block soil) {
+        final String problem = habitatProblem(soil);
+        if (problem != null) return problem;
+        return hasLavaSource(soil) ? null : "Needs a lava source next to the soul sand. Diagonals count.";
     }
 }

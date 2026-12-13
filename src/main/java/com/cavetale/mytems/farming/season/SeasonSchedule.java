@@ -1,6 +1,8 @@
 package com.cavetale.mytems.farming.season;
 
 import com.cavetale.mytems.farming.Climate;
+import com.cavetale.mytems.farming.Farming;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -8,6 +10,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 
 public record SeasonSchedule(Map<Climate, Set<SeasonWindow>> windows) {
     public SeasonSchedule {
@@ -33,6 +37,22 @@ public record SeasonSchedule(Map<Climate, Set<SeasonWindow>> windows) {
 
     public boolean allows(final Climate climate, final SeasonWindow season) {
         return windows.getOrDefault(climate, Set.of()).contains(season);
+    }
+
+    public String plantingProblem(final Block soil, final Instant now) {
+        final World.Environment environment = soil.getWorld().getEnvironment();
+        if (environment == World.Environment.NETHER || environment == World.Environment.THE_END) {
+            return "This plant grows in the Overworld.";
+        }
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        if (season == null) return "Waiting for the authoritative farming season.";
+        final Climate climate = Climate.of(soil);
+        if (allows(climate, season.season())) return null;
+        final String available = describe(climate);
+        final String name = climate.getDisplayName().toLowerCase(Locale.ROOT);
+        return available.isEmpty()
+            ? "This plant cannot grow in a " + name + " climate."
+            : "This plot is " + name + ". You can plant here in " + available + ".";
     }
 
     public String describe(final Climate climate) {

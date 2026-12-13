@@ -1,6 +1,9 @@
 package com.cavetale.mytems.farming;
 
+import java.time.Instant;
 import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 
 public record GlowrootRules(int growthDays, int minBlockLight, HarvestYield yield) implements CropRules {
     @Override
@@ -18,7 +21,15 @@ public record GlowrootRules(int growthDays, int minBlockLight, HarvestYield yiel
         return stage * 3;
     }
 
-    public boolean allowsLight(final int sky, final int block) {
-        return sky == 0 && block >= minBlockLight;
+    @Override
+    public String plantingProblem(final Block soil, final Instant now) {
+        return soil.getWorld().getEnvironment() == World.Environment.NORMAL ? null : "Glowroot grows in the Overworld.";
+    }
+
+    @Override
+    public String growthProblem(final Block soil) {
+        final Block above = soil.getRelative(0, 1, 0);
+        if (above.getLightFromSky() > 0) return "Block all skylight to grow.";
+        return above.getLightFromBlocks() >= minBlockLight ? null : "Needs block light of at least " + minBlockLight + ".";
     }
 }

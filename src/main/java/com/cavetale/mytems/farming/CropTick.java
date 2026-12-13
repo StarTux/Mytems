@@ -5,7 +5,6 @@ import com.cavetale.mytems.farming.season.SeasonCycle;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.entity.ItemDisplay;
@@ -37,25 +36,8 @@ public final class CropTick {
 
     private boolean update(final PersistentDataContainer tag) {
         final CropRules rules = plant.getRules();
-        if (rules instanceof SpicyFigRules) {
-            return !plant.isRipe(tag) && advance(tag, block.getWorld().getEnvironment() == World.Environment.NETHER);
-        }
-        if (rules instanceof EndStoneRules) {
-            return !plant.isRipe(tag) && advance(tag, block.getWorld().getEnvironment() == World.Environment.THE_END);
-        }
-        if (rules instanceof DragonbloomRules) {
-            return !plant.isRipe(tag) && advance(tag, block.getRelative(0, 1, 0).getLightFromSky() >= MINIMUM_SKY_LIGHT);
-        }
-        if (rules instanceof GlowrootRules glowroot) {
-            if (plant.isRipe(tag)) return false;
-            final Block above = block.getRelative(0, 1, 0);
-            return advance(tag, glowroot.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()));
-        }
-        if (rules instanceof NetherWartRules wart) {
-            if (plant.isRipe(tag)) return false;
-            return advance(tag, wart.habitat().allows(block) && NetherWartRules.hasLavaSource(block));
-        }
-        return updateSeasonal(tag, (SeasonalCropRules) rules);
+        if (rules instanceof SeasonalCropRules seasonal) return updateSeasonal(tag, seasonal);
+        return !plant.isRipe(tag) && advance(tag, rules.growthProblem(block) == null);
     }
 
     private boolean updateSeasonal(final PersistentDataContainer tag, final SeasonalCropRules rules) {
@@ -88,8 +70,7 @@ public final class CropTick {
             FarmingKeys.LAST_SEASON_CHECK.setInstant(tag, seasonStart);
         }
 
-        final Block above = block.getRelative(0, 1, 0);
-        final boolean light = rules.allowsLight(above.getLightFromSky(), above.getLightFromBlocks());
+        final boolean light = rules.growthProblem(block) == null;
         final boolean collected = plant.getVariety() == PlantVariety.SUNSET_TEA
             && SunsetTea.collect(PlacedBlock.at(block), now, raining);
         return advance(tag, light) || collected || wasHibernating || newSeason;

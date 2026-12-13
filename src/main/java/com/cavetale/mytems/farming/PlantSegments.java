@@ -5,7 +5,6 @@ import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockRenderers;
 import com.cavetale.mytems.block.PlacedBlock;
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import java.time.Instant;
 import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -25,11 +24,6 @@ import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 public final class PlantSegments implements Listener {
     public interface Grower extends BlockBehavior.RenderedParts {
         void useSegment(Player player, PlacedBlock part, boolean attack);
-    }
-
-    public interface Column extends Grower, GrowthTestable {
-        String plant(Player player, Block support, Instant now);
-        List<String> inspect(PlacedBlock part);
     }
 
     public static void render(final PlacedBlock placement, final PlantModel model) {

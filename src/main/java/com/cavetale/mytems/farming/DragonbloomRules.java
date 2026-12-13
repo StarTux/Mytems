@@ -1,8 +1,10 @@
 package com.cavetale.mytems.farming;
 
 import io.papermc.paper.world.MoonPhase;
+import java.time.Instant;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import static com.cavetale.core.util.CamelCase.toCamelCase;
 
 public record DragonbloomRules(int growthDays, int regrowthDays, HarvestYield yield) implements CropRules {
@@ -30,5 +32,16 @@ public record DragonbloomRules(int growthDays, int regrowthDays, HarvestYield yi
         if (phase == MoonPhase.FULL_MOON && time < MIDNIGHT) return name + " · Bloom window from midnight to 1 AM";
         final int days = MoonPhase.values().length - phase.ordinal();
         return name + " · Next full moon in " + days + (days == 1 ? " Minecraft day" : " Minecraft days");
+    }
+
+    @Override
+    public String plantingProblem(final Block soil, final Instant now) {
+        return soil.getWorld().getEnvironment() == World.Environment.NORMAL && Climate.of(soil) == Climate.HOT
+            ? null : "Midnight Dragonbloom needs a hot Overworld climate.";
+    }
+
+    @Override
+    public String growthProblem(final Block soil) {
+        return soil.getRelative(0, 1, 0).getLightFromSky() >= CropTick.MINIMUM_SKY_LIGHT ? null : "Needs more daylight.";
     }
 }

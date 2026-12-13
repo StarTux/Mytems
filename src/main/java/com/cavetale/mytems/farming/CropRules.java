@@ -1,12 +1,17 @@
 package com.cavetale.mytems.farming;
 
+import java.time.Instant;
 import org.bukkit.Material;
+import org.bukkit.block.Block;
 
-public interface CropRules extends PlantRules {
+public sealed interface CropRules extends PlantRules
+    permits SeasonalCropRules, DragonbloomRules, EndStoneRules, GlowrootRules, NetherWartRules, SpicyFigRules {
     int growthDays();
     int regrowthDays();
     HarvestYield yield();
     boolean accepts(Material soil);
+    String plantingProblem(Block soil, Instant now);
+    String growthProblem(Block soil);
 
     default int emittedLight(final int stage) {
         return 0;

@@ -13,7 +13,7 @@ import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandWater;
 import com.cavetale.mytems.farming.GrowthLock;
-import com.cavetale.mytems.farming.GrowthTestable;
+import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantModel;
 import com.cavetale.mytems.farming.PlantSegments;
 import com.cavetale.mytems.farming.PlantVariety;
@@ -71,7 +71,7 @@ import static com.cavetale.mytems.farming.tree.FruitTreeParts.loaded;
 import static com.cavetale.mytems.farming.tree.TreeGrowthRules.FIRST_LOG_DAY;
 
 /** An orchard tree with independently owned roots, wood, foliage, and fruit. */
-public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
+public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
     private static final int GERMINATION_DAY = 3;
     private static final Duration LEAF_DROP_INTERVAL = Duration.ofHours(1);
     private static final int FALL_LEAVES_PER_TICK = 8;
@@ -89,25 +89,26 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     private final PlantVariety variety;
     private final FruitTreeRules rules;
     private final FruitTreeProfile profile;
-    private BlockType blockType;
-    private FruitTreeParts parts;
+    private final FruitTreeParts parts;
 
-    public FruitTree(final PlantVariety variety, final FruitTreeRules rules) {
+    public FruitTree(final BlockRegistry registry, final PlantVariety variety, final FruitTreeRules rules) {
         this.variety = variety;
         this.rules = rules;
         this.profile = rules.profile();
-    }
-
-    public void register(final BlockRegistry registry) {
-        blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
+        final BlockType blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
         parts = new FruitTreeParts(registry.getPlacements(), blockType);
     }
 
+    @Override
+    public boolean needsSeason() {
+        return true;
+    }
+
+    @Override
     public String plant(final Player player, final Block soil, final Instant now) {
         if (soil.getType() != Material.FARMLAND || placements().isMarked(soil)) return "Plant on empty farmland.";
-        final SeasonCycle.Window season = Farming.seasons().current(now);
-        if (season == null) return "Waiting for the authoritative farming season.";
-        if (!rules.tree().planting().allows(Climate.of(soil), season.season())) return "It is outside the planting season.";
+        final String problem = rules.tree().planting().plantingProblem(soil, now);
+        if (problem != null) return problem;
         if (!soil.getChunk().isEntitiesLoaded() || !isFree(soil.getRelative(BlockFace.UP))) return "Leave space above the farmland.";
         if (soil.getRelative(BlockFace.UP).getLightFromSky() < MINIMUM_SKY_LIGHT) return "Tree seeds need daylight.";
         if (soil.getY() + 2 >= soil.getWorld().getMaxHeight()) return "The sapling needs more vertical room.";
@@ -1035,10 +1036,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         return block.getLocation().add(0.5, sapling ? 1.5 - 0.0625 : -0.15, 0.5);
     }
 
-    public List<String> inspect(final PlacedBlock part, final Instant now) {
-        return inspect(part, now, true);
-    }
-
+    @Override
     public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
         final Block soil = part.root();
         if (soil == null) return List.of("The tree's root is unavailable.");

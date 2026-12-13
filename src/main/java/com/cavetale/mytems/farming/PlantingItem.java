@@ -3,12 +3,10 @@ package com.cavetale.mytems.farming;
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
-import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonSchedule;
 import com.cavetale.mytems.farming.tree.BlueshellBanana;
 import com.cavetale.mytems.farming.tree.FruitTreeProfile;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
-import com.cavetale.mytems.farming.tree.FruitTree;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,12 +16,9 @@ import java.util.stream.Collectors;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.GameMode;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
-import org.bukkit.World;
 import org.bukkit.block.Block;
-import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -199,96 +194,13 @@ public final class PlantingItem implements Mytem {
         if (event.useItemInHand() == Event.Result.DENY || event.useInteractedBlock() == Event.Result.DENY) return;
         event.setUseItemInHand(Event.Result.DENY);
         final Block clicked = event.getClickedBlock();
-        final BlockFace face = variety.getRules() instanceof GlowBerryRules ? BlockFace.DOWN : BlockFace.UP;
-        if (clicked == null || event.getBlockFace() != face) return;
-        final Farming farming = mytemsPlugin().getFarming();
-        final CropBlock plant = farming.getCrop(variety);
-        final FruitTree tree = farming.getFruitTree(variety);
-        if (blockRegistry().getPlacements().isMarked(clicked)) return;
-        final PlantSegments.Column column = farming.getColumn(variety);
-        if (column == null && (plant != null ? !plant.getRules().accepts(clicked.getType()) : clicked.getType() != Material.FARMLAND)) return;
-        if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
-        final Block root = clicked;
-        final Instant now = Instant.now();
-        final World.Environment environment = root.getWorld().getEnvironment();
-        if (column != null) {
-            final String error = column.plant(player, root, now);
-            if (error != null) {
-                denyPlanting(player, error);
-                return;
-            }
-            finishPlanting(event, player, item, clicked);
+        final PlantBehavior plant = mytemsPlugin().getFarming().getPlant(variety);
+        if (clicked == null || event.getBlockFace() != plant.plantingFace()) return;
+        if (blockRegistry().getPlacements().isMarked(clicked) || !PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
+        final String error = plant.plant(player, clicked, Instant.now());
+        if (error != null) {
+            denyPlanting(player, error);
             return;
-        }
-        if (variety.getRules() instanceof EndStoneRules) {
-            if (environment != World.Environment.THE_END) {
-                denyPlanting(player, "This crop grows in the End.");
-                return;
-            }
-        } else if (variety.getRules() instanceof DragonbloomRules) {
-            if (environment != World.Environment.NORMAL || Climate.of(root) != Climate.HOT) {
-                denyPlanting(player, "Midnight Dragonbloom needs a hot Overworld climate.");
-                return;
-            }
-        } else if (variety.getRules() instanceof GlowrootRules) {
-            if (environment != World.Environment.NORMAL) {
-                denyPlanting(player, "Glowroot grows in the Overworld.");
-                return;
-            }
-            if (root.getY() + 1 >= root.getWorld().getMaxHeight()
-                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(BlockFace.UP))) return;
-        } else if (variety.getRules() instanceof NetherWartRules wart) {
-            if (!wart.habitat().allows(root)) {
-                denyPlanting(player, "This crop grows in " + wart.habitat().description() + ".");
-                return;
-            }
-        } else if (variety.getRules() instanceof SpicyFigRules) {
-            if (environment != World.Environment.NETHER) {
-                denyPlanting(player, "This crop grows in the Nether.");
-                return;
-            }
-        } else {
-            final SeasonSchedule planting;
-            if (variety.getRules() instanceof SeasonalCropRules rules) {
-                planting = rules.planting();
-            } else if (tree != null && variety.getRules() instanceof FruitTreeRules rules) {
-                planting = rules.tree().planting();
-            } else {
-                return;
-            }
-            if (environment == World.Environment.NETHER || environment == World.Environment.THE_END) {
-                denyPlanting(player, "This crop grows in the Overworld.");
-                return;
-            }
-            final Climate climate = Climate.of(root);
-            final SeasonCycle.Window season = Farming.seasons().current(now);
-            if (season == null) {
-                denyPlanting(player, "Waiting for the authoritative farming season.");
-                return;
-            }
-            if (!planting.allows(climate, season.season())) {
-                final String windows = planting.describe(climate);
-                final String climateName = climate.getDisplayName().toLowerCase(Locale.ROOT);
-                final String reason = windows.isEmpty()
-                    ? "This crop cannot grow in a " + climateName + " climate."
-                    : "This plot is " + climateName + ". You can plant here in " + windows + ".";
-                denyPlanting(player, reason);
-                return;
-            }
-        }
-        if (variety.getRules() instanceof PitayaRules || variety.getRules() instanceof DragonbloomRules) {
-            if (root.getY() + 2 >= root.getWorld().getMaxHeight()
-                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(0, 1, 0))
-                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(0, 2, 0))) return;
-        }
-        if (plant != null) {
-            if (!plant.plant(root)) return;
-        } else {
-            final String error = tree.plant(player, root, now);
-            if (error != null) {
-                denyPlanting(player, error);
-                return;
-            }
         }
         finishPlanting(event, player, item, clicked);
     }

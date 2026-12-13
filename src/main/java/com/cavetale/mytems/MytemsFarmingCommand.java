@@ -13,9 +13,8 @@ import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandRules;
 import com.cavetale.mytems.farming.GreenThumb;
 import com.cavetale.mytems.farming.GrowthLock;
-import com.cavetale.mytems.farming.GrowthTestable;
+import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantSegments;
-import com.cavetale.mytems.farming.SeasonalCropRules;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import java.time.Duration;
@@ -101,7 +100,7 @@ public final class MytemsFarmingCommand {
         final PlacedBlock part = hit.getHitEntity() != null
             ? PlantSegments.target(hit.getHitEntity())
             : blockRegistry().getPlacements().findAt(hit.getHitBlock());
-        if (part == null || !(part.type().behavior() instanceof GrowthTestable)) throw new CommandWarn("No plant here.");
+        if (part == null || !(part.type().behavior() instanceof PlantBehavior)) throw new CommandWarn("No plant here.");
         return part;
     }
 
@@ -144,8 +143,7 @@ public final class MytemsFarmingCommand {
             requireEntitiesLoaded(root);
             roots = List.of(placements.findAt(root));
         }
-        if (roots.stream().noneMatch(root -> root.type().behavior() instanceof PlantSegments.Column
-                                               || (root.type().behavior() instanceof CropBlock crop && !(crop.getRules() instanceof SeasonalCropRules)))
+        if (roots.stream().allMatch(root -> ((PlantBehavior) root.type().behavior()).needsSeason())
             && Farming.seasons().current(Instant.now()) == null) {
             throw new CommandWarn("Waiting for the authoritative farming season.");
         }
@@ -167,7 +165,7 @@ public final class MytemsFarmingCommand {
                     final Block block = placement.block();
                     if (block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)
                         && block.getChunk().isEntitiesLoaded() && placements.findAt(block) == placement) {
-                        ((GrowthTestable) placement.type().behavior()).cheatGrowth(placement, now);
+                        ((PlantBehavior) placement.type().behavior()).cheatGrowth(placement, now);
                     }
                 }
                 if (cursor < roots.size()) return;
@@ -190,7 +188,7 @@ public final class MytemsFarmingCommand {
                 if (!world.isChunkLoaded(x, z)) continue;
                 placements.forEachPlacement(world.getChunkAt(x, z), placement -> {
                         final Block block = placement.block();
-                        if (!(placement.type().behavior() instanceof GrowthTestable)) return;
+                        if (!(placement.type().behavior() instanceof PlantBehavior)) return;
                         final long dx = (long) block.getX() - center.getX();
                         final long dy = (long) block.getY() - center.getY();
                         final long dz = (long) block.getZ() - center.getZ();

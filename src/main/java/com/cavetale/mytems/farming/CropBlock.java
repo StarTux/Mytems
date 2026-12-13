@@ -17,6 +17,7 @@ import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -27,32 +28,50 @@ import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 /** A soil block and the marked space reserved for its crop. */
 @Getter
-public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
+public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
     private final PlantVariety variety;
     private final CropRules rules;
     private final List<CropStage> stages;
-    private BlockType blockType;
+    private final BlockType blockType;
 
-    CropBlock(final PlantVariety variety, final CropRules rules) {
+    CropBlock(final BlockRegistry registry, final PlantVariety variety, final CropRules rules) {
         this.variety = variety;
         this.rules = rules;
         final List<PlantModel> models = variety.getCropModels();
         this.stages = IntStream.range(0, models.size())
             .mapToObj(index -> new CropStage(models.get(index), variety.getHarvestItem(), rules.emittedLight(index)))
             .toList();
-    }
-
-    void register(final BlockRegistry registry) {
         blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
     }
 
-    boolean plant(final Block block) {
+    @Override
+    public boolean needsSeason() {
+        return rules instanceof SeasonalCropRules;
+    }
+
+    @Override
+    public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
+        return CropInspection.inspect(this, part.root(), now);
+    }
+
+    @Override
+    public String plant(final Player player, final Block block, final Instant now) {
+        if (!rules.accepts(block.getType())) return "Unsuitable soil.";
+        final String problem = rules.plantingProblem(block, now);
+        if (problem != null) return problem;
         final CropStage stage = stages.getFirst();
-        if (!rules.accepts(block.getType()) || !block.getChunk().isEntitiesLoaded() || !stage.canPlace(block)) return false;
+        if (!block.getChunk().isEntitiesLoaded() || !stage.canPlace(block)) return "Leave space above the soil.";
+        final int height = stages.stream().mapToInt(s -> s.model().getShape().getHeight()).max().orElseThrow();
+        for (int dy = 1; dy <= height; dy += 1) {
+            if (block.getY() + dy >= block.getWorld().getMaxHeight()
+                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, block.getRelative(0, dy, 0))) {
+                return "This crop needs room to grow outside protected areas.";
+            }
+        }
         blockRegistry().getPlacements().place(block, blockType);
         stage.placeParts(block, blockType);
         stage.ensureDisplay(block);
-        return true;
+        return null;
     }
 
     @Override
