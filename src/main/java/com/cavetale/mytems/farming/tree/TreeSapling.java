@@ -37,6 +37,13 @@ final class TreeSapling {
         return Farming.seasons().endedAfter(since, now, window -> !leafySeason(window));
     }
 
+    static boolean completedDay(final PersistentDataContainer tag, final Instant now) {
+        if (!FarmingKeys.GROWTH_START.has(tag) || !FarmingKeys.HYDRATED.getBoolean(tag)) return false;
+        final Instant due = FarmingKeys.GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY);
+        final Instant hydratedUntil = FarmingKeys.LAST_DRINK.getInstant(tag).plus(WATERING.getDrinkInterval());
+        return !now.isBefore(due) && !due.isAfter(hydratedUntil);
+    }
+
     void advance(final PlacedBlock placement, final Part root, final Farmland farmland,
                  final int age, final Instant now, final boolean forced) {
         final Block soil = placement.block();
@@ -47,11 +54,9 @@ final class TreeSapling {
         final boolean inSeason = rules.canGrow(Climate.of(soil), Farming.seasons().current(now).season());
         final boolean suitable = inSeason && room && above.getLightFromSky() >= MINIMUM_SKY_LIGHT;
         final PersistentDataContainer tag = placement.getTag();
-        final Instant started = FarmingKeys.GROWTH_START.getInstant(tag);
-        final Instant due = started.plus(CropTick.GROWTH_DAY);
-        final boolean continuousSeason = !missedLeaflessSeason(started, now);
-        final boolean completed = FarmingKeys.GROWTH_START.has(tag) && suitable && continuousSeason && FarmingKeys.HYDRATED.getBoolean(tag)
-            && !now.isBefore(due) && !due.isAfter(FarmingKeys.LAST_DRINK.getInstant(tag).plus(WATERING.getDrinkInterval()));
+        final boolean continuousSeason = FarmingKeys.GROWTH_START.has(tag)
+            && !missedLeaflessSeason(FarmingKeys.GROWTH_START.getInstant(tag), now);
+        final boolean completed = suitable && continuousSeason && completedDay(tag, now);
         final PersistentDataContainer updated = placement.editTag(writable -> {
                 final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, now, WATERING, FarmlandWater.isRaining(soil, null));
                 final boolean growing = suitable && FarmingKeys.HYDRATED.getBoolean(writable);

@@ -1,10 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.farming.fruiting.FruitingRequirement;
-import java.lang.reflect.Proxy;
 import java.time.Duration;
-import java.util.HashMap;
-import java.util.Map;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
@@ -13,19 +10,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public final class FruitingRequirementTest {
-    private static PersistentDataContainer tag() {
-        final Map<Object, Object> values = new HashMap<>();
-        return (PersistentDataContainer) Proxy.newProxyInstance(PersistentDataContainer.class.getClassLoader(),
-            new Class<?>[] {PersistentDataContainer.class}, (proxy, method, args) -> switch (method.getName()) {
-            case "getOrDefault" -> values.getOrDefault(args[0], args[2]);
-            case "set" -> values.put(args[0], args[2]);
-            default -> throw new AssertionError(method);
-            });
-    }
-
     private static void checkCost(final PlantVariety variety, final FarmingKeys key, final int cost) {
         final FruitingRequirement requirement = variety.getFruiting();
-        final PersistentDataContainer tag = tag();
+        final PersistentDataContainer tag = FarmingTestData.tag();
         key.setInt(tag, cost - 1);
         assertFalse(requirement.isSatisfied(tag));
         key.setInt(tag, cost * 2);
@@ -50,7 +37,7 @@ public final class FruitingRequirementTest {
     @Test
     public void rainRetainsPartialCharges() {
         final FruitingRequirement tea = PlantVariety.SUNSET_TEA.getFruiting();
-        final PersistentDataContainer tag = tag();
+        final PersistentDataContainer tag = FarmingTestData.tag();
         FarmingKeys.RAIN_MILLIS.setLong(tag, Duration.ofMinutes(6).toMillis());
         assertTrue(tea.isSatisfied(tag));
         tea.consume(tag);
