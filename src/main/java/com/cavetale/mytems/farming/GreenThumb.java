@@ -135,9 +135,13 @@ public final class GreenThumb implements Mytem {
             return lines;
         }
         if (rules instanceof NetherWartRules wart) {
-            lines.add((wart.warm(soil) ? "Warm enough" : "Too cold") + " · Lava source within "
-                      + wart.lavaRadius() + " blocks at soil level or one below");
-            if (plant.isRipe(tag)) lines.add("Ready to harvest with a left-click.");
+            if (plant.isRipe(tag)) {
+                lines.add("Ready to harvest with a left-click.");
+            } else if (!wart.habitat().allows(soil)) {
+                lines.add("Needs " + wart.habitat().description() + ".");
+            } else {
+                lines.add(NetherWartRules.hasLavaSource(soil) ? "Warm enough." : "Needs a lava source next to the soul sand. Diagonals count.");
+            }
             return lines;
         }
         final SeasonalCropRules seasonal = (SeasonalCropRules) rules;

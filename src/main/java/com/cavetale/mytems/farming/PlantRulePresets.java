@@ -19,9 +19,9 @@ final class PlantRulePresets {
 
     static final GlowrootRules GLOWROOT = new GlowrootRules(30, 12, new HarvestYield(2, 4));
 
-    static final NetherWartRules ASHEN_NETHER_WART = new NetherWartRules(4, 24, new HarvestYield(2, 4));
-    static final NetherWartRules GLOOMROT_NETHER_WART = new NetherWartRules(3, 24, new HarvestYield(2, 4));
-    static final NetherWartRules INFERNAL_NETHER_WART = new NetherWartRules(2, 24, new HarvestYield(2, 4));
+    static final NetherWartRules ASHEN_NETHER_WART = new NetherWartRules(NetherWartRules.Habitat.BASALT_DELTAS, 24, new HarvestYield(2, 4));
+    static final NetherWartRules GLOOMROT_NETHER_WART = new NetherWartRules(NetherWartRules.Habitat.HOT_OVERWORLD, 24, new HarvestYield(2, 4));
+    static final NetherWartRules INFERNAL_NETHER_WART = new NetherWartRules(NetherWartRules.Habitat.NETHER, 24, new HarvestYield(2, 4));
 
     static final MushroomRules PORTOBELLO_MUSHROOM = new MushroomRules(
         SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING, SUMMER, FALL, WINTER), 7, 18, 6, new HarvestYield(2, 4));

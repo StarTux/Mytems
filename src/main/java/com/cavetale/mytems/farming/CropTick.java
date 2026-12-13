@@ -48,7 +48,7 @@ public final class CropTick {
         }
         if (rules instanceof NetherWartRules wart) {
             if (plant.isRipe(tag)) return false;
-            return advance(tag, wart.warm(block));
+            return advance(tag, wart.habitat().allows(block) && NetherWartRules.hasLavaSource(block));
         }
         return updateSeasonal(tag, (SeasonalCropRules) rules);
     }

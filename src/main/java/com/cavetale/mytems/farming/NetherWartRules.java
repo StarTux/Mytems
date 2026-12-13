@@ -2,10 +2,32 @@ package com.cavetale.mytems.farming;
 
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Biome;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.Levelled;
 
-public record NetherWartRules(int lavaRadius, int growthDays, HarvestYield yield) implements CropRules {
+public record NetherWartRules(Habitat habitat, int growthDays, HarvestYield yield) implements CropRules {
+    public enum Habitat {
+        HOT_OVERWORLD, NETHER, BASALT_DELTAS;
+
+        String description() {
+            return switch (this) {
+            case HOT_OVERWORLD -> "a hot Overworld climate";
+            case NETHER -> "the Nether";
+            case BASALT_DELTAS -> "the Nether's Basalt Deltas";
+            };
+        }
+
+        boolean allows(final Block soil) {
+            final World.Environment environment = soil.getWorld().getEnvironment();
+            return switch (this) {
+            case HOT_OVERWORLD -> environment == World.Environment.NORMAL && Climate.of(soil) == Climate.HOT;
+            case NETHER -> environment == World.Environment.NETHER;
+            case BASALT_DELTAS -> environment == World.Environment.NETHER && soil.getBiome() == Biome.BASALT_DELTAS;
+            };
+        }
+    }
+
     @Override
     public boolean accepts(final Material soil) {
         return soil == Material.SOUL_SAND;
@@ -16,15 +38,15 @@ public record NetherWartRules(int lavaRadius, int growthDays, HarvestYield yield
         return 0;
     }
 
-    public boolean warm(final Block soil) {
+    static boolean hasLavaSource(final Block soil) {
         final World world = soil.getWorld();
-        if (world.getEnvironment() != World.Environment.NETHER) return false;
-        for (int dx = -lavaRadius; dx <= lavaRadius; dx += 1) {
-            for (int dz = -lavaRadius; dz <= lavaRadius; dz += 1) {
-                if (dx * dx + dz * dz > lavaRadius * lavaRadius) continue;
+        for (int dx = -1; dx <= 1; dx += 1) {
+            for (int dz = -1; dz <= 1; dz += 1) {
                 if (!world.isChunkLoaded((soil.getX() + dx) >> 4, (soil.getZ() + dz) >> 4)) continue;
-                for (int dy = 0; dy >= -1; dy -= 1) {
-                    if (soil.getY() + dy < world.getMinHeight()) continue;
+                for (int dy = -1; dy <= 1; dy += 1) {
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    final int y = soil.getY() + dy;
+                    if (y < world.getMinHeight() || y >= world.getMaxHeight()) continue;
                     final Block block = soil.getRelative(dx, dy, dz);
                     if (block.getType() == Material.LAVA && block.getBlockData() instanceof Levelled lava
                         && lava.getLevel() == 0) return true;

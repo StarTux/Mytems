@@ -91,8 +91,8 @@ public final class PlantingItem implements Mytem {
                                          + " after " + rules.growthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof NetherWartRules rules) {
                     lore.add(empty());
-                    lore.addAll(wrapLore("Plant on soul sand in the Nether. Keep a lava source within "
-                                         + rules.lavaRadius() + " blocks at soil level or one block below."
+                    lore.addAll(wrapLore("Plant on soul sand in " + rules.habitat().description() + "."
+                                         + " Keep a lava source touching the soul sand, even diagonally."
                                          + " Left-click the soil to harvest " + rules.yield().describe()
                                          + " after " + rules.growthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof MushroomRules rules) {
@@ -196,7 +196,12 @@ public final class PlantingItem implements Mytem {
             }
             if (root.getY() + 1 >= root.getWorld().getMaxHeight()
                 || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(BlockFace.UP))) return;
-        } else if (variety.getRules() instanceof SpicyFigRules || variety.getRules() instanceof NetherWartRules) {
+        } else if (variety.getRules() instanceof NetherWartRules wart) {
+            if (!wart.habitat().allows(root)) {
+                denyPlanting(player, "This crop grows in " + wart.habitat().description() + ".");
+                return;
+            }
+        } else if (variety.getRules() instanceof SpicyFigRules) {
             if (environment != World.Environment.NETHER) {
                 denyPlanting(player, "This crop grows in the Nether.");
                 return;
