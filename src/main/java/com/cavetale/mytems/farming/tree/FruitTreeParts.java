@@ -89,7 +89,7 @@ final class FruitTreeParts {
                     incomplete = true;
                     continue;
                 }
-                if (!neighbor.getWorld().isChunkGenerated(neighbor.getX() >> 4, neighbor.getZ() >> 4)) continue;
+                loadGenerated(neighbor);
             }
             final Part child = find(neighbor);
             if (child != null && parent.tree().equals(child.tree()) && block.equals(child.parent())) result.add(child);
@@ -123,6 +123,13 @@ final class FruitTreeParts {
             throw new IllegalArgumentException("Tree parts must point to a neighboring parent");
         }
         return 1 << (dx + 1 + (dy + 1) * 3 + (dz + 1) * 9);
+    }
+
+    /** Populate the placement registry through ChunkLoadEvent without retaining a plugin ticket. */
+    static void loadGenerated(final Block block) {
+        final int x = block.getX() >> 4;
+        final int z = block.getZ() >> 4;
+        if (block.getWorld().isChunkGenerated(x, z)) block.getWorld().getChunkAt(x, z);
     }
 
     static boolean loaded(final Block block) {

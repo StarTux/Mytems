@@ -88,7 +88,6 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     private static final NamespacedKey LOGS_GROWN = key("orchard_logs_grown");
     private static final NamespacedKey BRANCH_MISSES = key("orchard_branch_misses");
     private static final NamespacedKey BRANCH_TRIED = key("orchard_branch_tried");
-    private static final NamespacedKey LEAF_GROWN_AT = key("leaf_grown_at");
     private static final NamespacedKey LAST_LEAF_DROP = key("last_leaf_drop");
 
     private final PlantVariety variety;
@@ -223,7 +222,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             if (sapling != null) parts.replace(sapling, Kind.TRUNK);
             else parts.add(above, root, Kind.TRUNK, 0);
             setLog(above, soil);
-            growLeaf(new GrowthStep(parts.find(above), shoot, Kind.TRUNK_SHOOT, 0), now);
+            growLeaf(new GrowthStep(parts.find(above), shoot, Kind.TRUNK_SHOOT, 0));
             growRoot(firstRoot);
         } else if (nextAge >= GERMINATION_DAY) {
             if (sapling == null) parts.add(above, root, Kind.SAPLING, 0);
@@ -375,6 +374,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         if (!forced && !lastDrop.isBefore(season.startsAt()) && (gradual || !enteringDormancy)
             && now.isBefore(lastDrop.plus(LEAF_DROP_INTERVAL))) return;
         final TreeState state = survey(root);
+        if (state.incomplete) return;
         if (gradual) {
             int removed = 0;
             for (final Part vine : state.vines.reversed()) {
@@ -417,6 +417,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final Block soil = root.block();
         final boolean missedDormancy = !profile.evergreen() && missedWinter(FarmingKeys.GROWTH_START.getInstant(tag), now);
         TreeState state = survey(root);
+        if (state.incomplete) return;
         for (Part part : state.roots) {
             if (part.kind() != Kind.ROOT_LOG) continue;
             parts.replace(part, Kind.ROOT);
@@ -430,7 +431,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final int top = state.logs.stream().mapToInt(log -> log.block().getY()).max().orElse(soil.getY());
         final int crownFloor = soil.getY() + Math.max(1, (top - soil.getY() + 1) / 2);
         // Temporary foliage supports a young trunk. Shed it as the living crown rises.
-        if (profile.shape() == Shape.BRANCHING && !state.incomplete) {
+        if (profile.shape() == Shape.BRANCHING) {
             boolean shed = false;
             for (Part leaf : state.leaves) {
                 if (leaf.block().getY() >= crownFloor || parts.find(leaf.block()) == null) continue;
@@ -445,12 +446,12 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             if (step != null) growRoot(step);
         }
         if (profile.shape() == Shape.ARBOR) {
-            growArbor(site, state, now);
+            growArbor(site, state);
         } else if (profile.shape() != Shape.BRANCHING) {
             final Part tip = trunkTip(state);
-            if (tip != null) growTipCrown(site, tip, now);
+            if (tip != null) growTipCrown(site, tip);
         } else {
-            growCanopy(site, state, crownFloor, top, now);
+            growCanopy(site, state, crownFloor, top);
         }
 
         // Older trees have no history. Only initialize from a complete survey.
@@ -462,7 +463,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             final int maturity = rules.tree().maturationDays();
             nextAge = Math.min(age + 1, maturity);
             final int target = 1 + (nextAge - FIRST_LOG_DAY) * (site.growth().logs() - 1) / (maturity - FIRST_LOG_DAY);
-            if (state.logs.size() < target && logsRemaining(site, state, tag) > 0) growWood(site, state, tag, now);
+            if (state.logs.size() < target && logsRemaining(site, state, tag) > 0) growWood(site, state, tag);
             if (profile.shape() == Shape.ARBOR && top == soil.getY() + site.growth().height()) {
                 growVines(site, state);
             }
@@ -485,7 +486,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         return Math.max(0, site.growth().lifetimeLogLimit() - grown);
     }
 
-    private void growWood(final Site site, final TreeState state, final PersistentDataContainer tag, final Instant now) {
+    private void growWood(final Site site, final TreeState state, final PersistentDataContainer tag) {
         if (!state.shoots.isEmpty()) {
             final Part shoot = state.shoots.getFirst();
             parts.replace(shoot, shoot.kind() == Kind.TRUNK_SHOOT ? Kind.TRUNK : Kind.BRANCH);
@@ -505,7 +506,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
                 for (Part child : parts.children(previousTip, false).parts()) {
                     if (child.kind() == Kind.LEAF) removeSubtree(child, null);
                 }
-                growTipCrown(site, parts.find(shoot.block()), now);
+                growTipCrown(site, parts.find(shoot.block()));
             }
             return;
         }
@@ -514,7 +515,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final Part tip = trunkTip(state);
         if (tip == null) {
             final Block base = soil.getRelative(BlockFace.UP);
-            if (woodRoom(site, base)) growShoot(new GrowthStep(site.root(), base, Kind.TRUNK_SHOOT, 0), now);
+            if (woodRoom(site, base)) growShoot(new GrowthStep(site.root(), base, Kind.TRUNK_SHOOT, 0));
             return;
         }
 
@@ -522,16 +523,16 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final boolean canRise = above.getY() - soil.getY() <= site.growth().height() && woodRoom(site, above);
         if (profile.shape() != Shape.BRANCHING) {
             if (canRise) {
-                growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0), now);
+                growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0));
             } else if (profile.shape() == Shape.ARBOR && tip.block().getY() == soil.getY() + site.growth().height()) {
-                growArborBranch(site, state, tip, now);
+                growArborBranch(site, state, tip);
             }
             return;
         }
 
         final GrowthStep newBranch = tryBranch(site, tip);
         if (newBranch != null) {
-            growShoot(newBranch, now);
+            growShoot(newBranch);
             return;
         }
         final Set<Block> extended = new HashSet<>();
@@ -546,13 +547,13 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         }
 
         if (canRise && (limbs.isEmpty() || ThreadLocalRandom.current().nextBoolean())) {
-            growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0), now);
+            growShoot(new GrowthStep(tip, above, Kind.TRUNK_SHOOT, 0));
         } else if (!limbs.isEmpty()) {
-            growShoot(choose(limbs), now);
+            growShoot(choose(limbs));
         }
     }
 
-    private void growArbor(final Site site, final TreeState state, final Instant now) {
+    private void growArbor(final Site site, final TreeState state) {
         final Part tip = trunkTip(state);
         if (tip == null) return;
         final List<GrowthStep> leaves = new ArrayList<>();
@@ -571,12 +572,12 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         int added = 0;
         for (final GrowthStep leaf : leaves) {
             if (!isFree(leaf.block())) continue;
-            growLeaf(leaf, now);
+            growLeaf(leaf);
             if (++added == 4) break;
         }
     }
 
-    private void growArborBranch(final Site site, final TreeState state, final Part tip, final Instant now) {
+    private void growArborBranch(final Site site, final TreeState state, final Part tip) {
         final List<GrowthStep> steps = new ArrayList<>();
         for (final BlockFace face : HORIZONTAL) {
             Part parent = tip;
@@ -593,7 +594,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
                 parent = branch;
             }
         }
-        if (!steps.isEmpty()) growShoot(choose(steps), now);
+        if (!steps.isEmpty()) growShoot(choose(steps));
     }
 
     private void growVines(final Site site, final TreeState state) {
@@ -741,13 +742,13 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             && block.getType() == profile.leaves();
     }
 
-    private void growShoot(final GrowthStep step, final Instant now) {
+    private void growShoot(final GrowthStep step) {
         final Part leaf = parts.find(step.block());
         if (leaf != null) removeSubtree(leaf, null);
-        growLeaf(step, now);
+        growLeaf(step);
     }
 
-    private void growTipCrown(final Site site, final Part tip, final Instant now) {
+    private void growTipCrown(final Site site, final Part tip) {
         int added = 0;
         final List<List<Vec3i>> paths = switch (profile.shape()) {
         case PALM -> PalmCrown.fronds(profile.limbLength(), tip.tree());
@@ -760,7 +761,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
                 final Block target = tip.block().getRelative(offset.x, offset.y, offset.z);
                 if (target.getY() <= site.root().block().getY() || !site.allows(target)) break;
                 if (isFree(target)) {
-                    growLeaf(new GrowthStep(parent, target, Kind.LEAF, 0), now);
+                    growLeaf(new GrowthStep(parent, target, Kind.LEAF, 0));
                     added += 1;
                     if (added == 4) return;
                     break;
@@ -773,7 +774,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         }
     }
 
-    private void growCanopy(final Site site, final TreeState state, final int floor, final int top, final Instant now) {
+    private void growCanopy(final Site site, final TreeState state, final int floor, final int top) {
         // Give each height its own share. Older, lower limbs cannot spend the
         // new leader's foliage allowance before that leader has grown.
         final int layers = top + 3 - floor;
@@ -802,7 +803,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         for (GrowthStep step : options) {
             final int i = step.block().getY() - floor;
             if (room[i] <= 0 || !isFree(step.block())) continue;
-            growLeaf(step, now);
+            growLeaf(step);
             room[i] -= 1;
             added += 1;
             if (added == 4) return;
@@ -824,15 +825,11 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         }
     }
 
-    private void growLeaf(final GrowthStep step, final Instant now) {
+    private void growLeaf(final GrowthStep step) {
         parts.add(step.block(), step.parent(), step.kind(), step.remaining());
         final Leaves data = (Leaves) profile.leaves().createBlockData();
         data.setPersistent(true);
         step.block().setBlockData(data, false);
-        placements().editTag(step.block(), tag -> {
-                tag.set(LEAF_GROWN_AT, PersistentDataType.LONG, now.toEpochMilli());
-                return true;
-            });
     }
 
     private void setLog(final Block block, final Block parent) {
@@ -972,8 +969,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     /** Detach the cut immediately. Keep descendants marked until their layer breaks. */
     private void breakFrom(final Part cut, final boolean noDrops) {
         if (cut.parent() != null && !loaded(cut.parent())) {
-            final Block parent = cut.parent();
-            parent.getWorld().loadChunk(parent.getX() >> 4, parent.getZ() >> 4, false);
+            FruitTreeParts.loadGenerated(cut.parent());
         }
         List<Part> layer = List.of(cut);
         long delay = 0L;
@@ -1071,16 +1067,8 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             reconcileSapling(placement, age);
         } else if (part.kind().isVine()) {
             PlantSegments.render(placement, vineModel(part));
-        } else if (block.getType() == profile.leaves()) {
-            final Instant now = Instant.now();
-            final Instant grown = Instant.ofEpochMilli(tag.getOrDefault(LEAF_GROWN_AT, PersistentDataType.LONG, 0L));
-            final SeasonCycle.Window season = Farming.seasons().current(now);
-            if (!profile.evergreen() && season != null && (season.season().getSeason() == Season.WINTER || missedWinter(grown, now))
-                && !GrowthLock.isLocked(placement)) {
-                removeSubtree(part, null);
-            } else if (tag.has(FRUIT)) {
-                reconcileDisplay(placement, variety.getHarvestItem().createItemStack(), false);
-            }
+        } else if (part.kind() == Kind.LEAF && tag.has(FRUIT)) {
+            reconcileDisplay(placement, variety.getHarvestItem().createItemStack(), false);
         }
     }
 
