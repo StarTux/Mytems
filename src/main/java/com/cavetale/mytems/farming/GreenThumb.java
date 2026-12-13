@@ -168,6 +168,11 @@ public final class GreenThumb implements Mytem {
                 lines.add("Harvests remaining " + (1 + lifetime.maxRegrowths() - used));
             }
         }
+        if (plant.getVariety() == PlantVariety.CANDY_GRAPE) {
+            final int sugar = CandyGrape.sugar(tag);
+            lines.add("Sugar " + sugar + "/" + CandyGrape.CAPACITY
+                      + (sugar == 0 && !plant.isRipe(tag) ? " · Right-click the farmland with sugar." : ""));
+        }
         final boolean growing = seasonal.canGrow(climate, season.season());
         lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()
                   + (growing ? " · Growing season" : " · Dormant"));

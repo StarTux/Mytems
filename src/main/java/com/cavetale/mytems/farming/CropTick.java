@@ -91,11 +91,10 @@ public final class CropTick {
     private boolean advance(final PersistentDataContainer tag, final boolean suitable) {
         final CropRules rules = plant.getRules();
         // Credit a completed day before checking for the next drink.
-        final boolean needsWater = rules instanceof FarmlandRules;
-        final boolean grew = suitable && (!needsWater || FarmingKeys.HYDRATED.getBoolean(tag)) && grow(tag);
+        final boolean grew = suitable && hasSupplies(tag) && grow(tag);
         final boolean drank = rules instanceof FarmlandRules field
             && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, now, field.watering());
-        final boolean growing = suitable && (!needsWater || FarmingKeys.HYDRATED.getBoolean(tag)) && !plant.isRipe(tag);
+        final boolean growing = suitable && hasSupplies(tag) && !plant.isRipe(tag);
         if (growing && !FarmingKeys.GROWTH_START.has(tag)) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);
             return true;
@@ -105,6 +104,11 @@ public final class CropTick {
             return true;
         }
         return grew || drank;
+    }
+
+    private boolean hasSupplies(final PersistentDataContainer tag) {
+        if (plant.getRules() instanceof FarmlandRules && !FarmingKeys.HYDRATED.getBoolean(tag)) return false;
+        return plant.getVariety() != PlantVariety.CANDY_GRAPE || CandyGrape.sugar(tag) > 0;
     }
 
     private void resetGrowth(final PersistentDataContainer tag) {
@@ -121,6 +125,9 @@ public final class CropTick {
         final int nextAge = Math.max(0, age) + 1;
         final int nextStage = plant.stageForAge(block, nextAge);
         if (nextStage != oldStage && !plant.getStages().get(nextStage).canPlace(block)) return false;
+        if (nextStage != oldStage && plant.getVariety() == PlantVariety.CANDY_GRAPE) {
+            FarmingKeys.SUGAR.setInt(tag, CandyGrape.sugar(tag) - 1);
+        }
         setStage(tag, nextStage);
         FarmingKeys.AGE.setInt(tag, nextAge);
         FarmingKeys.TOTAL_AGE.setInt(tag, 1 + FarmingKeys.TOTAL_AGE.getInt(tag, 0));

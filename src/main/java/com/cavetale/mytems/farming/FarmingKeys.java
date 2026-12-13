@@ -9,6 +9,7 @@ import static com.cavetale.mytems.MytemsPlugin.namespacedKey;
 public enum FarmingKeys {
     AGE,
     BLUESHELL_POINTS,
+    SUGAR,
     REGROWTHS,
     DORMANCIES,
     LOCKED,

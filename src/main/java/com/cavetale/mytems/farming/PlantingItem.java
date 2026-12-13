@@ -141,6 +141,10 @@ public final class PlantingItem implements Mytem {
         lore.addAll(wrapLore("Plant on farmland with daylight and water every " + (hours == 1 ? "hour" : hours + " hours")
                              + " for a yield of " + rules.yield().describe() + " after "
                              + rules.growthDays() + " hours of growth.", c -> c.color(GRAY)));
+        if (variety == PlantVariety.CANDY_GRAPE) {
+            lore.addAll(wrapLore("Right-click the farmland with sugar to feed the vine. Stores up to "
+                                 + CandyGrape.CAPACITY + " sugar and needs one per growth stage.", c -> c.color(GRAY)));
+        }
         addPlantingWindows(lore, rules.planting());
         lore.add(empty());
         final CropLifetime lifetime = rules.lifetime();

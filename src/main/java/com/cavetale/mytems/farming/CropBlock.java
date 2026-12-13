@@ -175,21 +175,26 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
     @Override
     public void onPlayerInteract(final PlayerInteractEvent event, final PlacedBlock placement) {
         if (event.getHand() != EquipmentSlot.HAND || event.useInteractedBlock() == Event.Result.DENY) return;
-        if (!rules.doesRegrow() && event.getAction() == Action.LEFT_CLICK_BLOCK) harvest(event, placement);
+        if (!rules.doesRegrow() && event.getAction() == Action.LEFT_CLICK_BLOCK) interact(event, placement);
     }
 
     @Override
     public void onUnhandledRightClick(final PlayerInteractEvent event, final PlacedBlock placement) {
-        if (event.getHand() == EquipmentSlot.HAND && rules.doesRegrow()) harvest(event, placement);
+        if (event.getHand() == EquipmentSlot.HAND && rules.doesRegrow()) interact(event, placement);
     }
 
-    private void harvest(final PlayerInteractEvent event, final PlacedBlock placement) {
+    private void interact(final PlayerInteractEvent event, final PlacedBlock placement) {
         final Block block = placement.root();
         if (block == null || !block.getChunk().isEntitiesLoaded() || !rules.accepts(block.getType())) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) return;
-        final PersistentDataContainer tag = blockRegistry().getPlacements().getTag(block);
-        final Instant now = Instant.now();
-        if (tag == null || !canHarvest(tag, block, now)) return;
+        final PlacedBlock root = PlacedBlock.at(block);
+        if (root == null || root.type() != blockType) return;
+        final PersistentDataContainer tag = root.getTag();
+        if (variety == PlantVariety.CANDY_GRAPE && !isRipe(tag) && !FarmingKeys.LOCKED.getBoolean(tag)) {
+            CandyGrape.feed(event, root);
+            return;
+        }
+        if (!canHarvest(tag, block, Instant.now())) return;
         final int oldIndex = stageIndex(tag);
         final int regrowths = FarmingKeys.REGROWTHS.getInt(tag, 0);
         if (rules.doesRegrow() && (!(rules instanceof SeasonalCropRules seasonal)
