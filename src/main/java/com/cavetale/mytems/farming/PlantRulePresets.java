@@ -3,6 +3,7 @@ package com.cavetale.mytems.farming;
 import com.cavetale.mytems.farming.season.SeasonSchedule;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitProductionRules;
+import com.cavetale.mytems.farming.tree.FruitTreeProfile;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import com.cavetale.mytems.farming.tree.TreeGrowthRules;
 import java.util.Map;
@@ -181,47 +182,50 @@ final class PlantRulePresets {
             HOT, SeasonWindow.growthWindows(SPRING))),
         WateringNeed.MODERATE, 30, 14, PERENNIAL, new HarvestYield(3, 6));
 
-    static final FruitTreeRules APPLE = new FruitTreeRules(
+    static final FruitTreeRules APPLE = new FruitTreeRules(FruitTreeProfile.OAK,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, SUMMER, FALL), 180),
         new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE, COOL), SPRING, FALL), 8));
 
-    static final FruitTreeRules AVOCADO = new FruitTreeRules(
+    static final FruitTreeRules AVOCADO = new FruitTreeRules(FruitTreeProfile.AVOCADO,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 270),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 8));
 
-    static final FruitTreeRules KIWI = new FruitTreeRules(
+    static final FruitTreeRules KIWI = new FruitTreeRules(FruitTreeProfile.ARBOR,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING, SUMMER, FALL), 120),
         new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE, HOT), SUMMER, FALL), 8));
 
-    static final FruitTreeRules BANANA = new FruitTreeRules(
+    static final FruitTreeRules BANANA = new FruitTreeRules(FruitTreeProfile.BANANA,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 120),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 8, 3));
 
-    static final FruitTreeRules CHERRY = new FruitTreeRules(
+    static final FruitTreeRules CHERRY = new FruitTreeRules(FruitTreeProfile.CHERRY,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER), 180),
         new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER), 8));
 
-    static final FruitTreeRules COCONUT = new FruitTreeRules(
+    static final FruitTreeRules DWARF_COCONUT = new FruitTreeRules(FruitTreeProfile.DWARF_PALM,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 365),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 8));
 
-    static final FruitTreeRules LEMON = new FruitTreeRules(
+    static final FruitTreeRules GIANT_COCONUT = new FruitTreeRules(FruitTreeProfile.GIANT_PALM,
+        DWARF_COCONUT.tree(), DWARF_COCONUT.fruit());
+
+    static final FruitTreeRules LEMON = new FruitTreeRules(FruitTreeProfile.CITRUS,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 180),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 8));
 
-    static final FruitTreeRules OLIVE = new FruitTreeRules(
+    static final FruitTreeRules OLIVE = new FruitTreeRules(FruitTreeProfile.OLIVE,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 270),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 8));
 
-    static final FruitTreeRules ORANGE = new FruitTreeRules(
+    static final FruitTreeRules ORANGE = new FruitTreeRules(FruitTreeProfile.CITRUS,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 180),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 8));
 
-    static final FruitTreeRules PLUM = new FruitTreeRules(
+    static final FruitTreeRules PLUM = new FruitTreeRules(FruitTreeProfile.PLUM,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE), SUMMER), 180),
         new FruitProductionRules(SeasonSchedule.of(Set.of(TEMPERATE), SUMMER), 8));
 
-    static final FruitTreeRules COCOA = new FruitTreeRules(
+    static final FruitTreeRules COCOA = new FruitTreeRules(FruitTreeProfile.COCOA,
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 365),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 8));
 

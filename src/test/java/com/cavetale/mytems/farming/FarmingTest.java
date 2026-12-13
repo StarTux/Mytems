@@ -7,6 +7,7 @@ import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTree;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
+import com.cavetale.mytems.farming.tree.TreeGrowthRules;
 import io.papermc.paper.world.MoonPhase;
 import java.time.Duration;
 import java.time.Instant;
@@ -231,6 +232,11 @@ public final class FarmingTest {
             assertEquals(implemented, tree != null);
             if (tree != null) assertTrue(trees.add(tree));
         }
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void maturityMustFollowTheFirstLog() {
+        new TreeGrowthRules(PlantRulePresets.APPLE.tree().planting(), TreeGrowthRules.FIRST_LOG_DAY);
     }
 
     @Test

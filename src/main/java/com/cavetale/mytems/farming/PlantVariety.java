@@ -56,7 +56,7 @@ public enum PlantVariety {
     DENT_CORN(CropGroup.CORN, Mytems.DENT_CORN, Mytems.DENT_CORN_SEEDS, PlantRulePresets.CORN,
          PlantModel.DENT_CORN_0, PlantModel.DENT_CORN_1, PlantModel.DENT_CORN_2,
          PlantModel.DENT_CORN_3, PlantModel.DENT_CORN_4, PlantModel.DENT_CORN_5),
-    DWARF_COCONUT(CropGroup.COCONUT, Mytems.DWARF_COCONUT, Mytems.DWARF_COCONUT_SEEDS, PlantRulePresets.COCONUT),
+    DWARF_COCONUT(CropGroup.COCONUT, Mytems.DWARF_COCONUT, Mytems.DWARF_COCONUT_SEEDS, PlantRulePresets.DWARF_COCONUT),
     ETHEREAL_CHORUS_FRUIT(CropGroup.CHORUS, Mytems.ETHEREAL_CHORUS_FRUIT, Mytems.ETHEREAL_CHORUS_FRUIT_SEEDS, PlantRulePresets.ETHEREAL_CHORUS_FRUIT,
          PlantModel.ETHEREAL_CHORUS_FRUIT_0, PlantModel.ETHEREAL_CHORUS_FRUIT_1,
          PlantModel.ETHEREAL_CHORUS_FRUIT_2, PlantModel.ETHEREAL_CHORUS_FRUIT_3,
@@ -74,7 +74,7 @@ public enum PlantVariety {
     GARDEN_CUCUMBER(CropGroup.CUCUMBER, Mytems.GARDEN_CUCUMBER, Mytems.GARDEN_CUCUMBER_SEEDS, PlantRulePresets.CUCUMBER,
          PlantModel.GARDEN_CUCUMBER_0, PlantModel.GARDEN_CUCUMBER_1, PlantModel.GARDEN_CUCUMBER_2,
          PlantModel.GARDEN_CUCUMBER_3),
-    GIANT_COCONUT(CropGroup.COCONUT, Mytems.GIANT_COCONUT, Mytems.GIANT_COCONUT_SEEDS, PlantRulePresets.COCONUT,
+    GIANT_COCONUT(CropGroup.COCONUT, Mytems.GIANT_COCONUT, Mytems.GIANT_COCONUT_SEEDS, PlantRulePresets.GIANT_COCONUT,
          PlantModel.GIANT_COCONUT_SAPLING),
     GLOBE_EGGPLANT(CropGroup.EGGPLANT, Mytems.GLOBE_EGGPLANT, Mytems.GLOBE_EGGPLANT_SEEDS, PlantRulePresets.EGGPLANT,
          PlantModel.GLOBE_EGGPLANT_0, PlantModel.GLOBE_EGGPLANT_1, PlantModel.GLOBE_EGGPLANT_2,
@@ -263,7 +263,7 @@ public enum PlantVariety {
         this.cropModels = rules instanceof CropRules ? List.of(models) : List.of();
         this.saplingModels = rules instanceof FruitTreeRules ? List.of(models) : List.of();
         if (rules instanceof CropRules && cropModels.isEmpty()) throw new IllegalArgumentException("Missing crop models for " + name());
-        if (rules == null && models.length != 0) throw new IllegalArgumentException("Models without plant rules for " + name());
+        if (rules == null) throw new IllegalArgumentException("Missing plant rules for " + name());
     }
 
     public static PlantVariety find(final String name) {

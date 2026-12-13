@@ -36,7 +36,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import lombok.RequiredArgsConstructor;
 import org.bukkit.Axis;
 import org.bukkit.Bukkit;
 import org.bukkit.Effect;
@@ -65,6 +64,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Transformation;
 import org.bukkit.util.Vector;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
+import static com.cavetale.mytems.farming.tree.TreeGrowthRules.FIRST_LOG_DAY;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.FRUIT;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.key;
@@ -72,10 +72,8 @@ import static com.cavetale.mytems.farming.tree.FruitTreeParts.loaded;
 import static com.cavetale.mytems.farming.CropTick.MINIMUM_SKY_LIGHT;
 
 /** An orchard tree with independently owned roots, wood, foliage, and fruit. */
-@RequiredArgsConstructor
 public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     private static final int GERMINATION_DAY = 3;
-    private static final int FIRST_LOG_DAY = 14;
     private static final Duration LEAF_DROP_INTERVAL = Duration.ofHours(1);
     private static final int FALL_LEAVES_PER_TICK = 8;
     private static final WateringNeed WATERING = WateringNeed.MODERATE;
@@ -95,6 +93,12 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     private final FruitTreeProfile profile;
     private BlockType blockType;
     private FruitTreeParts parts;
+
+    public FruitTree(final PlantVariety variety, final FruitTreeRules rules) {
+        this.variety = variety;
+        this.rules = rules;
+        this.profile = rules.profile();
+    }
 
     public void register(final BlockRegistry registry) {
         blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
@@ -199,7 +203,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final Instant started = FarmingKeys.GROWTH_START.getInstant(tag);
         final Instant due = started.plus(CropTick.GROWTH_DAY);
         final boolean continuousSeason = !missedLeaflessSeason(started, now);
-        final boolean completed = suitable && continuousSeason && FarmingKeys.HYDRATED.getBoolean(tag)
+        final boolean completed = FarmingKeys.GROWTH_START.has(tag) && suitable && continuousSeason && FarmingKeys.HYDRATED.getBoolean(tag)
             && !now.isBefore(due) && !due.isAfter(FarmingKeys.LAST_DRINK.getInstant(tag).plus(WATERING.getDrinkInterval()));
         final PersistentDataContainer updated = placement.editTag(writable -> {
                 final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, now, WATERING, FarmlandWater.isRaining(soil, null));
