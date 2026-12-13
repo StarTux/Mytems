@@ -77,6 +77,13 @@ public final class PlantingItem implements Mytem {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on end stone in the End. Left-click the soil to harvest "
                                          + rules.yield().describe() + " after " + rules.growthDays() + " hours.", c -> c.color(GRAY)));
+                } else if (variety.getRules() instanceof PitayaRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant on sand or red sand in daylight with two blocks of space. No watering needed."
+                                         + " Right-click the sand to harvest " + rules.yield().describe() + " after "
+                                         + rules.growthDays() + " hours. Regrows in " + rules.regrowthDays() + " hours."
+                                         + " Keeps its growth in the off-season.", c -> c.color(GRAY)));
+                    addPlantingWindows(lore, rules.planting());
                 } else if (variety.getRules() instanceof DragonbloomRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on sand or red sand in a hot Overworld climate. Needs daylight and two blocks of space."
@@ -186,9 +193,6 @@ public final class PlantingItem implements Mytem {
                 denyPlanting(player, "Midnight Dragonbloom needs a hot Overworld climate.");
                 return;
             }
-            if (root.getY() + 2 >= root.getWorld().getMaxHeight()
-                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(0, 1, 0))
-                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(0, 2, 0))) return;
         } else if (variety.getRules() instanceof GlowrootRules) {
             if (environment != World.Environment.NORMAL) {
                 denyPlanting(player, "Glowroot grows in the Overworld.");
@@ -234,6 +238,11 @@ public final class PlantingItem implements Mytem {
                 denyPlanting(player, reason);
                 return;
             }
+        }
+        if (variety.getRules() instanceof PitayaRules || variety.getRules() instanceof DragonbloomRules) {
+            if (root.getY() + 2 >= root.getWorld().getMaxHeight()
+                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(0, 1, 0))
+                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(0, 2, 0))) return;
         }
         if (plant != null) {
             if (!plant.plant(root)) return;

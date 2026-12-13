@@ -116,9 +116,9 @@ final class PlantRulePresets {
         SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING, SUMMER),
         SeasonSchedule.growth(SPRING, SUMMER), WateringNeed.THIRSTY, 24, 6, false, new HarvestYield(2, 4));
 
-    static final FarmlandRules PITAYA = new FarmlandRules(
+    static final PitayaRules PITAYA = new PitayaRules(
         SeasonSchedule.of(Set.of(HOT), SPRING, SUMMER),
-        SeasonSchedule.growth(SPRING, SUMMER), WateringNeed.HARDY, 84, 12, true, new HarvestYield(1, 3));
+        SeasonSchedule.growth(SPRING, SUMMER), 84, 12, new HarvestYield(1, 3));
 
     static final FarmlandRules GRAPE = new FarmlandRules(
         SeasonSchedule.of(Set.of(TEMPERATE, HOT), SPRING),

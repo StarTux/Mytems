@@ -34,6 +34,23 @@ public final class FarmingTest {
     }
 
     @Test
+    public void pitayasGrowOnSandWithoutWater() {
+        for (PlantVariety variety : EnumSet.of(PlantVariety.RED_PITAYA, PlantVariety.YELLOW_PITAYA)) {
+            final PitayaRules rules = (PitayaRules) variety.getRules();
+            assertTrue(rules.accepts(Material.SAND));
+            assertTrue(rules.accepts(Material.RED_SAND));
+            assertFalse(rules.accepts(Material.FARMLAND));
+            assertTrue(rules.planting().allows(Climate.HOT, SeasonWindow.EARLY_SPRING));
+            assertFalse(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SPRING));
+            assertFalse(rules.canGrow(Climate.HOT, SeasonWindow.HIGH_WINTER));
+            assertFalse(rules.allowsLight(0, 15));
+            assertTrue(rules.allowsLight(15, 0));
+            assertTrue(rules.perennial());
+            assertTrue(rules.doesRegrow());
+        }
+    }
+
+    @Test
     public void spicyFigGrowsOnNyliumAndRegrowsFromItsThirdStage() {
         final Farming farming = new Farming();
         farming.enable(new BlockRegistry());

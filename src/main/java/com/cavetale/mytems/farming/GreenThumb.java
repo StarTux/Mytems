@@ -171,6 +171,9 @@ public final class GreenThumb implements Mytem {
             lines.add("Growth will restart on the next tick.");
             return lines;
         }
+        if (rules instanceof PitayaRules pitaya) {
+            lines.add(pitaya.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight");
+        }
         if (rules instanceof FarmlandRules field && soil.getBlockData() instanceof Farmland farmland) {
             final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
                 && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(field.watering().getDrinkInterval()));
