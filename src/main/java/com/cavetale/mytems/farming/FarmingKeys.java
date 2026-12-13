@@ -11,6 +11,7 @@ public enum FarmingKeys {
     BLUESHELL_POINTS,
     SUGAR,
     LIGHTNING_CHARGE,
+    RAIN_MILLIS,
     REGROWTHS,
     DORMANCIES,
     LOCKED,

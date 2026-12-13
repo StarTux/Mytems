@@ -147,6 +147,10 @@ public final class PlantingItem implements Mytem {
         } else if (variety == PlantVariety.TURBO_COFFEE) {
             lore.addAll(wrapLore("Lightning strikes within " + TurboCoffee.RADIUS + " blocks give the bush one charge each."
                                  + " Stores up to " + TurboCoffee.CAPACITY + " charges and uses one per harvest.", c -> c.color(GRAY)));
+        } else if (variety == PlantVariety.SUNSET_TEA) {
+            lore.addAll(wrapLore("Leave the bush exposed to rain. Every " + SunsetTea.PER_HARVEST.toMinutes()
+                                 + " minutes of rain gives one charge. Stores up to " + SunsetTea.CAPACITY
+                                 + " charges and uses one per harvest.", c -> c.color(GRAY)));
         }
         addPlantingWindows(lore, rules.planting());
         lore.add(empty());

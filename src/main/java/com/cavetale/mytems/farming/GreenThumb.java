@@ -181,6 +181,14 @@ public final class GreenThumb implements Mytem {
             if (stage == plant.getStages().size() - 2 && charge == 0) {
                 lines.add("Needs a lightning strike within " + TurboCoffee.RADIUS + " blocks to fruit.");
             }
+        } else if (plant.getVariety() == PlantVariety.SUNSET_TEA) {
+            final long stored = SunsetTea.stored(tag);
+            final long cost = SunsetTea.PER_HARVEST.toMillis();
+            lines.add("Rain charges " + stored / cost + "/" + SunsetTea.CAPACITY + " · 1 per harvest");
+            if (stored < cost * SunsetTea.CAPACITY) {
+                lines.add("Rain toward next charge " + (stored % cost) / 1000 + "/" + SunsetTea.PER_HARVEST.toSeconds() + " seconds");
+            }
+            if (stage == plant.getStages().size() - 2 && stored < cost) lines.add("Needs rain to produce tea leaves.");
         }
         final boolean growing = seasonal.canGrow(climate, season.season());
         lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()

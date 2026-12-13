@@ -46,14 +46,16 @@ record CropStage(PlantModel model, Mytems harvestItem, int emittedLight) {
     void ensureDisplay(final Block root) {
         final List<ItemDisplay> displays = findDisplays(root);
         if (displays.isEmpty()) {
-            root.getWorld().spawn(displayLocation(root), ItemDisplay.class, display -> {
+            final ItemDisplay spawned = root.getWorld().spawn(displayLocation(root), ItemDisplay.class, display -> {
                     final ItemStack plantItem = new ItemStack(Material.SHORT_GRASS);
                     plantItem.setData(DataComponentTypes.ITEM_MODEL, model.getNamespacedKey());
                     display.setItemStack(plantItem);
                     harvestItem.markEntity(display);
                     blockRegistry().getPlacements().getRenderers().bind(display, root);
                 });
+            PlacedBlock.at(root).setCustomData(ItemDisplay.class, spawned);
         } else {
+            PlacedBlock.at(root).setCustomData(ItemDisplay.class, displays.getFirst());
             for (int i = 1; i < displays.size(); i += 1) {
                 displays.get(i).remove();
             }

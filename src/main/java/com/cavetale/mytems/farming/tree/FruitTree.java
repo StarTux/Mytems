@@ -197,7 +197,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final boolean completed = suitable && continuousSeason && FarmingKeys.HYDRATED.getBoolean(tag)
             && !now.isBefore(due) && !due.isAfter(FarmingKeys.LAST_DRINK.getInstant(tag).plus(WATERING.getDrinkInterval()));
         final PersistentDataContainer updated = placement.editTag(writable -> {
-                final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, now, WATERING);
+                final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, now, WATERING, FarmlandWater.isRaining(soil, null));
                 final boolean growing = suitable && FarmingKeys.HYDRATED.getBoolean(writable);
                 if (growing == FarmingKeys.GROWTH_START.has(writable) && (!growing || (continuousSeason && !drank))) return drank;
                 if (growing) FarmingKeys.GROWTH_START.setInstant(writable, now);

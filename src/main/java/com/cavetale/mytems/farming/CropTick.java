@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Farmland;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.persistence.PersistentDataContainer;
 
 @RequiredArgsConstructor
@@ -20,9 +21,13 @@ public final class CropTick {
     private final Instant now;
     private final int oldStage;
     private int newStage;
+    private boolean raining;
 
     void run(final PlacedBlock placement) {
         newStage = oldStage;
+        if (plant.getRules() instanceof FarmlandRules) {
+            raining = FarmlandWater.isRaining(block, placement.getCustomData(ItemDisplay.class));
+        }
         final PersistentDataContainer tag = placement.editTag(this::update);
         if (newStage != oldStage) {
             plant.replaceStage(block, oldStage, newStage);
@@ -85,7 +90,9 @@ public final class CropTick {
 
         final Block above = block.getRelative(0, 1, 0);
         final boolean light = rules.allowsLight(above.getLightFromSky(), above.getLightFromBlocks());
-        return advance(tag, light) || wasHibernating || newSeason;
+        final boolean collected = plant.getVariety() == PlantVariety.SUNSET_TEA
+            && SunsetTea.collect(PlacedBlock.at(block), now, raining);
+        return advance(tag, light) || collected || wasHibernating || newSeason;
     }
 
     private boolean advance(final PersistentDataContainer tag, final boolean suitable) {
@@ -93,7 +100,7 @@ public final class CropTick {
         // Credit a completed day before checking for the next drink.
         final boolean grew = suitable && hasSupplies(tag) && grow(tag);
         final boolean drank = rules instanceof FarmlandRules field
-            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, now, field.watering());
+            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, now, field.watering(), raining);
         final boolean growing = suitable && hasSupplies(tag) && !plant.isRipe(tag);
         if (growing && !FarmingKeys.GROWTH_START.has(tag)) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);
@@ -112,6 +119,7 @@ public final class CropTick {
         return switch (plant.getVariety()) {
         case CANDY_GRAPE -> CandyGrape.sugar(tag) >= CandyGrape.COST;
         case TURBO_COFFEE -> TurboCoffee.charge(tag) > 0;
+        case SUNSET_TEA -> SunsetTea.stored(tag) >= SunsetTea.PER_HARVEST.toMillis();
         default -> true;
         };
     }
@@ -134,6 +142,7 @@ public final class CropTick {
             switch (plant.getVariety()) {
             case CANDY_GRAPE -> FarmingKeys.SUGAR.setInt(tag, CandyGrape.sugar(tag) - CandyGrape.COST);
             case TURBO_COFFEE -> FarmingKeys.LIGHTNING_CHARGE.setInt(tag, TurboCoffee.charge(tag) - 1);
+            case SUNSET_TEA -> SunsetTea.consume(tag);
             default -> { }
             }
         }
