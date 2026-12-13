@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.GameMode;
@@ -133,12 +134,26 @@ public final class PlantingItem implements Mytem {
                              + " for a yield of " + rules.yield().describe() + " after "
                              + rules.growthDays() + " hours of growth.", c -> c.color(GRAY)));
         addPlantingWindows(lore, rules.planting());
-        final String harvest = rules.doesRegrow()
-            ? "Right-click the farmland to harvest and let it regrow."
-            : "Left-click the farmland to harvest.";
         lore.add(empty());
-        lore.addAll(wrapLore(harvest, c -> c.color(GRAY)));
-        if (rules.perennial()) {
+        final CropLifetime lifetime = rules.lifetime();
+        if (rules.doesRegrow()) {
+            lore.addAll(wrapLore("Right-click the farmland to harvest. Regrowth takes " + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
+            if (lifetime.maxRegrowths() != CropLifetime.UNLIMITED) {
+                lore.addAll(wrapLore("Up to " + (1 + lifetime.maxRegrowths()) + " harvests per plant.", c -> c.color(GRAY)));
+            }
+            if (lifetime.regrowthClimates().size() < Climate.values().length) {
+                final String climates = lifetime.regrowthClimates().stream().sorted()
+                    .map(climate -> climate.getDisplayName().toLowerCase(Locale.ROOT))
+                    .collect(Collectors.joining(" or "));
+                lore.addAll(wrapLore("Regrows only in " + climates + " climates.", c -> c.color(GRAY)));
+            }
+        } else {
+            lore.addAll(wrapLore("Left-click the farmland to harvest.", c -> c.color(GRAY)));
+        }
+        if (lifetime.limitedPerennial()) {
+            final int count = lifetime.maxDormancies();
+            lore.addAll(wrapLore("Survives " + count + (count == 1 ? " off-season." : " off-seasons."), c -> c.color(GRAY)));
+        } else if (rules.perennial()) {
             lore.addAll(wrapLore("This plant keeps its growth in the off-season.", c -> c.color(GRAY)));
         }
     }

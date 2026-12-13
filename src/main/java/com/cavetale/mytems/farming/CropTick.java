@@ -72,6 +72,9 @@ public final class CropTick {
         final Instant seasonStart = season.startsAt();
         final boolean newSeason = seasonStart.toEpochMilli() != FarmingKeys.LAST_SEASON_CHECK.getLong(tag, -1);
         if (wasHibernating || skippedOffSeason) {
+            if (rules.lifetime().limitedPerennial()) {
+                FarmingKeys.DORMANCIES.setInt(tag, FarmingKeys.DORMANCIES.getInt(tag, 0) + 1);
+            }
             FarmingKeys.HIBERNATING.remove(tag);
             FarmingKeys.GROWTH_START.remove(tag);
             if (skippedOffSeason && !rules.perennial()) resetGrowth(tag);

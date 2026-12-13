@@ -151,6 +151,22 @@ public final class GreenThumb implements Mytem {
             return lines;
         }
         final Climate climate = Climate.of(soil);
+        final CropLifetime lifetime = seasonal.lifetime();
+        if (plant.expired(tag, soil, now)) {
+            lines.add("This plant has reached the end of its life.");
+            return lines;
+        }
+        if (lifetime.limitedPerennial()) {
+            lines.add("Off-seasons survived " + FarmingKeys.DORMANCIES.getInt(tag, 0) + "/" + lifetime.maxDormancies());
+        }
+        if (rules.doesRegrow()) {
+            final int used = FarmingKeys.REGROWTHS.getInt(tag, 0);
+            if (!lifetime.canRegrow(used, climate)) {
+                lines.add("Final harvest. Replant after picking.");
+            } else if (lifetime.maxRegrowths() != CropLifetime.UNLIMITED) {
+                lines.add("Harvests remaining " + (1 + lifetime.maxRegrowths() - used));
+            }
+        }
         final boolean growing = seasonal.canGrow(climate, season.season());
         lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()
                   + (growing ? " · Growing season" : " · Dormant"));

@@ -11,11 +11,6 @@ public record PitayaRules(SeasonSchedule planting, SeasonSchedule growth,
     }
 
     @Override
-    public boolean perennial() {
-        return true;
-    }
-
-    @Override
     public boolean allowsLight(final int sky, final int block) {
         return sky >= CropTick.MINIMUM_SKY_LIGHT;
     }

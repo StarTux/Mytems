@@ -80,7 +80,13 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
             removePlant(block, index);
             return Duration.ZERO;
         }
-        if (!FarmingKeys.LOCKED.getBoolean(tag)) new CropTick(this, block, now, index).run();
+        if (!FarmingKeys.LOCKED.getBoolean(tag)) {
+            if (expired(tag, block, now)) {
+                removePlant(block, index);
+            } else {
+                new CropTick(this, block, now, index).run();
+            }
+        }
         return rules instanceof DragonbloomRules ? Duration.ZERO : Duration.ofMinutes(1);
     }
 
@@ -186,11 +192,14 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
         final Instant now = Instant.now();
         if (tag == null || !canHarvest(tag, block, now)) return;
         final int oldIndex = stageIndex(tag);
-        if (rules.doesRegrow()) {
+        final int regrowths = FarmingKeys.REGROWTHS.getInt(tag, 0);
+        if (rules.doesRegrow() && (!(rules instanceof SeasonalCropRules seasonal)
+                                   || seasonal.lifetime().canRegrow(regrowths, Climate.of(block)))) {
             final int newAge = rules.growthDays() - rules.regrowthDays();
             final int newIndex = stageForAge(block, newAge);
             if (!stages.get(newIndex).canPlace(block)) return;
             BlockMarker.getTag(block, false, writable -> {
+                    FarmingKeys.REGROWTHS.setInt(writable, regrowths + 1);
                     FarmingKeys.RIPE.setBoolean(writable, false);
                     FarmingKeys.AGE.setInt(writable, newAge);
                     FarmingKeys.GROWTH_STAGE.setInt(writable, newIndex);
@@ -205,8 +214,17 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
         dropCrop(block);
     }
 
+    boolean expired(final PersistentDataContainer tag, final Block block, final Instant now) {
+        if (!(rules instanceof SeasonalCropRules seasonal) || !seasonal.lifetime().limitedPerennial()) return false;
+        if (seasonal.lifetime().canSurviveDormancy(FarmingKeys.DORMANCIES.getInt(tag, 0))) return false;
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        if (season == null) return false;
+        final Climate climate = Climate.of(block);
+        return !seasonal.canGrow(climate, season.season()) || skippedOffSeason(tag, climate, now);
+    }
+
     boolean canHarvest(final PersistentDataContainer tag, final Block block, final Instant now) {
-        if (FarmingKeys.LOCKED.getBoolean(tag) || !isRipe(tag)) return false;
+        if (FarmingKeys.LOCKED.getBoolean(tag) || !isRipe(tag) || expired(tag, block, now)) return false;
         if (rules instanceof DragonbloomRules) return DragonbloomRules.blooms(block.getWorld());
         if (!(rules instanceof SeasonalCropRules seasonal)) return true;
         final Climate climate = Climate.of(block);

@@ -34,6 +34,45 @@ public final class FarmingTest {
     }
 
     @Test
+    public void perennialLifetimeIsIndependentOfHarvestCount() {
+        final CropLifetime lifetime = new CropLifetime(5, 2);
+        assertTrue(lifetime.limitedPerennial());
+        assertTrue(lifetime.canSurviveDormancy(1));
+        assertFalse(lifetime.canSurviveDormancy(2));
+        assertTrue(lifetime.canRegrow(4, Climate.COOL));
+        assertFalse(lifetime.canRegrow(5, Climate.COOL));
+        assertFalse(CropLifetime.ANNUAL.canSurviveDormancy(0));
+        assertTrue(CropLifetime.PERENNIAL.canSurviveDormancy(100));
+    }
+
+    @Test
+    public void limitedHarvestsCountOnlyRegrowths() {
+        for (PlantVariety variety : EnumSet.of(PlantVariety.GREEN_CABBAGE, PlantVariety.GARDEN_CUCUMBER)) {
+            final FarmlandRules rules = (FarmlandRules) variety.getRules();
+            assertTrue(rules.doesRegrow());
+            assertTrue(rules.lifetime().canRegrow(0, Climate.TEMPERATE));
+            assertFalse(rules.lifetime().canRegrow(1, Climate.TEMPERATE));
+        }
+        assertFalse(PlantRulePresets.LETTUCE.doesRegrow());
+        assertTrue(PlantRulePresets.PINEAPPLE.doesRegrow());
+        assertTrue(PlantRulePresets.FALSE_PICKLE.lifetime().canRegrow(1, Climate.HOT));
+    }
+
+    @Test
+    public void someCropsRegrowOnlyInTheirPreferredClimate() {
+        for (PlantVariety variety : EnumSet.of(PlantVariety.GLOBE_EGGPLANT, PlantVariety.GREEN_BELL_PEPPER)) {
+            final FarmlandRules rules = (FarmlandRules) variety.getRules();
+            assertTrue(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
+            assertFalse(rules.lifetime().canRegrow(0, Climate.TEMPERATE));
+            assertTrue(rules.lifetime().canRegrow(1, Climate.HOT));
+        }
+        assertTrue(PlantRulePresets.PIRI_PEPPER.lifetime().canRegrow(0, Climate.TEMPERATE));
+        assertFalse(PlantRulePresets.PIRI_PEPPER.lifetime().canRegrow(0, Climate.HOT));
+        assertTrue(PlantRulePresets.PEPPER.lifetime().canRegrow(0, Climate.TEMPERATE));
+        assertTrue(PlantRulePresets.PEPPER.lifetime().canRegrow(0, Climate.HOT));
+    }
+
+    @Test
     public void pitayasGrowOnSandWithoutWater() {
         for (PlantVariety variety : EnumSet.of(PlantVariety.RED_PITAYA, PlantVariety.YELLOW_PITAYA)) {
             final PitayaRules rules = (PitayaRules) variety.getRules();

@@ -17,11 +17,6 @@ public record MushroomRules(SeasonSchedule planting, int maxLight, int growthDay
     }
 
     @Override
-    public boolean perennial() {
-        return true;
-    }
-
-    @Override
     public boolean accepts(final Material soil) {
         return soil == Material.PODZOL || soil == Material.MYCELIUM || soil == Material.MOSS_BLOCK;
     }
