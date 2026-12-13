@@ -1,8 +1,8 @@
-package com.cavetale.mytems.farming.tree;
+package com.cavetale.mytems.farming.fruiting;
 
 import com.cavetale.mytems.farming.FarmingKeys;
-import com.cavetale.mytems.farming.FruitingRequirement;
 import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.tree.FruitTree;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Color;

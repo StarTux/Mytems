@@ -1,9 +1,11 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.segment;
 
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockRenderers;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.GreenThumb;
+import com.cavetale.mytems.farming.PlantModel;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
 import org.bukkit.Location;

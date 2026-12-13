@@ -1,7 +1,14 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.Mytems;
-import com.cavetale.mytems.farming.tree.BlueshellBanana;
+import com.cavetale.mytems.farming.crop.CropRules;
+import com.cavetale.mytems.farming.fruiting.BlueshellBanana;
+import com.cavetale.mytems.farming.fruiting.CandyGrape;
+import com.cavetale.mytems.farming.fruiting.FruitingRequirement;
+import com.cavetale.mytems.farming.fruiting.SunsetTea;
+import com.cavetale.mytems.farming.fruiting.TurboCoffee;
+import com.cavetale.mytems.farming.segment.GlowBerryRules;
+import com.cavetale.mytems.farming.segment.SeaweedRules;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import java.util.EnumMap;
 import java.util.List;

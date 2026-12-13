@@ -1,5 +1,6 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.crop;
 
+import com.cavetale.mytems.farming.FarmingKeys;
 import java.time.Instant;
 import org.bukkit.Location;
 import org.bukkit.block.Block;

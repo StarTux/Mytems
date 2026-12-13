@@ -1,7 +1,7 @@
 package com.cavetale.mytems.farming.tree;
 
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.mytems.farming.PlantSegments;
+import com.cavetale.mytems.farming.segment.PlantSegments;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import java.util.ArrayList;
@@ -12,7 +12,6 @@ import org.bukkit.Effect;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.type.Cocoa;
 import org.bukkit.persistence.PersistentDataType;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
 import static com.cavetale.mytems.farming.tree.FruitTree.placements;

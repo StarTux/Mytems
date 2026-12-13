@@ -1,5 +1,7 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.crop;
 
+import com.cavetale.mytems.farming.Climate;
+import com.cavetale.mytems.farming.HarvestYield;
 import io.papermc.paper.world.MoonPhase;
 import java.time.Instant;
 import org.bukkit.Material;
@@ -16,11 +18,11 @@ public record DragonbloomRules(int growthDays, int regrowthDays, HarvestYield yi
         return soil == Material.SAND || soil == Material.RED_SAND;
     }
 
-    static boolean blooms(final World world) {
+    public static boolean blooms(final World world) {
         return world.getEnvironment() == World.Environment.NORMAL && blooms(world.getMoonPhase(), world.getTime());
     }
 
-    static boolean blooms(final MoonPhase phase, final long time) {
+    public static boolean blooms(final MoonPhase phase, final long time) {
         return phase == MoonPhase.FULL_MOON && time >= MIDNIGHT && time < ONE_AM;
     }
 

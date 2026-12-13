@@ -1,5 +1,7 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.crop;
 
+import com.cavetale.mytems.farming.HarvestYield;
+import com.cavetale.mytems.farming.PlantRules;
 import java.time.Instant;
 import org.bukkit.Material;
 import org.bukkit.block.Block;

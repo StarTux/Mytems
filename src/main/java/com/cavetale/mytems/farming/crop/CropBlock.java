@@ -1,10 +1,17 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.block.BlockBehavior;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.Climate;
+import com.cavetale.mytems.farming.Farming;
+import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.GrowthLock;
+import com.cavetale.mytems.farming.PlantBehavior;
+import com.cavetale.mytems.farming.PlantModel;
+import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import java.time.Duration;
 import java.time.Instant;
@@ -34,7 +41,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
     private final List<CropStage> stages;
     private final BlockType blockType;
 
-    CropBlock(final BlockRegistry registry, final PlantVariety variety, final CropRules rules) {
+    public CropBlock(final BlockRegistry registry, final PlantVariety variety, final CropRules rules) {
         this.variety = variety;
         this.rules = rules;
         final List<PlantModel> models = variety.getCropModels();
@@ -123,7 +130,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
         return Math.clamp(FarmingKeys.GROWTH_STAGE.getInt(tag, 0), 0, stages.size() - 1);
     }
 
-    int stageForAge(final Block block, final int age) {
+    public int stageForAge(final Block block, final int age) {
         if (rules instanceof DragonbloomRules && age >= rules.growthDays()) {
             return flowerStage(DragonbloomRules.blooms(block.getWorld()));
         }
@@ -135,7 +142,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
     }
 
     /** Reconcile the display independently of the hourly growth timer. */
-    boolean updateFlower(final Block block, final PersistentDataContainer tag) {
+    public boolean updateFlower(final Block block, final PersistentDataContainer tag) {
         if (!(rules instanceof DragonbloomRules)) return false;
         if (tag == null || !isRipe(tag) || FarmingKeys.LOCKED.getBoolean(tag) || !rules.accepts(block.getType())) {
             return false;

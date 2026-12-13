@@ -1,4 +1,4 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.crop;
 
 import java.time.Duration;
 import lombok.Getter;

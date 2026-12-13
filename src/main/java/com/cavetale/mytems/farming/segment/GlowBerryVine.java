@@ -1,10 +1,15 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.segment;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.GrowthLock;
+import com.cavetale.mytems.farming.PlantBehavior;
+import com.cavetale.mytems.farming.PlantModel;
+import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.crop.CropTick;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -28,7 +33,7 @@ public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower 
     private final GlowBerryRules rules;
     private final BlockType type;
 
-    GlowBerryVine(final BlockRegistry registry, final PlantVariety variety, final GlowBerryRules rules) {
+    public GlowBerryVine(final BlockRegistry registry, final PlantVariety variety, final GlowBerryRules rules) {
         this.placements = registry.getPlacements();
         this.variety = variety;
         this.rules = rules;

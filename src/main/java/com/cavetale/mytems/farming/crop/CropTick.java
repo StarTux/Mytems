@@ -1,6 +1,9 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.Climate;
+import com.cavetale.mytems.farming.Farming;
+import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import java.time.Duration;
 import java.time.Instant;

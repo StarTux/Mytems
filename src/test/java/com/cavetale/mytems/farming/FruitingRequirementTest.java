@@ -1,5 +1,6 @@
 package com.cavetale.mytems.farming;
 
+import com.cavetale.mytems.farming.fruiting.FruitingRequirement;
 import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.util.HashMap;

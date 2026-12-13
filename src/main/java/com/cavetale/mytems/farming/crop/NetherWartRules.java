@@ -1,5 +1,7 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.crop;
 
+import com.cavetale.mytems.farming.Climate;
+import com.cavetale.mytems.farming.HarvestYield;
 import java.time.Instant;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -11,7 +13,7 @@ public record NetherWartRules(Habitat habitat, int growthDays, HarvestYield yiel
     public enum Habitat {
         HOT_OVERWORLD, NETHER, BASALT_DELTAS;
 
-        String description() {
+        public String description() {
             return switch (this) {
             case HOT_OVERWORLD -> "a hot Overworld climate";
             case NETHER -> "the Nether";

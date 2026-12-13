@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.crop.CropBlock;
 import org.bukkit.block.Block;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;

@@ -1,6 +1,9 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.fruiting;
 
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.crop.CropBlock;
 import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.Particle;

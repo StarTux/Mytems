@@ -6,16 +6,16 @@ import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.Climate;
-import com.cavetale.mytems.farming.CropTick;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
-import com.cavetale.mytems.farming.PlantSegments;
 import com.cavetale.mytems.farming.PlantVariety;
-import com.cavetale.mytems.farming.WateringNeed;
+import com.cavetale.mytems.farming.crop.CropTick;
+import com.cavetale.mytems.farming.crop.WateringNeed;
 import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonWindow;
+import com.cavetale.mytems.farming.segment.PlantSegments;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import com.cavetale.mytems.farming.tree.FruitTreeProfile.Shape;
@@ -34,7 +34,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
-import static com.cavetale.mytems.farming.CropTick.MINIMUM_SKY_LIGHT;
+import static com.cavetale.mytems.farming.crop.CropTick.MINIMUM_SKY_LIGHT;
 import static com.cavetale.mytems.farming.tree.TreeGrowthRules.FIRST_LOG_DAY;
 
 /** An orchard tree with independently owned roots, wood, foliage, and fruit. */
@@ -136,7 +136,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
         return Farming.seasons().endedAfter(since, now, window -> window.getSeason() == Season.WINTER);
     }
 
-    boolean isMature(final Block soil, final PersistentDataContainer tag) {
+    public boolean isMature(final Block soil, final PersistentDataContainer tag) {
         return soil.getType() == profile.log() && FarmingKeys.AGE.getInt(tag, 0) >= rules.tree().maturationDays();
     }
 

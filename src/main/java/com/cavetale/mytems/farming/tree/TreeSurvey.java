@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import org.bukkit.block.BlockFace;
-import static com.cavetale.mytems.farming.CropTick.MINIMUM_SKY_LIGHT;
+import static com.cavetale.mytems.farming.crop.CropTick.MINIMUM_SKY_LIGHT;
 
 /** A snapshot of the currently loaded structure. Rebuild after pruning. */
 final class TreeSurvey {

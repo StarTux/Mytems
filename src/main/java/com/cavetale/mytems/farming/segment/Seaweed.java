@@ -1,10 +1,16 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.segment;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.Climate;
+import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.GrowthLock;
+import com.cavetale.mytems.farming.PlantBehavior;
+import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.crop.CropTick;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -26,7 +32,7 @@ public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
     private final SeaweedRules rules;
     private final BlockType type;
 
-    Seaweed(final BlockRegistry registry, final PlantVariety variety, final SeaweedRules rules) {
+    public Seaweed(final BlockRegistry registry, final PlantVariety variety, final SeaweedRules rules) {
         this.placements = registry.getPlacements();
         this.variety = variety;
         this.rules = rules;

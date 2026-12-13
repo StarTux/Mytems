@@ -1,5 +1,15 @@
 package com.cavetale.mytems.farming;
 
+import com.cavetale.mytems.farming.crop.CropLifetime;
+import com.cavetale.mytems.farming.crop.DragonbloomRules;
+import com.cavetale.mytems.farming.crop.EndStoneRules;
+import com.cavetale.mytems.farming.crop.FarmlandRules;
+import com.cavetale.mytems.farming.crop.GlowrootRules;
+import com.cavetale.mytems.farming.crop.MushroomRules;
+import com.cavetale.mytems.farming.crop.NetherWartRules;
+import com.cavetale.mytems.farming.crop.PitayaRules;
+import com.cavetale.mytems.farming.crop.SpicyFigRules;
+import com.cavetale.mytems.farming.crop.WateringNeed;
 import com.cavetale.mytems.farming.season.SeasonSchedule;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitProductionRules;
@@ -9,7 +19,7 @@ import com.cavetale.mytems.farming.tree.TreeGrowthRules;
 import java.util.Map;
 import java.util.Set;
 import static com.cavetale.mytems.farming.Climate.*;
-import static com.cavetale.mytems.farming.CropLifetime.*;
+import static com.cavetale.mytems.farming.crop.CropLifetime.*;
 import static com.cavetale.mytems.farming.season.Season.*;
 import static com.cavetale.mytems.farming.season.SeasonWindow.*;
 

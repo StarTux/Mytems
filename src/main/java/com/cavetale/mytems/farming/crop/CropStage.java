@@ -1,9 +1,10 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.PlantModel;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.List;
 import org.bukkit.Location;
@@ -15,7 +16,7 @@ import org.bukkit.inventory.ItemStack;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 /** A display and the vertical space it occupies above the soil. */
-record CropStage(PlantModel model, Mytems harvestItem, int emittedLight) {
+public record CropStage(PlantModel model, Mytems harvestItem, int emittedLight) {
     boolean canPlace(final Block root) {
         final BlockPlacements placements = blockRegistry().getPlacements();
         for (int dy = 1; dy <= model.getShape().getHeight(); dy += 1) {

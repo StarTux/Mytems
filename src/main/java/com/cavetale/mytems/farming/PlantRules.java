@@ -1,5 +1,5 @@
 package com.cavetale.mytems.farming;
 
-/** Rules for an implemented or planned plant lifecycle. */
+/** Configuration for a plant lifecycle. */
 public interface PlantRules {
 }

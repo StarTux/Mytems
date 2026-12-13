@@ -1,5 +1,6 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.farming.crop;
 
+import com.cavetale.mytems.farming.Climate;
 import java.util.Set;
 
 /** Regrowths exclude the initial harvest. Dormancies count returns to growth after an off-season. */

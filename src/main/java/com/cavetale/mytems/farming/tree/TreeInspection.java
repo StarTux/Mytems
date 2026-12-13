@@ -18,7 +18,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.persistence.PersistentDataContainer;
-import static com.cavetale.mytems.farming.CropTick.MINIMUM_SKY_LIGHT;
+import static com.cavetale.mytems.farming.crop.CropTick.MINIMUM_SKY_LIGHT;
 import static com.cavetale.mytems.farming.tree.FruitTree.GERMINATION_DAY;
 import static com.cavetale.mytems.farming.tree.FruitTree.WATERING;
 import static com.cavetale.mytems.farming.tree.FruitTree.isFree;
