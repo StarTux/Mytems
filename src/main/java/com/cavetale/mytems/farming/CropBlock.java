@@ -7,10 +7,9 @@ import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.worldmarker.block.BlockMarker;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.IntStream;
 import lombok.Getter;
 import org.bukkit.GameMode;
@@ -34,7 +33,6 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
     private final CropRules rules;
     private final List<CropStage> stages;
     private BlockType blockType;
-    private final Map<Block, Boolean> matureFlowers = new HashMap<>();
 
     CropBlock(final PlantVariety variety, final CropRules rules) {
         this.variety = variety;
@@ -72,17 +70,18 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
     }
 
     @Override
-    public void randomTick(final PlacedBlock placement, final Instant now) {
+    public Duration tick(final PlacedBlock placement, final Instant now) {
         final Block block = placement.block();
-        if (!block.equals(placement.root()) || !block.getChunk().isEntitiesLoaded()) return;
+        if (!block.equals(placement.root()) || !block.getChunk().isEntitiesLoaded()) return Duration.ZERO;
         final PersistentDataContainer tag = BlockMarker.getTag(block);
-        if (tag == null) return;
+        if (tag == null) return Duration.ZERO;
         final int index = stageIndex(tag);
         if (!rules.accepts(block.getType()) || !stages.get(index).canPlace(block)) {
             removePlant(block, index);
-            return;
+            return Duration.ZERO;
         }
         if (!FarmingKeys.LOCKED.getBoolean(tag)) new CropTick(this, block, now, index).run();
+        return rules instanceof DragonbloomRules ? Duration.ZERO : Duration.ofMinutes(1);
     }
 
     @Override
@@ -93,7 +92,7 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
                 FarmingKeys.GROWTH_START.setInstant(tag, now.minus(CropTick.GROWTH_DAY));
                 return true;
             });
-        randomTick(placement, now);
+        tick(placement, now);
     }
 
     int stageIndex(final PersistentDataContainer tag) {
@@ -111,29 +110,15 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
         return stages.size() - (open ? 1 : 2);
     }
 
-    void updateFlowers() {
-        for (final Block block : List.copyOf(matureFlowers.keySet())) {
-            if (!block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)) {
-                matureFlowers.remove(block);
-                continue;
-            }
-            if (matureFlowers.get(block) != DragonbloomRules.blooms(block.getWorld()) && block.getChunk().isEntitiesLoaded()) {
-                updateFlower(block, BlockMarker.getTag(block));
-            }
-        }
-    }
-
     /** Reconcile the display independently of the hourly growth timer. */
     boolean updateFlower(final Block block, final PersistentDataContainer tag) {
         if (!(rules instanceof DragonbloomRules)) return false;
         if (tag == null || !isRipe(tag) || FarmingKeys.LOCKED.getBoolean(tag) || !rules.accepts(block.getType())) {
-            matureFlowers.remove(block);
             return false;
         }
         final boolean open = DragonbloomRules.blooms(block.getWorld());
         final int index = stageIndex(tag);
         final int next = flowerStage(open);
-        matureFlowers.put(block, open);
         if (index == next || !stages.get(next).canPlace(block)) return false;
         BlockMarker.getTag(block, false, writable -> {
                 FarmingKeys.GROWTH_STAGE.setInt(writable, next);
@@ -141,16 +126,6 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
             });
         replaceStage(block, index, next);
         return true;
-    }
-
-    @Override
-    public void onUnload(final PlacedBlock placement) {
-        matureFlowers.remove(placement.block());
-    }
-
-    @Override
-    public void onRemoved(final PlacedBlock placement) {
-        matureFlowers.remove(placement.block());
     }
 
     boolean isRipe(final PersistentDataContainer tag) {
@@ -218,7 +193,6 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
                     FarmingKeys.GROWTH_START.remove(writable);
                     return true;
                 });
-            matureFlowers.remove(block);
             replaceStage(block, oldIndex, newIndex);
         } else {
             removePlant(block, oldIndex);

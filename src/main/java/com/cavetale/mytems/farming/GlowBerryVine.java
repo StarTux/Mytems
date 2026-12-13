@@ -6,6 +6,7 @@ import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.worldmarker.block.BlockMarker;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -93,8 +94,9 @@ public final class GlowBerryVine implements PlantSegments.Column {
     }
 
     @Override
-    public void randomTick(final PlacedBlock placement, final Instant now) {
+    public Duration tick(final PlacedBlock placement, final Instant now) {
         advance(placement, now, false);
+        return Duration.ofMinutes(1);
     }
 
     @Override

@@ -172,10 +172,10 @@ public final class BlockPlacements implements Listener {
     private void onChunkLoad(final Chunk chunk) {
         forEachPlacement(chunk, placement -> {
                 final BlockBehavior behavior = placement.type().behavior();
-                if ((behavior instanceof BlockBehavior.Rendered || behavior instanceof BlockBehavior.RandomTicking)
+                if ((behavior instanceof BlockBehavior.Rendered || behavior instanceof BlockBehavior.Ticking)
                     && placement.block().equals(placement.root())) {
                     if (behavior instanceof BlockBehavior.Rendered) renderers.prepare(placement);
-                    if (behavior instanceof BlockBehavior.RandomTicking) ticker.track(placement);
+                    if (behavior instanceof BlockBehavior.Ticking) ticker.track(placement);
                 }
                 behavior.onLoad(placement);
             });

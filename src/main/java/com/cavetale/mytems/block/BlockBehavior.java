@@ -1,5 +1,6 @@
 package com.cavetale.mytems.block;
 
+import java.time.Duration;
 import java.time.Instant;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -37,9 +38,10 @@ public interface BlockBehavior {
     default void onEntityExplode(EntityExplodeEvent event, PlacedBlock placement) { }
     default void onCustomBlockDamage(Player player, PlacedBlock placement, ItemStack item, int ticks) { }
 
-    /** Opt in to scheduled random ticks for root blocks of this type. */
-    interface RandomTicking extends BlockBehavior {
-        void randomTick(PlacedBlock placement, Instant now);
+    /** Opt in to scheduled ticks for root blocks of this type. */
+    interface Ticking extends BlockBehavior {
+        /** Return the minimum delay before another scheduled tick, or zero for every rotation. */
+        Duration tick(PlacedBlock placement, Instant now);
     }
 
     /** A root with persistent renderers that can be reconciled once entities load. */

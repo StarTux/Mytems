@@ -1,36 +1,35 @@
 package com.cavetale.mytems.block;
 
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Random;
 import java.util.SequencedMap;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-import java.util.function.ToIntFunction;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
-import org.bukkit.GameRule;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.scheduler.BukkitTask;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
 
-/** Samples occupied chunks and rotates through them and their tickable roots. */
+/** Spread one rotation of all tracked roots over ten seconds at normal TPS. */
 @RequiredArgsConstructor
 final class BlockTicker {
-    private static final int MAX_CHUNKS_PER_TICK = 256;
+    private static final int ROTATION_TICKS = 200;
     private static final int MAX_BLOCKS_PER_TICK = 64;
 
     private final Predicate<PlacedBlock> isMarked;
-    private final SequencedMap<ChunkKey, TickChunk> chunks = new LinkedHashMap<>();
-    private final Random random = new Random();
+    private final SequencedMap<Block, Entry> roots = new LinkedHashMap<>();
+    private final Map<ChunkKey, Set<Block>> chunks = new HashMap<>();
     private BukkitTask task;
-    private long turn;
+    private int remainder;
 
     void enable() {
-        task = Bukkit.getScheduler().runTaskTimer(plugin(), () -> tick(world -> world.getGameRuleValue(GameRule.RANDOM_TICK_SPEED)), 1L, 1L);
+        task = Bukkit.getScheduler().runTaskTimer(plugin(), () -> tick(Instant.now()), 1L, 1L);
     }
 
     void disable() {
@@ -39,97 +38,75 @@ final class BlockTicker {
             task = null;
         }
         chunks.clear();
+        roots.clear();
+        remainder = 0;
     }
 
     void track(final PlacedBlock placement) {
-        if (!(placement.type().behavior() instanceof BlockBehavior.RandomTicking)) return;
+        if (!(placement.type().behavior() instanceof BlockBehavior.Ticking behavior)) return;
         final Block block = placement.block();
-        final ChunkKey key = ChunkKey.of(block);
-        chunks.computeIfAbsent(key, ignored -> new TickChunk(block.getChunk())).roots.put(block, placement);
+        final Chunk chunk = block.getChunk();
+        chunks.computeIfAbsent(ChunkKey.of(chunk), ignored -> new HashSet<>()).add(block);
+        roots.put(block, new Entry(placement, behavior, chunk));
     }
 
     void untrack(final Block block) {
-        final ChunkKey key = ChunkKey.of(block);
-        final TickChunk entry = chunks.get(key);
+        final Entry entry = roots.remove(block);
         if (entry == null) return;
-        entry.roots.remove(block);
-        if (entry.roots.isEmpty()) chunks.remove(key);
+        final ChunkKey key = ChunkKey.of(entry.chunk);
+        final Set<Block> blocks = chunks.get(key);
+        blocks.remove(block);
+        if (blocks.isEmpty()) chunks.remove(key);
     }
 
     void untrack(final Chunk chunk) {
-        chunks.remove(new ChunkKey(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ()));
+        final Set<Block> blocks = chunks.remove(ChunkKey.of(chunk));
+        if (blocks != null) blocks.forEach(roots::remove);
     }
 
     void untrackWorld(final UUID worldId) {
-        chunks.keySet().removeIf(key -> key.worldId().equals(worldId));
+        chunks.entrySet().removeIf(entry -> {
+                if (!entry.getKey().worldId().equals(worldId)) return false;
+                entry.getValue().forEach(roots::remove);
+                return true;
+            });
     }
 
-    void tick(final ToIntFunction<World> randomTickSpeed) {
-        if (chunks.isEmpty()) return;
-        final Instant now = Instant.now();
-        turn += 1;
-        final int chunkBudget = Math.min(chunks.size(), MAX_CHUNKS_PER_TICK);
-        int blockBudget = MAX_BLOCKS_PER_TICK;
-        for (int i = 0; i < chunkBudget && blockBudget > 0 && !chunks.isEmpty(); i += 1) {
-            final Map.Entry<ChunkKey, TickChunk> next = chunks.firstEntry();
-            final TickChunk entry = next.getValue();
-            if (entry.lastTurn == turn) break;
+    void tick(final Instant now) {
+        // Carry fractional visits so even a single root gets one turn per rotation.
+        remainder += roots.size();
+        final int budget = Math.min(MAX_BLOCKS_PER_TICK, remainder / ROTATION_TICKS);
+        remainder %= ROTATION_TICKS;
+        for (int i = 0; i < budget && !roots.isEmpty(); i += 1) {
+            final Map.Entry<Block, Entry> first = roots.firstEntry();
+            final Entry entry = first.getValue();
+            // Rotate before dispatch so callbacks can remove or replace their own placement.
+            roots.putLast(first.getKey(), entry);
+            if (now.isBefore(entry.eligibleAt)) continue;
             if (!entry.chunk.isLoaded()) {
-                chunks.remove(next.getKey());
+                untrack(entry.chunk);
                 continue;
             }
-            // Rotate before dispatch so callbacks can update or remove this chunk.
-            chunks.putLast(next.getKey(), entry);
-            entry.lastTurn = turn;
             if (entry.chunk.getLoadLevel() != Chunk.LoadLevel.ENTITY_TICKING) continue;
-            final int speed = randomTickSpeed.applyAsInt(entry.chunk.getWorld());
-            if (speed < 1) continue;
-            final int roots = entry.roots.size();
-            final int draws = countHits(speed, roots, entry.volume, Math.min(blockBudget, roots));
-            for (int j = 0; j < draws && chunks.get(next.getKey()) == entry; j += 1) {
-                final Map.Entry<Block, PlacedBlock> root = entry.roots.pollFirstEntry();
-                final PlacedBlock placement = root.getValue();
-                entry.roots.putLast(root.getKey(), placement);
-                blockBudget -= 1;
-                if (!isMarked.test(placement)) {
-                    untrack(root.getKey());
-                    continue;
-                }
-                final BlockBehavior.RandomTicking behavior = (BlockBehavior.RandomTicking) placement.type().behavior();
-                behavior.randomTick(placement, now);
+            if (!isMarked.test(entry.placement)) {
+                untrack(first.getKey());
+                continue;
             }
+            entry.eligibleAt = now.plus(entry.behavior.tick(entry.placement, now));
         }
-    }
-
-    /** Sample hits by skipping failed draws, with work bounded even at a high random tick speed. */
-    private int countHits(final int draws, final int roots, final int volume, final int budget) {
-        final double logMiss = Math.log1p(-(double) roots / volume);
-        int remaining = draws;
-        int hits = 0;
-        while (hits < budget && remaining > 0) {
-            final long misses = (long) (Math.log1p(-random.nextDouble()) / logMiss);
-            if (misses >= remaining) break;
-            remaining -= (int) misses + 1;
-            hits += 1;
-        }
-        return hits;
     }
 
     private record ChunkKey(UUID worldId, int x, int z) {
-        static ChunkKey of(final Block block) {
-            return new ChunkKey(block.getWorld().getUID(), block.getX() >> 4, block.getZ() >> 4);
+        static ChunkKey of(final Chunk chunk) {
+            return new ChunkKey(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ());
         }
     }
 
-    private static final class TickChunk {
+    @RequiredArgsConstructor
+    private static final class Entry {
+        private final PlacedBlock placement;
+        private final BlockBehavior.Ticking behavior;
         private final Chunk chunk;
-        private final int volume;
-        private final SequencedMap<Block, PlacedBlock> roots = new LinkedHashMap<>();
-        private long lastTurn;
-
-        TickChunk(final Chunk chunk) {
-            this.chunk = chunk;
-            this.volume = (chunk.getWorld().getMaxHeight() - chunk.getWorld().getMinHeight()) * 16 * 16;
-        }
+        private Instant eligibleAt = Instant.MIN;
     }
 }

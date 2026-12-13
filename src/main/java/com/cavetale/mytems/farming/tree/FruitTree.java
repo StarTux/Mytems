@@ -139,8 +139,9 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     }
 
     @Override
-    public void randomTick(final PlacedBlock placement, final Instant now) {
+    public Duration tick(final PlacedBlock placement, final Instant now) {
         advance(placement, now, false);
+        return Duration.ofMinutes(5);
     }
 
     @Override

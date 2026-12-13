@@ -21,7 +21,7 @@ public final class MytemsBlockCommand {
 
     public void enable() {
         blockNode.addChild("tick").denyTabCompletion()
-            .description("Trigger random block tick")
+            .description("Trigger block tick")
             .playerCaller(this::tick);
     }
 
@@ -34,11 +34,11 @@ public final class MytemsBlockCommand {
         if (placement == null) {
             throw new CommandWarn("No block entry: " + Vec3i.of(block));
         }
-        if (!(placement.type().behavior() instanceof BlockBehavior.RandomTicking ticking)) {
-            throw new CommandWarn("Block type has no random tick: " + placement.type().id());
+        if (!(placement.type().behavior() instanceof BlockBehavior.Ticking ticking)) {
+            throw new CommandWarn("Block type has no tick handler: " + placement.type().id());
         }
         requireEntitiesLoaded(block);
-        ticking.randomTick(placement, Instant.now());
+        ticking.tick(placement, Instant.now());
         player.sendMessage(textOfChildren(text("Block ticked: ", YELLOW),
                                           text("" + Vec3i.of(block), WHITE)));
     }

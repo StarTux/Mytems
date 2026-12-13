@@ -5,6 +5,6 @@ import com.cavetale.mytems.block.PlacedBlock;
 import java.time.Instant;
 
 /** A plant with a manual equivalent of one growth day. */
-public interface GrowthTestable extends BlockBehavior.RandomTicking {
+public interface GrowthTestable extends BlockBehavior.Ticking {
     void cheatGrowth(PlacedBlock placement, Instant now);
 }

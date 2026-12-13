@@ -84,7 +84,6 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
         enableItems();
         farming.enableSeasons(this);
         farming.enable(blockRegistry);
-        Bukkit.getScheduler().runTaskTimer(this, farming::updateFlowers, 20L, 20L);
         Bukkit.getPluginManager().registerEvents(new PlantSegments(), this);
         fixAllPlayerInventoriesLater();
         sessions.enable();

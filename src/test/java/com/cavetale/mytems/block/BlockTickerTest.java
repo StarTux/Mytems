@@ -1,6 +1,8 @@
 package com.cavetale.mytems.block;
 
 import java.lang.reflect.Proxy;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -12,11 +14,12 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 public final class BlockTickerTest {
-    // At this speed every root in the test chunks will get a turn within a full pass.
-    private static final int TICK_SPEED = Integer.MAX_VALUE;
+    private static void rotate(final BlockTicker ticker, final Instant now) {
+        for (int i = 0; i < 200; i += 1) ticker.tick(now);
+    }
 
     @Test
-    public void rotatesAcrossChunksAndRootsAtTheCallbackLimit() {
+    public void rotatesAcrossChunksAndRoots() {
         final World world = world();
         final Chunk farm = chunk(world, 0);
         final Chunk neighbor = chunk(world, 1);
@@ -32,14 +35,54 @@ public final class BlockTickerTest {
         final Block neighborRoot = block(neighbor, 0, 0);
         ticker.track(new PlacedBlock(neighborRoot, type));
 
-        ticker.tick(ignored -> TICK_SPEED);
-        assertEquals(farmRoots.subList(0, 64), called);
+        for (int i = 0; i < 100; i += 1) ticker.tick(Instant.EPOCH);
+        assertEquals(farmRoots.subList(0, 33), called);
+        for (int i = 0; i < 100; i += 1) ticker.tick(Instant.EPOCH);
+        farmRoots.add(neighborRoot);
+        assertEquals(farmRoots, called);
 
         called.clear();
-        ticker.tick(ignored -> TICK_SPEED);
+        rotate(ticker, Instant.EPOCH.plusSeconds(10));
+        assertEquals(farmRoots, called);
+    }
+
+    @Test
+    public void capsVisitsPerTick() {
+        final World world = world();
+        final List<Block> called = new ArrayList<>();
+        final BlockTicker ticker = new BlockTicker(placement -> true);
+        final BlockType type = type(called);
+        for (int i = 0; i < 52; i += 1) {
+            final Chunk chunk = chunk(world, i);
+            for (int j = 0; j < 256; j += 1) {
+                ticker.track(new PlacedBlock(block(chunk, j % 16, j / 16), type));
+            }
+        }
+        ticker.tick(Instant.EPOCH);
         assertEquals(64, called.size());
-        assertEquals(neighborRoot, called.get(0));
-        assertEquals(farmRoots.get(64), called.get(1));
+    }
+
+    @Test
+    public void skipsMarkerChecksDuringIndividualCooldowns() {
+        final Chunk farm = chunk(world(), 0);
+        final Block slow = block(farm, 0, 0);
+        final Block fast = block(farm, 1, 0);
+        final List<Block> checked = new ArrayList<>();
+        final BlockTicker ticker = new BlockTicker(placement -> checked.add(placement.block()));
+        final BlockBehavior.Ticking behavior = (placement, now) -> placement.block() == slow
+            ? Duration.ofMinutes(1) : Duration.ZERO;
+        final BlockType type = new BlockType("test", behavior, BlockType.EditPolicy.ALLOW);
+        ticker.track(new PlacedBlock(slow, type));
+        ticker.track(new PlacedBlock(fast, type));
+        rotate(ticker, Instant.EPOCH);
+        rotate(ticker, Instant.EPOCH.plusSeconds(10));
+        rotate(ticker, Instant.EPOCH.plusSeconds(60));
+        assertEquals(List.of(slow, fast, fast, slow, fast), checked);
+        ticker.untrack(farm);
+        ticker.track(new PlacedBlock(slow, type));
+        checked.clear();
+        rotate(ticker, Instant.EPOCH.plusSeconds(70));
+        assertEquals(List.of(slow), checked);
     }
 
     @Test
@@ -63,12 +106,10 @@ public final class BlockTickerTest {
         // Simulate unloading the neighboring chunk before the next tick.
         ticker.untrack(neighbor);
 
-        // A random tick speed of zero skips marker checks altogether.
-        ticker.tick(ignored -> 0);
-        assertEquals(List.of(), checked);
-
-        ticker.tick(ignored -> TICK_SPEED);
-        ticker.tick(ignored -> TICK_SPEED);
+        rotate(ticker, Instant.EPOCH);
+        rotate(ticker, Instant.EPOCH.plusSeconds(10));
+        // Removing the stale root halfway through the first rotation halves the visit rate.
+        for (int i = 0; i < 100; i += 1) ticker.tick(Instant.EPOCH.plusSeconds(15));
         // The stale root is checked once and dropped. Only the live root ticks.
         assertEquals(List.of(live, live), called);
         assertEquals(List.of(stale, live, live), checked);
@@ -76,12 +117,15 @@ public final class BlockTickerTest {
         called.clear();
         // Unloading the world also drops the last remaining chunk.
         ticker.untrackWorld(world.getUID());
-        ticker.tick(ignored -> TICK_SPEED);
+        rotate(ticker, Instant.EPOCH.plusSeconds(20));
         assertEquals(List.of(), called);
     }
 
     private static BlockType type(final List<Block> called) {
-        final BlockBehavior.RandomTicking behavior = (placement, now) -> called.add(placement.block());
+        final BlockBehavior.Ticking behavior = (placement, now) -> {
+            called.add(placement.block());
+            return Duration.ZERO;
+        };
         return new BlockType("test", behavior, BlockType.EditPolicy.ALLOW);
     }
 
