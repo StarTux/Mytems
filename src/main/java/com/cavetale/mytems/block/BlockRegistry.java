@@ -14,9 +14,11 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.event.Cancellable;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockDamageEvent;
@@ -82,6 +84,16 @@ public final class BlockRegistry implements Listener {
         final Block block = event.getClickedBlock();
         if (block == null) return;
         handle(block, null, (behavior, placement) -> behavior.onPlayerInteract(event, placement));
+    }
+
+    @EventHandler(priority = EventPriority.HIGH)
+    private void onUnhandledRightClick(final PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.useInteractedBlock() == Event.Result.DENY) return;
+        // Some tools consume only the item action, leaving the clicked block untouched.
+        if (event.hasItem() && event.useItemInHand() != Event.Result.DEFAULT) return;
+        final Block block = event.getClickedBlock();
+        if (block == null) return;
+        handle(block, null, (behavior, placement) -> behavior.onUnhandledRightClick(event, placement));
     }
 
     @EventHandler(priority = EventPriority.LOW)

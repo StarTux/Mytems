@@ -26,6 +26,8 @@ public interface BlockBehavior {
     default void onUnload(PlacedBlock placement) { }
 
     default void onPlayerInteract(PlayerInteractEvent event, PlacedBlock placement) { }
+    /** Right-click fallback after held items have had a chance to use the interaction. */
+    default void onUnhandledRightClick(PlayerInteractEvent event, PlacedBlock placement) { }
     default void onBlockBreak(BlockBreakEvent event, PlacedBlock placement) { }
     /** Observe a break after protection handlers have allowed it. */
     default void onBlockBreakAllowed(BlockBreakEvent event, PlacedBlock placement) { }

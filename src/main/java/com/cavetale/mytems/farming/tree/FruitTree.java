@@ -2,7 +2,6 @@ package com.cavetale.mytems.farming.tree;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.struct.Vec3i;
-import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockRenderers;
@@ -57,8 +56,6 @@ import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Event;
-import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
@@ -887,9 +884,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     }
 
     @Override
-    public void onPlayerInteract(final PlayerInteractEvent event, final PlacedBlock placement) {
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.useInteractedBlock() == Event.Result.DENY) return;
-        if (Mytems.forItem(event.getItem()) == Mytems.GREEN_THUMB) return;
+    public void onUnhandledRightClick(final PlayerInteractEvent event, final PlacedBlock placement) {
         final Block block = placement.block();
         final Material fruitBlock = profile.fruitOnWood() ? Material.COCOA : profile.leaves();
         if (block.getType() != fruitBlock || !block.getChunk().isEntitiesLoaded()) return;

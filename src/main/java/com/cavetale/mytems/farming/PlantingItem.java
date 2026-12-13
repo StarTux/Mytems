@@ -71,7 +71,7 @@ public final class PlantingItem implements Mytem {
                 } else if (variety.getRules() instanceof SpicyFigRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on crimson or warped nylium in the Nether. Matures in " + rules.growthDays()
-                                         + " hours. Right-click the nylium with an empty hand to pick one fig."
+                                         + " hours. Right-click the nylium to pick one fig."
                                          + " Regrows in " + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof ChorusRules rules) {
                     lore.add(empty());
@@ -80,7 +80,7 @@ public final class PlantingItem implements Mytem {
                 } else if (variety.getRules() instanceof DragonbloomRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on sand or red sand in a hot Overworld climate. Needs daylight and two blocks of space."
-                                         + " Matures in " + rules.growthDays() + " hours. Right-click the sand with an empty hand"
+                                         + " Matures in " + rules.growthDays() + " hours. Right-click the sand"
                                          + " from midnight to 1 AM under a full moon to pick " + rules.yield().describe() + " flowers."
                                          + " Regrows in " + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof GlowrootRules rules) {
@@ -100,7 +100,7 @@ public final class PlantingItem implements Mytem {
                     lore.addAll(wrapLore("Plant on podzol, mycelium or moss. Keep sky and block light at "
                                          + rules.maxLight() + " or below. No watering needed.", c -> c.color(GRAY)));
                     addPlantingWindows(lore, rules.planting());
-                    lore.addAll(wrapLore("Right-click the soil with an empty hand to harvest " + rules.yield().describe()
+                    lore.addAll(wrapLore("Right-click the soil to harvest " + rules.yield().describe()
                                          + " after " + rules.growthDays() + " hours. Regrows in "
                                          + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (Farming.fruitTreeProfile(variety) != null && variety.getRules() instanceof FruitTreeRules rules) {
@@ -127,7 +127,7 @@ public final class PlantingItem implements Mytem {
                              + rules.growthDays() + " hours of growth.", c -> c.color(GRAY)));
         addPlantingWindows(lore, rules.planting());
         final String harvest = rules.doesRegrow()
-            ? "Right-click the farmland with an empty hand to harvest and let it regrow."
+            ? "Right-click the farmland to harvest and let it regrow."
             : "Left-click the farmland to harvest.";
         lore.add(empty());
         lore.addAll(wrapLore(harvest, c -> c.color(GRAY)));

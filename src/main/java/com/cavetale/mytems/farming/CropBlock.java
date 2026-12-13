@@ -170,11 +170,15 @@ public final class CropBlock implements GrowthTestable, BlockBehavior.Rendered {
     @Override
     public void onPlayerInteract(final PlayerInteractEvent event, final PlacedBlock placement) {
         if (event.getHand() != EquipmentSlot.HAND || event.useInteractedBlock() == Event.Result.DENY) return;
-        if (rules.doesRegrow()) {
-            if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.hasItem()) return;
-        } else if (event.getAction() != Action.LEFT_CLICK_BLOCK) {
-            return;
-        }
+        if (!rules.doesRegrow() && event.getAction() == Action.LEFT_CLICK_BLOCK) harvest(event, placement);
+    }
+
+    @Override
+    public void onUnhandledRightClick(final PlayerInteractEvent event, final PlacedBlock placement) {
+        if (event.getHand() == EquipmentSlot.HAND && rules.doesRegrow()) harvest(event, placement);
+    }
+
+    private void harvest(final PlayerInteractEvent event, final PlacedBlock placement) {
         final Block block = placement.root();
         if (block == null || !block.getChunk().isEntitiesLoaded() || !rules.accepts(block.getType())) return;
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) return;

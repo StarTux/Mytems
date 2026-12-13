@@ -104,7 +104,7 @@ public final class GreenThumb implements Mytem {
             lines.add(DragonbloomRules.moonInfo(soil.getWorld()));
             if (plant.isRipe(tag)) {
                 lines.add(DragonbloomRules.blooms(soil.getWorld())
-                          ? "Right-click the sand with an empty hand to harvest."
+                          ? "Right-click the sand to harvest."
                           : "Mature · Waiting for midnight under a full moon.");
             } else if (soil.getRelative(0, 1, 0).getLightFromSky() < CropTick.MINIMUM_SKY_LIGHT) {
                 lines.add("Needs more daylight.");
@@ -114,7 +114,7 @@ public final class GreenThumb implements Mytem {
             return lines;
         }
         if (rules instanceof SpicyFigRules) {
-            if (plant.isRipe(tag)) lines.add("Right-click the nylium with an empty hand to harvest.");
+            if (plant.isRipe(tag)) lines.add("Right-click the nylium to harvest.");
             return lines;
         }
         if (rules instanceof ChorusRules) {
@@ -160,7 +160,7 @@ public final class GreenThumb implements Mytem {
         }
         if (!growing) return lines;
         if (plant.canHarvest(tag, soil, now)) {
-            lines.add(rules.doesRegrow() ? "Ready to harvest with an empty hand." : "Ready to harvest with a left-click.");
+            lines.add(rules.doesRegrow() ? "Ready to harvest with a right-click." : "Ready to harvest with a left-click.");
             return lines;
         }
         if (!seasonal.perennial() && plant.skippedOffSeason(tag, climate, now)) {
