@@ -13,6 +13,7 @@ import static com.cavetale.mytems.farming.season.SeasonWindow.*;
 
 /** Shared growing rules selected explicitly by each variety. */
 final class PlantRulePresets {
+    static final SpicyFigRules SPICY_FIG = new SpicyFigRules(36, 12, new HarvestYield(1, 1));
     static final ChorusRules ETHEREAL_CHORUS_FRUIT = new ChorusRules(42, new HarvestYield(2, 4));
     static final DragonbloomRules MIDNIGHT_DRAGONBLOOM = new DragonbloomRules(84, 12, new HarvestYield(1, 2));
 
@@ -192,10 +193,6 @@ final class PlantRulePresets {
     static final FruitTreeRules COCONUT = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 365),
         new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 8));
-
-    static final FruitTreeRules FIG = new FruitTreeRules(
-        new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 120),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER, FALL), 8));
 
     static final FruitTreeRules LEMON = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER), 180),

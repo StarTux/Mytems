@@ -76,7 +76,6 @@ public final class Farming {
         case BLACK_CHERRY, MORELLO_CHERRY, QUEEN_ANNE_CHERRY -> FruitTreeProfile.CHERRY;
         case KIWI, GOLD_KIWI -> FruitTreeProfile.ARBOR;
         case SIMCA_PLUM -> FruitTreeProfile.PLUM;
-        case SPICY_FIG -> FruitTreeProfile.FIG;
         case EUREKA_LEMON, NAVEL_ORANGE -> FruitTreeProfile.CITRUS;
         case HASS_AVOCADO -> FruitTreeProfile.AVOCADO;
         case PICUAL_OLIVE -> FruitTreeProfile.OLIVE;

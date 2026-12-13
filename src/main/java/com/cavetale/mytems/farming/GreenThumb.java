@@ -113,6 +113,10 @@ public final class GreenThumb implements Mytem {
             }
             return lines;
         }
+        if (rules instanceof SpicyFigRules) {
+            if (plant.isRipe(tag)) lines.add("Right-click the nylium with an empty hand to harvest.");
+            return lines;
+        }
         if (rules instanceof ChorusRules) {
             if (plant.isRipe(tag)) lines.add("Ready to harvest with a left-click.");
             return lines;

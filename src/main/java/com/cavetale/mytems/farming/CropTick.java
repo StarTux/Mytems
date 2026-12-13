@@ -32,6 +32,9 @@ public final class CropTick {
 
     private boolean update(final PersistentDataContainer tag) {
         final CropRules rules = plant.getRules();
+        if (rules instanceof SpicyFigRules) {
+            return !plant.isRipe(tag) && advance(tag, block.getWorld().getEnvironment() == World.Environment.NETHER);
+        }
         if (rules instanceof ChorusRules) {
             return !plant.isRipe(tag) && advance(tag, block.getWorld().getEnvironment() == World.Environment.THE_END);
         }

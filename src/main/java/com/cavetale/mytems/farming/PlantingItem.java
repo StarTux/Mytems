@@ -68,6 +68,11 @@ public final class PlantingItem implements Mytem {
                                          + " climates. Needs daylight and source water. Grows one block every "
                                          + rules.hours() + " hours, up to " + rules.height() + " blocks."
                                          + " Left-click a segment to harvest it and everything above.", c -> c.color(GRAY)));
+                } else if (variety.getRules() instanceof SpicyFigRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant on crimson or warped nylium in the Nether. Matures in " + rules.growthDays()
+                                         + " hours. Right-click the nylium with an empty hand to pick one fig."
+                                         + " Regrows in " + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof ChorusRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on end stone in the End. Left-click the soil to harvest "
@@ -191,7 +196,7 @@ public final class PlantingItem implements Mytem {
             }
             if (root.getY() + 1 >= root.getWorld().getMaxHeight()
                 || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(BlockFace.UP))) return;
-        } else if (variety.getRules() instanceof NetherWartRules) {
+        } else if (variety.getRules() instanceof SpicyFigRules || variety.getRules() instanceof NetherWartRules) {
             if (environment != World.Environment.NETHER) {
                 denyPlanting(player, "This crop grows in the Nether.");
                 return;

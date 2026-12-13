@@ -14,6 +14,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import org.bukkit.Material;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -30,6 +31,23 @@ public final class FarmingTest {
         for (final MoonPhase phase : MoonPhase.values()) {
             assertEquals(phase == MoonPhase.FULL_MOON, DragonbloomRules.blooms(phase, 18000));
         }
+    }
+
+    @Test
+    public void spicyFigGrowsOnNyliumAndRegrowsFromItsThirdStage() {
+        final Farming farming = new Farming();
+        farming.enable(new BlockRegistry());
+        final CropBlock fig = farming.getCrop(PlantVariety.SPICY_FIG);
+        final CropRules rules = fig.getRules();
+        assertTrue(rules.accepts(Material.CRIMSON_NYLIUM));
+        assertTrue(rules.accepts(Material.WARPED_NYLIUM));
+        assertFalse(rules.accepts(Material.FARMLAND));
+        assertFalse(rules.accepts(Material.NETHERRACK));
+        assertEquals(4, fig.getStages().size());
+        assertEquals(PlantModel.SPICY_FIG_3, fig.getStages().get(fig.stageForAge(null, rules.growthDays())).model());
+        final int afterHarvest = rules.growthDays() - rules.regrowthDays();
+        assertEquals(PlantModel.SPICY_FIG_2, fig.getStages().get(fig.stageForAge(null, afterHarvest)).model());
+        assertEquals(new HarvestYield(1, 1), rules.yield());
     }
 
     @Test
@@ -133,7 +151,7 @@ public final class FarmingTest {
         for (PlantVariety variety : PlantVariety.values()) {
             final FruitTree tree = farming.getFruitTree(variety);
             final boolean implemented = switch (variety.getCropGroup()) {
-            case APPLE, CHERRY, PLUM, FIG, LEMON, ORANGE, AVOCADO, OLIVE, COCONUT, BANANA, COCOA, KIWI -> true;
+            case APPLE, CHERRY, PLUM, LEMON, ORANGE, AVOCADO, OLIVE, COCONUT, BANANA, COCOA, KIWI -> true;
             default -> false;
             };
             assertEquals(implemented, tree != null);

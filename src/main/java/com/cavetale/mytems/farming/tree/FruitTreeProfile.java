@@ -10,8 +10,6 @@ public record FruitTreeProfile(Material log, Material leaves, Material sapling,
         Material.CHERRY_LOG, Material.CHERRY_LEAVES, Material.CHERRY_SAPLING, 7, 14, 5, false, Shape.BRANCHING, false);
     public static final FruitTreeProfile PLUM = new FruitTreeProfile(
         Material.DARK_OAK_LOG, Material.OAK_LEAVES, Material.DARK_OAK_SAPLING, 6, 9, 4, false, Shape.BRANCHING, false);
-    public static final FruitTreeProfile FIG = new FruitTreeProfile(
-        Material.OAK_LOG, Material.JUNGLE_LEAVES, Material.OAK_SAPLING, 5, 8, 5, false, Shape.BRANCHING, false);
     public static final FruitTreeProfile CITRUS = new FruitTreeProfile(
         Material.JUNGLE_LOG, Material.AZALEA_LEAVES, Material.AZALEA, 5, 8, 4, true, Shape.BRANCHING, false);
     public static final FruitTreeProfile AVOCADO = new FruitTreeProfile(
