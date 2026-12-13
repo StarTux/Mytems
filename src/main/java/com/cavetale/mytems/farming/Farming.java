@@ -82,7 +82,7 @@ public final class Farming {
         case PICUAL_OLIVE -> FruitTreeProfile.OLIVE;
         case DWARF_COCONUT -> FruitTreeProfile.DWARF_PALM;
         case GIANT_COCONUT -> FruitTreeProfile.GIANT_PALM;
-        case BLUESHELL_BANANA, CAVENDISH_BANANA -> FruitTreeProfile.BANANA;
+        case BLUESHELL_BANANA, CAVENDISH_BANANA, PLANTAIN -> FruitTreeProfile.BANANA;
         case CRIOLLO_COCOA, FORASTERO_COCOA -> FruitTreeProfile.COCOA;
         default -> null;
         };

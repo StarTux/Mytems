@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
-/** A low crown with wide, mostly level blades and one stalk-side fruiting leaf. */
+/** A low crown with wide, mostly level blades and four stalk-side fruiting leaves. */
 final class BananaCrown {
     private BananaCrown() { }
 
@@ -18,10 +18,8 @@ final class BananaCrown {
         Collections.shuffle(directions, random);
 
         final List<List<Vec3i>> paths = new ArrayList<>();
-        final Vec3i fruit = directions.getFirst();
-        paths.add(List.of(fruit));
-
         for (Vec3i direction : directions) {
+            paths.add(List.of(direction));
             final int reach = random.nextInt(spread - 1, spread + 1);
             final List<Vec3i> midrib = new ArrayList<>();
             for (int step = 1; step <= reach; step += 1) {

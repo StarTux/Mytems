@@ -43,7 +43,6 @@ public enum CropGroup {
     PEPPER,
     PINEAPPLE,
     PITAYA,
-    PLANTAIN,
     PLUM,
     POTATO,
     PUMPKIN,

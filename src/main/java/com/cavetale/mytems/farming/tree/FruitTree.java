@@ -451,7 +451,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             if (profile.shape() == Shape.ARBOR && top == soil.getY() + site.growth().height()) {
                 growVines(site, state);
             }
-            if (age >= maturity && state.fruit < fruitCapacity(state)
+            if (age >= maturity && state.fruit < rules.fruit().capacity(state.sunlitLeaves)
                 && rules.fruit().ripening().allows(Climate.of(soil), Farming.seasons().current(now).season())) {
                 final List<FruitSite> sites = fruitSites(site, state);
                 if (ThreadLocalRandom.current().nextInt(100) < fruitChance(sites.size())) {
@@ -861,10 +861,6 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         return emptySites;
     }
 
-    private int fruitCapacity(final TreeState state) {
-        return profile.shape() == Shape.BANANA ? 1 : rules.fruit().capacity(state.sunlitLeaves);
-    }
-
     private static int fruitChance(final int sites) {
         return sites == 0 ? 0 : Math.min(50, 10 + sites);
     }
@@ -1139,19 +1135,20 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             if (profile.shape() == Shape.ARBOR) lines.add(state.vines.size() + " hanging vine segments");
             if (age >= rules.tree().maturationDays()) {
                 final SeasonWindow season = current.season();
-                final int capacity = fruitCapacity(state);
+                final int capacity = rules.fruit().capacity(state.sunlitLeaves);
+                final String count = state.fruit + "/" + capacity + (profile.shape() == Shape.BANANA ? " bunches" : " fruit");
                 final boolean canFruit = inSeason && state.healthy() && state.fruit < capacity
                     && rules.fruit().ripening().allows(Climate.of(soil), season);
                 final int sites = fruitSites(site, state).size();
                 if (!detailed) {
-                    lines.add(state.fruit + "/" + capacity + " fruit");
+                    lines.add(count);
                     if (inSeason && state.healthy() && state.fruit < capacity) {
                         if (!canFruit) lines.add("Outside the fruiting season.");
                         else if (sites == 0) lines.add("No room for new fruit.");
                     }
                     return lines;
                 }
-                lines.add(state.fruit + "/" + capacity + " fruit · " + state.sunlitLeaves + " full-sun leaves · " + sites + " available sites · "
+                lines.add(count + " · " + state.sunlitLeaves + " full-sun leaves · " + sites + " available sites · "
                           + (canFruit ? fruitChance(sites) : 0) + "% hourly fruit chance");
             }
         }

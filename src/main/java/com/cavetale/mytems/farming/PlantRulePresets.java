@@ -147,10 +147,6 @@ final class PlantRulePresets {
         SeasonSchedule.of(Set.of(HOT, TEMPERATE), SUMMER),
         SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 0, false, new HarvestYield(3, 6));
 
-    static final FarmlandRules PLANTAIN = new FarmlandRules(
-        SeasonSchedule.of(Set.of(HOT), SUMMER),
-        SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 90, 30, true, new HarvestYield(5, 10));
-
     static final FarmlandRules RASPBERRY = new FarmlandRules(
         SeasonSchedule.of(Set.of(TEMPERATE), SUMMER),
         SeasonSchedule.growth(SUMMER), WateringNeed.MODERATE, 30, 14, true, new HarvestYield(5, 10));
@@ -187,7 +183,7 @@ final class PlantRulePresets {
 
     static final FruitTreeRules BANANA = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 120),
-        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 8));
+        new FruitProductionRules(SeasonSchedule.of(Set.of(HOT), SUMMER), 8, 3));
 
     static final FruitTreeRules CHERRY = new FruitTreeRules(
         new TreeGrowthRules(SeasonSchedule.of(Set.of(TEMPERATE), SPRING, SUMMER), 180),

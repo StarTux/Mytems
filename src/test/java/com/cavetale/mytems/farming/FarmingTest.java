@@ -39,12 +39,16 @@ public final class FarmingTest {
             PlantVariety.CAVENDISH_BANANA, PlantModel.CAVENDISH_BANANA_SAPLING,
             PlantVariety.EUREKA_LEMON, PlantModel.EUREKA_LEMON_SAPLING,
             PlantVariety.GIANT_COCONUT, PlantModel.GIANT_COCONUT_SAPLING,
+            PlantVariety.PLANTAIN, PlantModel.PLAINTAIN_0,
             PlantVariety.SIMCA_PLUM, PlantModel.SIMCA_PLUM_SAPLING);
         for (PlantVariety variety : PlantVariety.values()) {
             if (variety.getRules() instanceof FruitTreeRules) {
                 assertTrue(variety.getCropModels().isEmpty());
             } else {
                 assertTrue(variety.getSaplingModels().isEmpty());
+                if (variety.getRules() instanceof CropRules) {
+                    assertTrue(variety.name(), variety.getCropModels().size() > 1);
+                }
             }
         }
         expected.forEach((variety, model) -> assertTrue(variety.getSaplingModels().contains(model)));
