@@ -7,12 +7,14 @@ import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonSync;
 import com.cavetale.mytems.farming.season.SeasonWindow;
+import com.cavetale.mytems.farming.tree.BlueshellBanana;
 import com.cavetale.mytems.farming.tree.FruitTree;
 import com.cavetale.mytems.farming.tree.FruitTreeProfile;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
+import org.bukkit.Bukkit;
 import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 
 public final class Farming {
@@ -21,7 +23,16 @@ public final class Farming {
     private final Map<PlantVariety, PlantSegments.Column> columns = new EnumMap<>(PlantVariety.class);
     private SeasonSync seasonSync;
 
-    public void enable(final BlockRegistry registry) {
+    public void enable() {
+        final MytemsPlugin plugin = mytemsPlugin();
+        seasonSync = new SeasonSync(plugin);
+        seasonSync.enable();
+        registerBlocks(plugin.getBlockRegistry());
+        Bukkit.getPluginManager().registerEvents(new PlantSegments(), plugin);
+        Bukkit.getPluginManager().registerEvents(new BlueshellBanana(getFruitTree(PlantVariety.BLUESHELL_BANANA)), plugin);
+    }
+
+    void registerBlocks(final BlockRegistry registry) {
         for (PlantVariety variety : PlantVariety.values()) {
             if (variety.getRules() instanceof CropRules rules) {
                 final CropBlock plant = new CropBlock(variety, rules);
@@ -47,11 +58,6 @@ public final class Farming {
                 registry.register(variety.getHarvestItem().getId(), new BlockBehavior() { }, BlockType.EditPolicy.PROTECT);
             }
         }
-    }
-
-    public void enableSeasons(final MytemsPlugin plugin) {
-        seasonSync = new SeasonSync(plugin);
-        seasonSync.enable();
     }
 
     public static SeasonCycle seasons() {
@@ -87,7 +93,7 @@ public final class Farming {
         };
     }
 
-    public FruitTree getFruitTree(final PlantVariety variety) {
+    FruitTree getFruitTree(final PlantVariety variety) {
         return fruitTrees.get(variety);
     }
 }

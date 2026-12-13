@@ -92,7 +92,7 @@ public final class FarmingTest {
     @Test
     public void spicyFigGrowsOnNyliumAndRegrowsFromItsThirdStage() {
         final Farming farming = new Farming();
-        farming.enable(new BlockRegistry());
+        farming.registerBlocks(new BlockRegistry());
         final CropBlock fig = farming.getCrop(PlantVariety.SPICY_FIG);
         final CropRules rules = fig.getRules();
         assertTrue(rules.accepts(Material.CRIMSON_NYLIUM));
@@ -202,7 +202,7 @@ public final class FarmingTest {
     @Test
     public void eachImplementedTreeVarietyRegistersItsOwnTree() {
         final Farming farming = new Farming();
-        farming.enable(new BlockRegistry());
+        farming.registerBlocks(new BlockRegistry());
         final Set<FruitTree> trees = new HashSet<>();
         for (PlantVariety variety : PlantVariety.values()) {
             final FruitTree tree = farming.getFruitTree(variety);
