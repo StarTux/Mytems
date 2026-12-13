@@ -1,7 +1,6 @@
 package com.cavetale.mytems.block;
 
 import com.cavetale.core.struct.Vec3i;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -55,7 +54,7 @@ public final class BlockRenderers implements Listener {
     }
 
     void prepare(final PlacedBlock placement) {
-        BlockMarker.getTag(placement.block(), false, tag -> {
+        placement.editTag(tag -> {
                 if (tag.has(PLACEMENT, PersistentDataType.STRING)) return false;
                 tag.set(PLACEMENT, PersistentDataType.STRING, UUID.randomUUID().toString());
                 return true;
@@ -70,7 +69,7 @@ public final class BlockRenderers implements Listener {
 
     public void bindPart(final Entity entity, final PlacedBlock placement) {
         if (!(placement.type().behavior() instanceof BlockBehavior.RenderedParts)
-            || !placements.isAt(placement.block(), placement.type())) {
+            || placements.findAt(placement.block()) != placement) {
             throw new IllegalArgumentException("Invalid renderer part: " + placement);
         }
         bind(entity, placement);
@@ -121,8 +120,8 @@ public final class BlockRenderers implements Listener {
                           display -> display.getLocation().distanceSquared(center) < 0.0001 && matchesLegacy.test(display));
     }
 
-    private static String placementId(final Block block) {
-        final PersistentDataContainer tag = BlockMarker.getTag(block);
+    private String placementId(final Block block) {
+        final PersistentDataContainer tag = placements.getTag(block);
         return tag != null ? tag.get(PLACEMENT, PersistentDataType.STRING) : null;
     }
 
@@ -142,7 +141,8 @@ public final class BlockRenderers implements Listener {
             return;
         }
         final Block root = position.toBlock(world);
-        if (!BlockMarker.hasId(root, owner.type()) || !owner.placementId().equals(placementId(root))) {
+        final PlacedBlock placement = placements.findAt(root);
+        if (placement == null || !owner.type().equals(placement.type().id()) || !owner.placementId().equals(placementId(root))) {
             entity.remove();
         }
     }

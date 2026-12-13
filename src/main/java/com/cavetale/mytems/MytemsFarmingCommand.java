@@ -18,7 +18,6 @@ import com.cavetale.mytems.farming.PlantSegments;
 import com.cavetale.mytems.farming.SeasonalCropRules;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -143,7 +142,7 @@ public final class MytemsFarmingCommand {
             if (root == null) throw new CommandWarn("Plant root is unavailable");
             if (GrowthLock.isLocked(root)) throw new CommandWarn("Plant growth is locked.");
             requireEntitiesLoaded(root);
-            roots = List.of(new PlacedBlock(root, part.type()));
+            roots = List.of(placements.findAt(root));
         }
         if (roots.stream().noneMatch(root -> root.type().behavior() instanceof PlantSegments.Column
                                                || (root.type().behavior() instanceof CropBlock crop && !(crop.getRules() instanceof SeasonalCropRules)))
@@ -167,7 +166,7 @@ public final class MytemsFarmingCommand {
                     final PlacedBlock placement = roots.get(cursor);
                     final Block block = placement.block();
                     if (block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4)
-                        && block.getChunk().isEntitiesLoaded() && placements.isAt(block, placement.type())) {
+                        && block.getChunk().isEntitiesLoaded() && placements.findAt(block) == placement) {
                         ((GrowthTestable) placement.type().behavior()).cheatGrowth(placement, now);
                     }
                 }
@@ -223,7 +222,7 @@ public final class MytemsFarmingCommand {
             throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
         }
         if (GrowthLock.isLocked(placement)) throw new CommandWarn("Plant growth is locked.");
-        final var it = BlockMarker.getTag(block, false, tag -> {
+        placement.editTag(tag -> {
                 final Instant inst = Instant.now().minus(rules.watering().getDrinkInterval());
                 FarmingKeys.LAST_DRINK.setInstant(tag, inst);
                 player.sendMessage(textOfChildren(text("Last drink was set to ", YELLOW),
@@ -232,8 +231,5 @@ public final class MytemsFarmingCommand {
                                                   text("" + Vec3i.of(block), WHITE)));
                 return true;
             });
-        if (it == null) {
-            throw new CommandWarn("Block has no tag: " + Vec3i.of(block));
-        }
     }
 }

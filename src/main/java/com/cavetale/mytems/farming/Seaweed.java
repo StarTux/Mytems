@@ -5,7 +5,6 @@ import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -62,7 +61,7 @@ public final class Seaweed implements PlantSegments.Column {
         if (limit < 2) return "Seaweed needs room to grow outside protected areas.";
         placements.place(soil, type);
         final int allowed = limit;
-        BlockMarker.getTag(soil, false, tag -> {
+        placements.editTag(soil, tag -> {
                 FarmingKeys.SEAWEED_LIMIT.setInt(tag, allowed);
                 return true;
             });
@@ -73,7 +72,7 @@ public final class Seaweed implements PlantSegments.Column {
     }
 
     private boolean owns(final Block soil, final Block block) {
-        return placements.isAt(block, type) && soil.equals(new PlacedBlock(block, type).root());
+        return placements.isAt(block, type) && soil.equals(placements.findAt(block).root());
     }
 
     private int height(final Block soil) {
@@ -88,7 +87,7 @@ public final class Seaweed implements PlantSegments.Column {
 
     private String stalled(final Block soil, final int size) {
         if (size >= rules.height()) return "Fully grown";
-        if (size >= FarmingKeys.SEAWEED_LIMIT.getInt(BlockMarker.getTag(soil), 0)) return "Protected area above";
+        if (size >= FarmingKeys.SEAWEED_LIMIT.getInt(placements.getTag(soil), 0)) return "Protected area above";
         final Block next = soil.getRelative(0, size + 1, 0);
         if (!source(next) || placements.isMarked(next)) return "Needs a free water source above";
         if (soil.getRelative(0, size, 0).getLightFromSky() < MIN_SKYLIGHT) return "Needs more daylight";
@@ -114,7 +113,7 @@ public final class Seaweed implements PlantSegments.Column {
             trim(soil, 0, now);
             return;
         }
-        final PersistentDataContainer tag = BlockMarker.getTag(soil);
+        final PersistentDataContainer tag = placement.getTag();
         if (size < FarmingKeys.GROWTH_STAGE.getInt(tag, 1)) {
             trim(soil, size, now);
             return;
@@ -122,7 +121,7 @@ public final class Seaweed implements PlantSegments.Column {
         if (FarmingKeys.LOCKED.getBoolean(tag)) return;
         if (stalled(soil, size) != null) {
             if (FarmingKeys.GROWTH_START.has(tag)) {
-                BlockMarker.getTag(soil, false, writable -> {
+                placements.editTag(soil, writable -> {
                         FarmingKeys.GROWTH_START.remove(writable);
                         return true;
                     });
@@ -148,7 +147,7 @@ public final class Seaweed implements PlantSegments.Column {
     }
 
     private void save(final Block soil, final Instant now, final int age, final int size) {
-        BlockMarker.getTag(soil, false, tag -> {
+        placements.editTag(soil, tag -> {
                 FarmingKeys.GROWTH_START.setInstant(tag, now);
                 FarmingKeys.AGE.setInt(tag, age);
                 FarmingKeys.GROWTH_STAGE.setInt(tag, size);
@@ -158,7 +157,7 @@ public final class Seaweed implements PlantSegments.Column {
 
     private void render(final Block soil, final int level, final int size) {
         final Block block = soil.getRelative(0, level, 0);
-        PlantSegments.render(new PlacedBlock(block, type), rules.model(level, size));
+        PlantSegments.render(placements.findAt(block), rules.model(level, size));
     }
 
     @Override
@@ -175,7 +174,7 @@ public final class Seaweed implements PlantSegments.Column {
             if (soil.getY() + level >= soil.getWorld().getMaxHeight()) continue;
             final Block block = soil.getRelative(0, level, 0);
             if (!owns(soil, block)) continue;
-            PlantSegments.render(new PlacedBlock(block, type), null);
+            PlantSegments.render(placements.findAt(block), null);
             placements.remove(block, type);
         }
         if (keep == 0) {
@@ -227,7 +226,7 @@ public final class Seaweed implements PlantSegments.Column {
         return List.of(variety.getDisplayName() + " · Height " + size + "/" + rules.height() + " · " + (size - 1) + " harvestable",
                        Climate.of(soil).getDisplayName() + " · Skylight " + soil.getRelative(0, size, 0).getLightFromSky()
                        + " (needs " + MIN_SKYLIGHT + ")",
-                       reason != null ? reason : "Growing · " + FarmingKeys.AGE.getInt(BlockMarker.getTag(soil), 0)
+                       reason != null ? reason : "Growing · " + FarmingKeys.AGE.getInt(placements.getTag(soil), 0)
                        + "/" + rules.hours() + " hours toward next segment");
     }
 }

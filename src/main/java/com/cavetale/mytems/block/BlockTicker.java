@@ -25,7 +25,7 @@ final class BlockTicker {
     private static final int ROTATION_TICKS = 200;
     private static final int MAX_BLOCKS_PER_TICK = 64;
 
-    private final Predicate<PlacedBlock> isMarked;
+    private final Predicate<PlacedBlock> isCurrent;
     private final SequencedMap<Block, Entry> roots = new LinkedHashMap<>();
     private final Map<ChunkKey, Set<Block>> chunks = new HashMap<>();
     private BukkitTask task;
@@ -88,7 +88,7 @@ final class BlockTicker {
                     final Entry entry = roots.get(block);
                     if (entry.behavior != behavior || !entry.chunk.isLoaded()) continue;
                     if (block.getLocation().add(0.5, 0.5, 0.5).distanceSquared(center) <= radius * radius
-                        && isMarked.test(entry.placement)) result.add(block);
+                        && isCurrent.test(entry.placement)) result.add(block);
                 }
             }
         }
@@ -111,7 +111,7 @@ final class BlockTicker {
                 continue;
             }
             if (entry.chunk.getLoadLevel() != Chunk.LoadLevel.ENTITY_TICKING) continue;
-            if (!isMarked.test(entry.placement)) {
+            if (!isCurrent.test(entry.placement)) {
                 untrack(first.getKey());
                 continue;
             }

@@ -5,7 +5,6 @@ import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.tree.FruitTree;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -92,7 +91,7 @@ public final class GreenThumb implements Mytem {
 
     private static List<String> inspectCrop(final CropBlock plant, final Block soil, final Instant now) {
         if (soil == null || !plant.getRules().accepts(soil.getType())) return List.of("The soil is unavailable.");
-        final PersistentDataContainer tag = BlockMarker.getTag(soil);
+        final PersistentDataContainer tag = blockRegistry().getPlacements().getTag(soil);
         if (tag == null) return List.of("The crop is unavailable.");
         final CropRules rules = plant.getRules();
         final int age = FarmingKeys.AGE.getInt(tag, 0);

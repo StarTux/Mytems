@@ -5,7 +5,6 @@ import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -54,7 +53,7 @@ public final class GlowBerryVine implements PlantSegments.Column {
         if (!first.isEmpty() || placements.isMarked(first)) return "Leave air below the support.";
         placements.place(support, type);
         final int allowed = limit;
-        BlockMarker.getTag(support, false, tag -> {
+        placements.editTag(support, tag -> {
                 VINE_LIMIT.setInt(tag, allowed);
                 return true;
             });
@@ -64,8 +63,8 @@ public final class GlowBerryVine implements PlantSegments.Column {
         return null;
     }
 
-    private static void save(final Block support, final int size, final int berry, final Instant now) {
-        BlockMarker.getTag(support, false, tag -> {
+    private void save(final Block support, final int size, final int berry, final Instant now) {
+        placements.editTag(support, tag -> {
                 GROWTH_STAGE.setInt(tag, size);
                 BERRY_DEPTH.setInt(tag, berry);
                 GROWTH_START.setInstant(tag, now);
@@ -74,7 +73,7 @@ public final class GlowBerryVine implements PlantSegments.Column {
     }
 
     private boolean owns(final Block support, final Block block) {
-        return placements.isAt(block, type) && support.equals(new PlacedBlock(block, type).root());
+        return placements.isAt(block, type) && support.equals(placements.findAt(block).root());
     }
 
     private int brightest(final Block support, final int size) {
@@ -107,7 +106,7 @@ public final class GlowBerryVine implements PlantSegments.Column {
     private void advance(final PlacedBlock placement, final Instant now, final boolean forced) {
         final Block support = placement.block();
         if (!support.equals(placement.root()) || !support.getChunk().isEntitiesLoaded()) return;
-        final PersistentDataContainer tag = BlockMarker.getTag(support);
+        final PersistentDataContainer tag = placement.getTag();
         final int size = GROWTH_STAGE.getInt(tag, 0);
         final int berry = BERRY_DEPTH.getInt(tag, 0);
         if (!supportsVine(support)) {
@@ -154,14 +153,14 @@ public final class GlowBerryVine implements PlantSegments.Column {
     private void render(final Block block, final int depth, final int size, final int berry) {
         final PlantModel model = depth == berry ? PlantModel.BRIGHT_GLOW_BERRY_2
             : depth == size ? PlantModel.BRIGHT_GLOW_BERRY_0 : PlantModel.BRIGHT_GLOW_BERRY_1;
-        PlantSegments.render(new PlacedBlock(block, type), model);
+        PlantSegments.render(placements.findAt(block), model);
     }
 
     @Override
     public void onRenderersLoad(final PlacedBlock placement) {
         final Block support = placement.root();
         if (support == null || support.equals(placement.block())) return;
-        final PersistentDataContainer tag = BlockMarker.getTag(support);
+        final PersistentDataContainer tag = placements.getTag(support);
         final int depth = support.getY() - placement.block().getY();
         final int berry = BERRY_DEPTH.getInt(tag, 0);
         if (depth == berry && placement.block().isEmpty()) illuminate(placement.block());
@@ -169,12 +168,12 @@ public final class GlowBerryVine implements PlantSegments.Column {
     }
 
     private void trim(final Block support, final int keep, final Instant now) {
-        final PersistentDataContainer tag = BlockMarker.getTag(support);
+        final PersistentDataContainer tag = placements.getTag(support);
         final int berry = BERRY_DEPTH.getInt(tag, 0);
         for (int i = GROWTH_STAGE.getInt(tag, 0); i > keep; i -= 1) {
             final Block block = support.getRelative(0, -i, 0);
             if (!owns(support, block)) continue;
-            PlantSegments.render(new PlacedBlock(block, type), null);
+            PlantSegments.render(placements.findAt(block), null);
             if (i == berry && block.getType() == Material.LIGHT) block.setType(Material.AIR, false);
             placements.remove(block, type);
         }
@@ -192,7 +191,7 @@ public final class GlowBerryVine implements PlantSegments.Column {
         final Block support = part.root();
         final Block block = part.block();
         if (support == null || !block.getChunk().isEntitiesLoaded() || !PlayerBlockAbilityQuery.Action.BUILD.query(player, support)) return;
-        final PersistentDataContainer tag = BlockMarker.getTag(support);
+        final PersistentDataContainer tag = placements.getTag(support);
         final int size = GROWTH_STAGE.getInt(tag, 0);
         final int depth = support.getY() - block.getY();
         if (depth < 1 || depth > size) return;
@@ -230,7 +229,7 @@ public final class GlowBerryVine implements PlantSegments.Column {
     public List<String> inspect(final PlacedBlock part) {
         final Block support = part.root();
         if (support == null) return List.of("The vine support is unavailable.");
-        final PersistentDataContainer tag = BlockMarker.getTag(support);
+        final PersistentDataContainer tag = placements.getTag(support);
         final int size = GROWTH_STAGE.getInt(tag, 0);
         final int light = brightest(support, size);
         final String status;

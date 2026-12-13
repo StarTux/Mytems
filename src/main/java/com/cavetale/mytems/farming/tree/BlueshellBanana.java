@@ -1,7 +1,6 @@
 package com.cavetale.mytems.farming.tree;
 
 import com.cavetale.mytems.farming.FarmingKeys;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
@@ -36,7 +35,7 @@ public final class BlueshellBanana implements Listener {
         roots.removeIf(root -> !canReceive(root));
         if (roots.isEmpty()) return;
         final Block root = roots.get(ThreadLocalRandom.current().nextInt(roots.size()));
-        BlockMarker.getTag(root, false, tag -> {
+        blockRegistry().getPlacements().editTag(root, tag -> {
                 BLUESHELL_POINTS.setInt(tag, points(tag) + 1);
                 return true;
             });
@@ -49,7 +48,7 @@ public final class BlueshellBanana implements Listener {
     }
 
     private boolean canReceive(final Block root) {
-        final PersistentDataContainer tag = BlockMarker.getTag(root);
+        final PersistentDataContainer tag = blockRegistry().getPlacements().getTag(root);
         return tag != null && !FarmingKeys.LOCKED.getBoolean(tag) && points(tag) < CAPACITY && tree.isMature(root, tag);
     }
 
@@ -58,7 +57,7 @@ public final class BlueshellBanana implements Listener {
     }
 
     static void spend(final Block root) {
-        BlockMarker.getTag(root, false, tag -> {
+        blockRegistry().getPlacements().editTag(root, tag -> {
                 BLUESHELL_POINTS.setInt(tag, points(tag) - COST);
                 return true;
             });

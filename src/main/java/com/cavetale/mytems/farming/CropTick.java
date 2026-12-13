@@ -1,7 +1,7 @@
 package com.cavetale.mytems.farming;
 
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.season.SeasonCycle;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -21,9 +21,9 @@ public final class CropTick {
     private final int oldStage;
     private int newStage;
 
-    void run() {
+    void run(final PlacedBlock placement) {
         newStage = oldStage;
-        final PersistentDataContainer tag = BlockMarker.getTag(block, false, this::update);
+        final PersistentDataContainer tag = placement.editTag(this::update);
         if (newStage != oldStage) {
             plant.replaceStage(block, oldStage, newStage);
         }

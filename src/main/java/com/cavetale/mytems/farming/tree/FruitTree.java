@@ -24,7 +24,6 @@ import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import com.cavetale.mytems.farming.tree.FruitTreeProfile.Shape;
-import com.cavetale.worldmarker.block.BlockMarker;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.time.Duration;
 import java.time.Instant;
@@ -128,7 +127,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             }
         }
         parts.plant(soil, tree);
-        BlockMarker.getTag(soil, false, tag -> {
+        placements().editTag(soil, tag -> {
                 tag.set(DENIED, PersistentDataType.BYTE_ARRAY, denied.toByteArray());
                 return true;
             });
@@ -149,7 +148,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     private void advance(final PlacedBlock placement, final Instant now, final boolean forced) {
         final Block soil = placement.block();
         if (!soil.getChunk().isEntitiesLoaded() || Farming.seasons().current(now) == null) return;
-        final PersistentDataContainer tag = BlockMarker.getTag(soil);
+        final PersistentDataContainer tag = placement.getTag();
         final Part root = parts.find(soil);
         if (root == null || root.kind() != Kind.SOIL || FarmingKeys.LOCKED.getBoolean(tag)) return;
         final int age = FarmingKeys.AGE.getInt(tag, 0);
@@ -191,13 +190,13 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
                                                 || (sapling != null && root.tree().equals(sapling.tree()) && sapling.kind() == Kind.SAPLING));
         final boolean inSeason = growingSeason(soil, now);
         final boolean suitable = inSeason && room && above.getLightFromSky() >= MINIMUM_SKY_LIGHT;
-        final PersistentDataContainer tag = BlockMarker.getTag(soil);
+        final PersistentDataContainer tag = placement.getTag();
         final Instant started = FarmingKeys.GROWTH_START.getInstant(tag);
         final Instant due = started.plus(CropTick.GROWTH_DAY);
         final boolean continuousSeason = !missedLeaflessSeason(started, now);
         final boolean completed = suitable && continuousSeason && FarmingKeys.HYDRATED.getBoolean(tag)
             && !now.isBefore(due) && !due.isAfter(FarmingKeys.LAST_DRINK.getInstant(tag).plus(WATERING.getDrinkInterval()));
-        final PersistentDataContainer updated = BlockMarker.getTag(soil, false, writable -> {
+        final PersistentDataContainer updated = placement.editTag(writable -> {
                 final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, now, WATERING);
                 final boolean growing = suitable && FarmingKeys.HYDRATED.getBoolean(writable);
                 if (growing == FarmingKeys.GROWTH_START.has(writable) && (!growing || (continuousSeason && !drank))) return drank;
@@ -224,7 +223,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             if (sapling == null) parts.add(above, root, Kind.SAPLING, 0);
             reconcileSapling(placement, nextAge);
         }
-        BlockMarker.getTag(soil, false, writable -> {
+        placement.editTag(writable -> {
                 FarmingKeys.AGE.setInt(writable, nextAge);
                 if (hydrated || nextAge == FIRST_LOG_DAY) FarmingKeys.GROWTH_START.setInstant(writable, now);
                 return true;
@@ -386,7 +385,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         } else {
             shedCanopy(state);
         }
-        BlockMarker.getTag(root.block(), false, writable -> {
+        placements().editTag(root.block(), writable -> {
                 writable.set(LAST_LEAF_DROP, PersistentDataType.LONG, now.toEpochMilli());
                 FarmingKeys.HIBERNATING.setBoolean(writable, !gradual);
                 return true;
@@ -638,7 +637,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     }
 
     private void renderVine(final Block block) {
-        PlantSegments.render(new PlacedBlock(block, blockType), vineModel(parts.find(block)));
+        PlantSegments.render(placements().findAt(block), vineModel(parts.find(block)));
     }
 
     @Override
@@ -650,7 +649,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         if (prune) {
             removeSubtree(part, null);
         } else if (part.fruit() > 0 && !GrowthLock.isLocked(placement)) {
-            BlockMarker.getTag(block, false, tag -> {
+            placements().editTag(block, tag -> {
                     tag.remove(FRUIT);
                     return true;
                 });
@@ -665,7 +664,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     }
 
     private GrowthStep tryBranch(final Site site, final Part tip) {
-        if (tip.block().getY() - site.root().block().getY() < 3 || BlockMarker.getTag(tip.block()).has(BRANCH_TRIED)) return null;
+        if (tip.block().getY() - site.root().block().getY() < 3 || placements().getTag(tip.block()).has(BRANCH_TRIED)) return null;
         final List<Block> options = new ArrayList<>();
         for (BlockFace face : HORIZONTAL) {
             final Block side = tip.block().getRelative(face);
@@ -676,7 +675,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         if (options.isEmpty()) return null;
 
         final Block soil = site.root().block();
-        final int misses = BlockMarker.getTag(soil).getOrDefault(BRANCH_MISSES, PersistentDataType.INTEGER, 0);
+        final int misses = placements().getTag(soil).getOrDefault(BRANCH_MISSES, PersistentDataType.INTEGER, 0);
         final ThreadLocalRandom random = ThreadLocalRandom.current();
         final boolean success = random.nextInt(100) < FruitTreeGrowth.branchChance(misses);
         if (!success) saveBranchRoll(soil, tip.block(), Math.min(2, misses + 1));
@@ -684,11 +683,11 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     }
 
     private static void saveBranchRoll(final Block soil, final Block trunk, final int misses) {
-        BlockMarker.getTag(trunk, false, tag -> {
+        placements().editTag(trunk, tag -> {
                 tag.set(BRANCH_TRIED, PersistentDataType.BOOLEAN, true);
                 return true;
             });
-        BlockMarker.getTag(soil, false, tag -> {
+        placements().editTag(soil, tag -> {
                 tag.set(BRANCH_MISSES, PersistentDataType.INTEGER, misses);
                 return true;
             });
@@ -801,7 +800,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             if (i < 0 || i >= room.length || room[i] <= 0 || !site.allows(block) || !isFree(block)) continue;
             final Block above = block.getRelative(BlockFace.UP);
             if (above.getType() == profile.leaves()) {
-                final PersistentDataContainer tag = BlockMarker.getTag(above);
+                final PersistentDataContainer tag = placements().getTag(above);
                 if (tag != null && tag.has(FRUIT)) continue;
             }
             options.add(new GrowthStep(parent, block, Kind.LEAF, remaining));
@@ -813,7 +812,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final Leaves data = (Leaves) profile.leaves().createBlockData();
         data.setPersistent(true);
         step.block().setBlockData(data, false);
-        BlockMarker.getTag(step.block(), false, tag -> {
+        placements().editTag(step.block(), tag -> {
                 tag.set(LEAF_GROWN_AT, PersistentDataType.LONG, now.toEpochMilli());
                 return true;
             });
@@ -881,7 +880,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             parts.add(block, site.support(), Kind.POD, 0);
             block.setBlockData(pod, false);
         }
-        final PersistentDataContainer saved = BlockMarker.getTag(block, false, tag -> {
+        final PersistentDataContainer saved = placements().editTag(block, tag -> {
                 tag.set(FRUIT, PersistentDataType.INTEGER, amount);
                 return true;
             });
@@ -889,7 +888,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         if (profile.shape() == Shape.ARBOR) {
             renderVine(block);
         } else if (site.support() == null) {
-            reconcileDisplay(new PlacedBlock(block, blockType), variety.getHarvestItem().createItemStack(), false);
+            reconcileDisplay(placements().findAt(block), variety.getHarvestItem().createItemStack(), false);
         }
         block.getWorld().playSound(fruitLocation(block), Sound.ENTITY_ITEM_PICKUP, SoundCategory.MASTER, 0.4f, 1.4f);
         return true;
@@ -907,7 +906,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             if (pod == null || pod.kind() != Kind.POD) return;
             removePart(pod, null);
         } else {
-            BlockMarker.getTag(block, false, writable -> {
+            placements().editTag(block, writable -> {
                     writable.remove(FRUIT);
                     return true;
                 });
@@ -918,7 +917,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     }
 
     private static int fruitAmount(final Block block) {
-        final PersistentDataContainer tag = BlockMarker.getTag(block);
+        final PersistentDataContainer tag = placements().getTag(block);
         return tag != null ? tag.getOrDefault(FRUIT, PersistentDataType.INTEGER, 0) : 0;
     }
 
@@ -972,7 +971,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     private void removePart(final Part part, final Block brokenByPlayer, final boolean noDrops) {
         final Block block = part.block();
         if (block.getChunk().isEntitiesLoaded() && (part.kind() == Kind.SOIL || part.kind() == Kind.LEAF)) {
-            final PlacedBlock placement = new PlacedBlock(block, blockType);
+            final PlacedBlock placement = placements().findAt(block);
             if (part.kind() == Kind.SOIL) {
                 reconcileSapling(placement, 0);
             } else {
@@ -980,7 +979,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             }
         }
         if (part.kind().isVine()) {
-            PlantSegments.render(new PlacedBlock(block, blockType), null);
+            PlantSegments.render(placements().findAt(block), null);
             parts.remove(part);
             return;
         }
@@ -999,7 +998,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         final Block block = placement.block();
         final Part part = parts.find(block);
         if (part == null) return;
-        final PersistentDataContainer tag = BlockMarker.getTag(block);
+        final PersistentDataContainer tag = placement.getTag();
         if (part.kind() == Kind.SOIL) {
             final int age = FarmingKeys.AGE.getInt(tag, 0);
             reconcileSapling(placement, age);
@@ -1092,7 +1091,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
         final Block soil = part.root();
         if (soil == null) return List.of("The tree's root is unavailable.");
-        final PersistentDataContainer tag = BlockMarker.getTag(soil);
+        final PersistentDataContainer tag = placements().getTag(soil);
         final Part root = parts.find(soil);
         if (root == null || root.kind() != Kind.SOIL) return List.of("This tree uses the old growth system.");
         final int age = FarmingKeys.AGE.getInt(tag, 0);
@@ -1169,7 +1168,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     }
 
     private static void saveGrowth(final Block root, final int age, final Instant now) {
-        BlockMarker.getTag(root, false, tag -> {
+        placements().editTag(root, tag -> {
                 FarmingKeys.AGE.setInt(tag, age);
                 FarmingKeys.GROWTH_START.setInstant(tag, now);
                 FarmingKeys.HIBERNATING.remove(tag);

@@ -3,7 +3,6 @@ package com.cavetale.mytems.farming.tree;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.worldmarker.block.BlockMarker;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -36,12 +35,13 @@ final class FruitTreeParts {
     record Children(List<Part> parts, boolean incomplete) { }
 
     Part find(final Block block) {
-        if (!placements.isAt(block, type)) return null;
-        final PersistentDataContainer tag = BlockMarker.getTag(block);
+        final PlacedBlock placement = placements.findAt(block);
+        if (placement == null || placement.type() != type) return null;
+        final PersistentDataContainer tag = placement.getTag();
         final String tree = tag.get(TREE, PersistentDataType.STRING);
         final String kind = tag.get(PART, PersistentDataType.STRING);
         if (tree == null || kind == null) return null;
-        return new Part(block, new PlacedBlock(block, type).parent(), tree, Kind.valueOf(kind),
+        return new Part(block, placement.parent(), tree, Kind.valueOf(kind),
                         tag.getOrDefault(CHILDREN, PersistentDataType.INTEGER, 0),
                         tag.getOrDefault(REMAINING, PersistentDataType.INTEGER, 0),
                         tag.getOrDefault(FRUIT, PersistentDataType.INTEGER, 0));
@@ -97,8 +97,8 @@ final class FruitTreeParts {
         return new Children(result, incomplete);
     }
 
-    private static void write(final Block block, final String tree, final Kind kind, final int remaining) {
-        BlockMarker.getTag(block, false, tag -> {
+    private void write(final Block block, final String tree, final Kind kind, final int remaining) {
+        placements.editTag(block, tag -> {
                 tag.set(TREE, PersistentDataType.STRING, tree);
                 tag.set(PART, PersistentDataType.STRING, kind.name());
                 tag.set(REMAINING, PersistentDataType.INTEGER, remaining);
@@ -106,8 +106,8 @@ final class FruitTreeParts {
             });
     }
 
-    private static void updateChildren(final Block block, final String tree, final int bit, final boolean add) {
-        BlockMarker.getTag(block, false, tag -> {
+    private void updateChildren(final Block block, final String tree, final int bit, final boolean add) {
+        placements.editTag(block, tag -> {
                 if (!tree.equals(tag.get(TREE, PersistentDataType.STRING))) return false;
                 final int old = tag.getOrDefault(CHILDREN, PersistentDataType.INTEGER, 0);
                 tag.set(CHILDREN, PersistentDataType.INTEGER, add ? old | bit : old & ~bit);

@@ -1,7 +1,6 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.worldmarker.block.BlockMarker;
 import org.bukkit.block.Block;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -12,7 +11,7 @@ public final class GrowthLock {
     private GrowthLock() { }
 
     public static boolean isLocked(final Block root) {
-        final PersistentDataContainer tag = BlockMarker.getTag(root);
+        final PersistentDataContainer tag = blockRegistry().getPlacements().getTag(root);
         return tag != null && LOCKED.getBoolean(tag);
     }
 
@@ -23,7 +22,7 @@ public final class GrowthLock {
     }
 
     public static boolean toggle(final Block root) {
-        final PersistentDataContainer result = BlockMarker.getTag(root, false, tag -> {
+        final PersistentDataContainer result = blockRegistry().getPlacements().editTag(root, tag -> {
                 if (LOCKED.getBoolean(tag)) {
                     LOCKED.remove(tag);
                 } else {
