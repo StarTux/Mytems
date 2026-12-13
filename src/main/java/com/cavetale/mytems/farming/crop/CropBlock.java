@@ -224,7 +224,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
         final int oldIndex = stageIndex(tag);
         final int regrowths = FarmingKeys.REGROWTHS.getInt(tag, 0);
         if (rules.doesRegrow() && (!(rules instanceof SeasonalCropRules seasonal)
-                                   || seasonal.lifetime().canRegrow(regrowths, Climate.of(block)))) {
+                                   || seasonal.lifetime().canRegrow(regrowths))) {
             final int newAge = rules.growthDays() - rules.regrowthDays();
             final int newIndex = stageForAge(block, newAge);
             if (!stages.get(newIndex).canPlace(block)) return;

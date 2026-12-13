@@ -12,9 +12,4 @@ public enum Season {
     ;
 
     private final String displayName = toCamelCase(" ", this);
-
-    Season next() {
-        final Season[] seasons = values();
-        return seasons[(ordinal() + 1) % seasons.length];
-    }
 }

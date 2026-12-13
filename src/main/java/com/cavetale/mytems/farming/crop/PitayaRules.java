@@ -2,10 +2,10 @@ package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.HarvestYield;
 import com.cavetale.mytems.farming.PlantLore;
-import com.cavetale.mytems.farming.season.SeasonSchedule;
+import com.cavetale.mytems.farming.season.GrowingSeason;
 import org.bukkit.Material;
 
-public record PitayaRules(SeasonSchedule planting, SeasonSchedule growth,
+public record PitayaRules(GrowingSeason growingSeason,
                           int growthDays, int regrowthDays, HarvestYield yield) implements SeasonalCropRules {
     @Override
     public boolean accepts(final Material soil) {
@@ -23,6 +23,6 @@ public record PitayaRules(SeasonSchedule planting, SeasonSchedule growth,
                        + " Right-click the sand to harvest " + yield.describe() + " after "
                        + PlantLore.growthTime(growthDays) + ". Regrows in " + PlantLore.growthTime(regrowthDays) + "."
                        + " Keeps its growth in the off-season.");
-        lore.plantingWindows(planting);
+        lore.plantingWindows(growingSeason);
     }
 }

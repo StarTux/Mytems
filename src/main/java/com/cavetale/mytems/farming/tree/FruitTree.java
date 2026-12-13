@@ -78,7 +78,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
     @Override
     public String plant(final Player player, final Block soil, final Instant now) {
         if (soil.getType() != Material.FARMLAND || placements().isMarked(soil)) return "Plant on empty farmland.";
-        final String problem = rules.tree().planting().plantingProblem(soil, now);
+        final String problem = rules.tree().growingSeason().plantingProblem(soil, now);
         if (problem != null) return problem;
         if (!soil.getChunk().isEntitiesLoaded() || !isFree(soil.getRelative(BlockFace.UP))) return "Leave space above the farmland.";
         if (soil.getRelative(BlockFace.UP).getLightFromSky() < MINIMUM_SKY_LIGHT) return "Tree seeds need daylight.";
@@ -119,7 +119,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
             final SeasonWindow season = Farming.seasons().current(now).season();
             if (!leafySeason(season)) {
                 if (!profile.evergreen()) canopy.advanceLeafDrop(root, tag, now, forced);
-            } else if (rules.tree().planting().allows(Climate.of(soil), season)
+            } else if (rules.tree().growingSeason().allows(Climate.of(soil), season)
                        && (forced || !now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY)))) {
                 advanceWood(root, tag, age, now);
             }

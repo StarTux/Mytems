@@ -11,6 +11,7 @@ import com.cavetale.mytems.farming.crop.FarmlandRules;
 import com.cavetale.mytems.farming.crop.MushroomRules;
 import com.cavetale.mytems.farming.crop.PitayaRules;
 import com.cavetale.mytems.farming.crop.SeasonalCropRules;
+import com.cavetale.mytems.farming.season.GrowingSeason;
 import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
@@ -50,8 +51,8 @@ public final class FarmingTest {
         assertTrue(lifetime.limitedPerennial());
         assertTrue(lifetime.canSurviveDormancy(1));
         assertFalse(lifetime.canSurviveDormancy(2));
-        assertTrue(lifetime.canRegrow(4, Climate.COOL));
-        assertFalse(lifetime.canRegrow(5, Climate.COOL));
+        assertTrue(lifetime.canRegrow(4));
+        assertFalse(lifetime.canRegrow(5));
         assertFalse(CropLifetime.ANNUAL.canSurviveDormancy(0));
         assertTrue(CropLifetime.PERENNIAL.canSurviveDormancy(100));
     }
@@ -61,26 +62,50 @@ public final class FarmingTest {
         for (PlantVariety variety : EnumSet.of(PlantVariety.GREEN_CABBAGE, PlantVariety.GARDEN_CUCUMBER)) {
             final FarmlandRules rules = (FarmlandRules) variety.getRules();
             assertTrue(rules.doesRegrow());
-            assertTrue(rules.lifetime().canRegrow(0, Climate.TEMPERATE));
-            assertFalse(rules.lifetime().canRegrow(1, Climate.TEMPERATE));
+            assertTrue(rules.lifetime().canRegrow(0));
+            assertFalse(rules.lifetime().canRegrow(1));
         }
         assertFalse(PlantRulePresets.LETTUCE.doesRegrow());
         assertTrue(PlantRulePresets.PINEAPPLE.doesRegrow());
-        assertTrue(PlantRulePresets.FALSE_PICKLE.lifetime().canRegrow(1, Climate.HOT));
+        assertTrue(PlantRulePresets.FALSE_PICKLE.lifetime().canRegrow(1));
     }
 
     @Test
-    public void someCropsRegrowOnlyInTheirPreferredClimate() {
-        for (PlantVariety variety : EnumSet.of(PlantVariety.GLOBE_EGGPLANT, PlantVariety.GREEN_BELL_PEPPER)) {
-            final FarmlandRules rules = (FarmlandRules) variety.getRules();
-            assertTrue(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
-            assertFalse(rules.lifetime().canRegrow(0, Climate.TEMPERATE));
-            assertTrue(rules.lifetime().canRegrow(1, Climate.HOT));
+    public void allGrowingSeasonIntervalsWrapAndOnlyExtendInFavoriteClimate() {
+        for (final SeasonWindow start : SeasonWindow.values()) {
+            final Set<SeasonWindow> base = EnumSet.noneOf(SeasonWindow.class);
+            SeasonWindow end = start;
+            do {
+                base.add(end);
+                final GrowingSeason season = new GrowingSeason(start, end, Climate.HOT);
+                final Set<SeasonWindow> extended = EnumSet.copyOf(base);
+                extended.add(start.previous());
+                extended.add(end.next());
+                for (final SeasonWindow window : SeasonWindow.values()) {
+                    assertEquals(base.contains(window), season.allows(Climate.COOL, window));
+                    assertEquals(base.contains(window), season.allows(Climate.TEMPERATE, window));
+                    assertEquals(extended.contains(window), season.allows(Climate.HOT, window));
+                }
+                assertEquals(extended.size() == SeasonWindow.values().length, season.describe(Climate.HOT).equals("Year-round"));
+                end = end.next();
+            } while (end != start);
         }
-        assertTrue(PlantRulePresets.PIRI_PEPPER.lifetime().canRegrow(0, Climate.TEMPERATE));
-        assertFalse(PlantRulePresets.PIRI_PEPPER.lifetime().canRegrow(0, Climate.HOT));
-        assertTrue(PlantRulePresets.PEPPER.lifetime().canRegrow(0, Climate.TEMPERATE));
-        assertTrue(PlantRulePresets.PEPPER.lifetime().canRegrow(0, Climate.HOT));
+    }
+
+    @Test
+    public void treeSeasonsRespectLeafSheddingAndFruitRequiresGrowth() {
+        for (final PlantVariety variety : PlantVariety.values()) {
+            if (!(variety.getRules() instanceof FruitTreeRules rules)) continue;
+            for (final Climate climate : Climate.values()) {
+                for (final SeasonWindow window : SeasonWindow.values()) {
+                    final boolean grows = rules.tree().growingSeason().allows(climate, window);
+                    if (window.getSeason() == Season.WINTER || window == SeasonWindow.LATE_FALL) {
+                        assertFalse(variety.name(), grows);
+                    }
+                    if (rules.fruit().ripening().allows(climate, window)) assertTrue(variety.name(), grows);
+                }
+            }
+        }
     }
 
     @Test
@@ -90,8 +115,8 @@ public final class FarmingTest {
             assertTrue(rules.accepts(Material.SAND));
             assertTrue(rules.accepts(Material.RED_SAND));
             assertFalse(rules.accepts(Material.FARMLAND));
-            assertTrue(rules.planting().allows(Climate.HOT, SeasonWindow.EARLY_SPRING));
-            assertFalse(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SPRING));
+            assertTrue(rules.growingSeason().allows(Climate.HOT, SeasonWindow.EARLY_SPRING));
+            assertFalse(rules.growingSeason().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SPRING));
             assertFalse(rules.canGrow(Climate.HOT, SeasonWindow.HIGH_WINTER));
             assertFalse(rules.allowsLight(0, 15));
             assertTrue(rules.allowsLight(15, 0));
@@ -189,18 +214,15 @@ public final class FarmingTest {
     }
 
     @Test
-    public void tomatoesHaveDifferentPlantingWindowsByClimate() {
+    public void tomatoesGainOneWindowOnEachSideInHotClimates() {
         final FarmlandRules rules = (FarmlandRules) PlantVariety.HEIRLOOM_TOMATO.getRules();
-        assertTrue(rules.planting().allows(Climate.HOT, SeasonWindow.EARLY_SPRING));
-        assertFalse(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SPRING));
-        assertTrue(rules.planting().allows(Climate.HOT, SeasonWindow.LATE_SPRING));
-        assertTrue(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.LATE_SPRING));
-        assertFalse(rules.planting().allows(Climate.HOT, SeasonWindow.HIGH_SUMMER));
-        assertTrue(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
-        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
-        assertTrue(rules.canGrow(Climate.HOT, SeasonWindow.HIGH_SUMMER));
-        assertFalse(rules.canGrow(Climate.HOT, SeasonWindow.LATE_SUMMER));
-        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.LATE_SUMMER));
+        assertEquals("Late Spring – Late Summer", rules.growingSeason().describe());
+        assertEquals("High Spring – Early Fall", rules.growingSeason().describe(Climate.HOT));
+        assertTrue(rules.canGrow(Climate.COOL, SeasonWindow.LATE_SPRING));
+        assertFalse(rules.canGrow(Climate.COOL, SeasonWindow.HIGH_SPRING));
+        assertTrue(rules.canGrow(Climate.HOT, SeasonWindow.HIGH_SPRING));
+        assertTrue(rules.canGrow(Climate.HOT, SeasonWindow.EARLY_FALL));
+        assertFalse(rules.canGrow(Climate.HOT, SeasonWindow.HIGH_FALL));
     }
 
     @Test
@@ -220,12 +242,12 @@ public final class FarmingTest {
     }
 
     @Test
-    public void establishedCropsHaveTimeBeforeTheOffSeason() {
+    public void potatoesUseTheSameSeasonForPlantingAndGrowth() {
         final FarmlandRules rules = (FarmlandRules) PlantVariety.RUSSET_POTATO.getRules();
-        assertFalse(rules.planting().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SUMMER));
-        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
-        assertFalse(rules.canGrow(Climate.TEMPERATE, SeasonWindow.LATE_SUMMER));
-        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.EARLY_SPRING));
+        assertTrue(rules.growingSeason().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SUMMER));
+        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.EARLY_SUMMER));
+        assertFalse(rules.canGrow(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
+        assertFalse(rules.canGrow(Climate.HOT, SeasonWindow.EARLY_SUMMER));
     }
 
     @Test
@@ -273,7 +295,7 @@ public final class FarmingTest {
 
     @Test(expected = IllegalArgumentException.class)
     public void maturityMustFollowTheFirstLog() {
-        new TreeGrowthRules(PlantRulePresets.APPLE.tree().planting(), TreeGrowthRules.FIRST_LOG_DAY);
+        new TreeGrowthRules(PlantRulePresets.APPLE.tree().growingSeason(), TreeGrowthRules.FIRST_LOG_DAY);
     }
 
     @Test

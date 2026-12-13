@@ -45,13 +45,14 @@ final class CropInspection {
         }
         if (rules.doesRegrow()) {
             final int used = FarmingKeys.REGROWTHS.getInt(tag, 0);
-            if (!lifetime.canRegrow(used, climate)) {
+            if (!lifetime.canRegrow(used)) {
                 lines.add("Final harvest. Replant after picking.");
             } else if (lifetime.maxRegrowths() != CropLifetime.UNLIMITED) {
                 lines.add("Harvests remaining " + (1 + lifetime.maxRegrowths() - used));
             }
         }
         plant.getVariety().getFruiting().inspect(tag, stage == plant.getStages().size() - 2, lines);
+        lines.add("Local growing season: " + seasonal.growingSeason().describe(climate));
         final boolean growing = seasonal.canGrow(climate, season.season());
         lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()
                   + (growing ? " · Growing season" : " · Dormant"));

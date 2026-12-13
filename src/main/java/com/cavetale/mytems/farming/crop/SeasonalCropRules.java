@@ -1,14 +1,13 @@
 package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.Climate;
-import com.cavetale.mytems.farming.season.SeasonSchedule;
+import com.cavetale.mytems.farming.season.GrowingSeason;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import java.time.Instant;
 import org.bukkit.block.Block;
 
 public sealed interface SeasonalCropRules extends CropRules permits FarmlandRules, MushroomRules, PitayaRules {
-    SeasonSchedule planting();
-    SeasonSchedule growth();
+    GrowingSeason growingSeason();
     boolean allowsLight(int sky, int block);
 
     default CropLifetime lifetime() {
@@ -20,12 +19,12 @@ public sealed interface SeasonalCropRules extends CropRules permits FarmlandRule
     }
 
     default boolean canGrow(final Climate climate, final SeasonWindow season) {
-        return growth().allows(climate, season);
+        return growingSeason().allows(climate, season);
     }
 
     @Override
     default String plantingProblem(final Block soil, final Instant now) {
-        return planting().plantingProblem(soil, now);
+        return growingSeason().plantingProblem(soil, now);
     }
 
     @Override

@@ -9,7 +9,7 @@ public record FruitTreeRules(FruitTreeProfile profile, TreeGrowthRules tree, Fru
     public void addLore(final PlantLore lore) {
         lore.paragraph("Plant on farmland in daylight. Water every two hours until the trunk appears."
                        + " Leave room for the crown above and roots below.");
-        lore.plantingWindows(tree.planting());
+        lore.plantingWindows(tree.growingSeason());
         if (profile.fruitOnWood()) {
             lore.paragraph("Right-click or break a cocoa pod to harvest it.");
         } else if (profile.shape() == FruitTreeProfile.Shape.ARBOR) {

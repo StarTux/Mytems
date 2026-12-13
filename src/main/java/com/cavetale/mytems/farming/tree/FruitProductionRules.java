@@ -1,9 +1,9 @@
 package com.cavetale.mytems.farming.tree;
 
-import com.cavetale.mytems.farming.season.SeasonSchedule;
+import com.cavetale.mytems.farming.season.GrowingSeason;
 
-public record FruitProductionRules(SeasonSchedule ripening, int sunlitLeavesPerAdditionalFruit, int maxFruit) {
-    public FruitProductionRules(final SeasonSchedule ripening, final int sunlitLeavesPerAdditionalFruit) {
+public record FruitProductionRules(GrowingSeason ripening, int sunlitLeavesPerAdditionalFruit, int maxFruit) {
+    public FruitProductionRules(final GrowingSeason ripening, final int sunlitLeavesPerAdditionalFruit) {
         this(ripening, sunlitLeavesPerAdditionalFruit, Integer.MAX_VALUE);
     }
 

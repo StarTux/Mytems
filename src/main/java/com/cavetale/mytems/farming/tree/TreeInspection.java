@@ -51,8 +51,11 @@ final class TreeInspection {
             lines.add("Waiting for the authoritative farming season.");
             return lines;
         }
-        final boolean inSeason = rules.tree().canGrow(Climate.of(soil), current.season());
-        lines.add(Climate.of(soil).getDisplayName() + " · " + current.season().getDisplayName()
+        final Climate climate = Climate.of(soil);
+        lines.add("Local growing season: " + rules.tree().growingSeason().describe(climate));
+        lines.add("Fruit season: " + rules.fruit().ripening().describe(climate));
+        final boolean inSeason = rules.tree().canGrow(climate, current.season());
+        lines.add(climate.getDisplayName() + " · " + current.season().getDisplayName()
                   + (inSeason ? " · Growing season" : " · Dormant"));
         if (age < FIRST_LOG_DAY) {
             final Block above = soil.getRelative(BlockFace.UP);
@@ -92,7 +95,7 @@ final class TreeInspection {
                 final int capacity = rules.fruit().capacity(state.sunlitLeaves);
                 final String count = state.fruit + "/" + capacity + (profile.shape() == Shape.BANANA ? " bunches" : " fruit");
                 final boolean canFruit = inSeason && state.healthy() && state.fruit < capacity
-                    && rules.fruit().ripening().allows(Climate.of(soil), season);
+                    && rules.fruit().ripening().allows(climate, season);
                 final int sites = fruit.availableSites(site, state);
                 if (!detailed) {
                     lines.add(count);

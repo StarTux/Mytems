@@ -1,6 +1,6 @@
 package com.cavetale.mytems.farming;
 
-import com.cavetale.mytems.farming.season.SeasonSchedule;
+import com.cavetale.mytems.farming.season.GrowingSeason;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
@@ -25,11 +25,9 @@ public final class PlantLore {
         lines.addAll(wrapLore(text, c -> c.color(GRAY)));
     }
 
-    public void plantingWindows(final SeasonSchedule planting) {
-        for (final Climate climate : Climate.values()) {
-            final String windows = planting.describe(climate);
-            if (!windows.isEmpty()) paragraph(climate.getDisplayName() + " plots can be planted in " + windows + ".");
-        }
+    public void plantingWindows(final GrowingSeason growingSeason) {
+        paragraph("Growing season: " + growingSeason.describe());
+        paragraph("Favorite climate: " + growingSeason.favoriteClimate().getDisplayName());
     }
 
     public static String growthTime(final int days) {

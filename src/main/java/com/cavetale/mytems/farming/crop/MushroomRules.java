@@ -2,20 +2,15 @@ package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.HarvestYield;
 import com.cavetale.mytems.farming.PlantLore;
-import com.cavetale.mytems.farming.season.SeasonSchedule;
+import com.cavetale.mytems.farming.season.GrowingSeason;
 import org.bukkit.Material;
 
-public record MushroomRules(SeasonSchedule planting, int maxLight, int growthDays,
+public record MushroomRules(GrowingSeason growingSeason, int maxLight, int growthDays,
                             int regrowthDays, HarvestYield yield) implements SeasonalCropRules {
     public MushroomRules {
         if (maxLight < 0 || maxLight > 15 || regrowthDays < 1 || regrowthDays > growthDays) {
             throw new IllegalArgumentException("Invalid mushroom growth rules");
         }
-    }
-
-    @Override
-    public SeasonSchedule growth() {
-        return planting;
     }
 
     @Override
@@ -32,7 +27,7 @@ public record MushroomRules(SeasonSchedule planting, int maxLight, int growthDay
     public void addLore(final PlantLore lore) {
         lore.paragraph("Plant on podzol, mycelium or moss. Keep sky and block light at "
                        + maxLight + " or below. No watering needed.");
-        lore.plantingWindows(planting);
+        lore.plantingWindows(growingSeason);
         lore.paragraph("Right-click the soil to harvest " + yield.describe()
                        + " after " + PlantLore.growthTime(growthDays) + ". Regrows in "
                        + PlantLore.growthTime(regrowthDays) + ".");
