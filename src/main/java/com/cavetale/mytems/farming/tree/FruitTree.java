@@ -4,7 +4,6 @@ import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
-import com.cavetale.mytems.block.BlockRenderers;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.Climate;
@@ -14,7 +13,6 @@ import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmlandWater;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
-import com.cavetale.mytems.farming.PlantModel;
 import com.cavetale.mytems.farming.PlantSegments;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.WateringNeed;
@@ -24,7 +22,6 @@ import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import com.cavetale.mytems.farming.tree.FruitTreeProfile.Shape;
-import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -36,51 +33,35 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Axis;
-import org.bukkit.Bukkit;
-import org.bukkit.Effect;
 import org.bukkit.GameMode;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Sound;
-import org.bukkit.SoundCategory;
 import org.bukkit.Tag;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Orientable;
-import org.bukkit.block.data.type.Cocoa;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.block.data.type.Leaves;
-import org.bukkit.entity.BlockDisplay;
-import org.bukkit.entity.Display;
-import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.util.Transformation;
-import org.bukkit.util.Vector;
-import static com.cavetale.mytems.MytemsPlugin.plugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.farming.CropTick.MINIMUM_SKY_LIGHT;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.FRUIT;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.key;
-import static com.cavetale.mytems.farming.tree.FruitTreeParts.loaded;
 import static com.cavetale.mytems.farming.tree.TreeGrowthRules.FIRST_LOG_DAY;
 
 /** An orchard tree with independently owned roots, wood, foliage, and fruit. */
 public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
-    private static final int GERMINATION_DAY = 3;
+    static final int GERMINATION_DAY = 3;
     private static final Duration LEAF_DROP_INTERVAL = Duration.ofHours(1);
     private static final int FALL_LEAVES_PER_TICK = 8;
     private static final WateringNeed WATERING = WateringNeed.MODERATE;
     private static final List<BlockFace> FACES = List.of(BlockFace.DOWN, BlockFace.UP, BlockFace.NORTH,
                                                         BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST);
-    private static final List<BlockFace> HORIZONTAL = FACES.subList(2, 6);
-    private static final long BREAK_LAYER_TICKS = 2L;
-    private static final NamespacedKey PENDING_BREAK = key("pending_tree_break");
+    static final List<BlockFace> HORIZONTAL = FACES.subList(2, 6);
     private static final NamespacedKey LOGS_GROWN = key("orchard_logs_grown");
     private static final NamespacedKey BRANCH_MISSES = key("orchard_branch_misses");
     private static final NamespacedKey BRANCH_TRIED = key("orchard_branch_tried");
@@ -90,6 +71,9 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
     private final FruitTreeRules rules;
     private final FruitTreeProfile profile;
     private final FruitTreeParts parts;
+    private final TreeRenderers displays;
+    private final TreeDestruction destruction;
+    private final TreeFruit fruit;
 
     public FruitTree(final BlockRegistry registry, final PlantVariety variety, final FruitTreeRules rules) {
         this.variety = variety;
@@ -97,6 +81,9 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
         this.profile = rules.profile();
         final BlockType blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
         parts = new FruitTreeParts(registry.getPlacements(), blockType);
+        displays = new TreeRenderers(parts, profile, variety);
+        destruction = new TreeDestruction(parts, profile, displays);
+        fruit = new TreeFruit(parts, profile, variety, rules.fruit(), displays, destruction);
     }
 
     @Override
@@ -153,7 +140,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
                 advanceWood(root, tag, age, now);
             }
         } else {
-            removeSubtree(root, soil);
+            destruction.removeSubtree(root, soil);
         }
     }
 
@@ -201,7 +188,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
             final Block shoot = above.getRelative(BlockFace.UP);
             final GrowthStep firstRoot = nextRoot(site, List.of(root));
             if (!site.allows(shoot) || !isFree(shoot) || firstRoot == null) return;
-            reconcileSapling(placement, nextAge);
+            displays.reconcileSapling(placement, nextAge);
             setLog(soil, soil);
             if (sapling != null) parts.replace(sapling, Kind.TRUNK);
             else parts.add(above, root, Kind.TRUNK, 0);
@@ -210,7 +197,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
             growRoot(firstRoot);
         } else if (nextAge >= GERMINATION_DAY) {
             if (sapling == null) parts.add(above, root, Kind.SAPLING, 0);
-            reconcileSapling(placement, nextAge);
+            displays.reconcileSapling(placement, nextAge);
         }
         placement.editTag(writable -> {
                 FarmingKeys.AGE.setInt(writable, nextAge);
@@ -218,14 +205,6 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
                 if (hydrated || nextAge == FIRST_LOG_DAY) FarmingKeys.GROWTH_START.setInstant(writable, now);
                 return true;
             });
-    }
-
-    private ItemStack saplingItem(final int age) {
-        final List<PlantModel> models = variety.getSaplingModels();
-        final int index = (age - GERMINATION_DAY) * models.size() / (FIRST_LOG_DAY - GERMINATION_DAY);
-        final ItemStack item = new ItemStack(Material.SHORT_GRASS);
-        item.setData(DataComponentTypes.ITEM_MODEL, models.get(index).getNamespacedKey());
-        return item;
     }
 
     private record GrowthStep(Part parent, Block block, Kind kind, int remaining) { }
@@ -284,14 +263,14 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
         if (gradual) {
             int removed = 0;
             for (final Part vine : state.vines.reversed()) {
-                removePart(vine, null);
+                destruction.removePart(vine, null);
                 if (++removed == FALL_LEAVES_PER_TICK) break;
             }
             for (Part leaf : state.leaves.reversed()) {
                 if (removed >= FALL_LEAVES_PER_TICK) break;
                 final FruitTreeParts.Children children = parts.children(leaf, false);
                 if (children.incomplete() || !children.parts().isEmpty()) continue;
-                removePart(leaf, null);
+                destruction.removePart(leaf, null);
                 removed += 1;
                 if (removed == FALL_LEAVES_PER_TICK) break;
             }
@@ -306,9 +285,9 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
     }
 
     private void shedCanopy(final TreeSurvey state) {
-        for (final Part vine : state.vines.reversed()) removePart(vine, null);
-        for (Part leaf : state.leaves.reversed()) removePart(leaf, null);
-        for (Part shoot : state.shoots) removePart(shoot, null);
+        for (final Part vine : state.vines.reversed()) destruction.removePart(vine, null);
+        for (Part leaf : state.leaves.reversed()) destruction.removePart(leaf, null);
+        for (Part shoot : state.shoots) destruction.removePart(shoot, null);
     }
 
     boolean isMature(final Block soil, final PersistentDataContainer tag) {
@@ -332,7 +311,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
             boolean shed = false;
             for (Part leaf : state.leaves) {
                 if (leaf.block().getY() >= crownFloor || parts.find(leaf.block()) == null) continue;
-                removeSubtree(leaf, null);
+                destruction.removeSubtree(leaf, null);
                 shed = true;
             }
             if (shed) state = new TreeSurvey(parts, profile, parts.find(soil));
@@ -360,16 +339,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
             if (profile.shape() == Shape.ARBOR && top == soil.getY() + site.growth().height()) {
                 growVines(site, state);
             }
-            if (age >= maturity && variety.getFruiting().isSatisfied(tag) && state.fruit < rules.fruit().capacity(state.sunlitLeaves)
-                && rules.fruit().ripening().allows(Climate.of(soil), Farming.seasons().current(now).season())) {
-                final List<FruitSite> sites = fruitSites(site, state);
-                if (ThreadLocalRandom.current().nextInt(100) < fruitChance(sites.size())) {
-                    final int amount = profile.shape() == Shape.BANANA ? ThreadLocalRandom.current().nextInt(3, 6) : 1;
-                    if (placeFruit(choose(sites), amount)) {
-                        variety.getFruiting().consume(tag);
-                    }
-                }
-            }
+            if (age >= maturity) fruit.produce(site, state, tag, Farming.seasons().current(now).season());
         }
         saveGrowth(soil, nextAge, now);
     }
@@ -391,13 +361,13 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
             tag.set(LOGS_GROWN, PersistentDataType.INTEGER, tag.getOrDefault(LOGS_GROWN, PersistentDataType.INTEGER, 1) + 1);
             if (profile.shape() == Shape.ARBOR && shoot.kind() == Kind.TRUNK_SHOOT) {
                 for (final Part child : parts.children(parts.find(shoot.parent()), false).parts()) {
-                    if (child.kind() == Kind.LEAF) removeSubtree(child, null);
+                    if (child.kind() == Kind.LEAF) destruction.removeSubtree(child, null);
                 }
             } else if (profile.shape() == Shape.PALM || profile.shape() == Shape.BANANA) {
                 // A taller trunk carries its crown up with it.
                 final Part previousTip = parts.find(shoot.parent());
                 for (Part child : parts.children(previousTip, false).parts()) {
-                    if (child.kind() == Kind.LEAF) removeSubtree(child, null);
+                    if (child.kind() == Kind.LEAF) destruction.removeSubtree(child, null);
                 }
                 growTipCrown(site, parts.find(shoot.block()));
             }
@@ -508,9 +478,9 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
                 final Block below = tip.block().getRelative(BlockFace.DOWN);
                 parts.add(below, tip, Kind.VINE_TIP, tip.remaining() - 1);
                 parts.replace(tip, Kind.VINE);
-                renderVine(below);
+                displays.renderVine(below);
             }
-            renderVine(tip.block());
+            displays.renderVine(tip.block());
             return;
         }
         if (count >= Math.min(7, state.leaves.size() / 4)) return;
@@ -525,7 +495,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
         final Part leaf = choose(supports);
         final Block below = leaf.block().getRelative(BlockFace.DOWN);
         parts.add(below, leaf, Kind.VINE_TIP, ThreadLocalRandom.current().nextInt(1, 4));
-        renderVine(below);
+        displays.renderVine(below);
     }
 
     private boolean vineRoom(final TreeSite site, final Block parent) {
@@ -533,40 +503,6 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
         final Block gap = below.getRelative(BlockFace.DOWN);
         return gap.getY() > site.soil().getY() && site.allows(below)
             && below.getChunk().isEntitiesLoaded() && isFree(below) && isFree(gap);
-    }
-
-    private PlantModel vineModel(final Part part) {
-        final boolean gold = variety == PlantVariety.GOLD_KIWI;
-        return switch (part.kind()) {
-        case VINE_TIP -> gold ? PlantModel.GOLD_KIWI_1 : PlantModel.KIWI_1;
-        case VINE_BUD -> gold ? PlantModel.GOLD_KIWI_2 : PlantModel.KIWI_2;
-        case VINE -> part.fruit() > 0
-            ? (gold ? PlantModel.GOLD_KIWI_4 : PlantModel.KIWI_4)
-            : (gold ? PlantModel.GOLD_KIWI_3 : PlantModel.KIWI_3);
-        default -> throw new IllegalArgumentException("Invalid vine segment");
-        };
-    }
-
-    private void renderVine(final Block block) {
-        PlantSegments.render(placements().findAt(block), vineModel(parts.find(block)));
-    }
-
-    @Override
-    public void useSegment(final Player player, final PlacedBlock placement, final boolean prune) {
-        final Block block = placement.block();
-        final Part part = parts.find(block);
-        if (part == null || !part.kind().isVine() || !block.getChunk().isEntitiesLoaded()
-            || !PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
-        if (prune) {
-            removeSubtree(part, null);
-        } else if (part.fruit() > 0 && !GrowthLock.isLocked(placement)) {
-            placements().editTag(block, tag -> {
-                    tag.remove(FRUIT);
-                    return true;
-                });
-            renderVine(block);
-            dropFruit(block, part.fruit());
-        }
     }
 
     private static Part trunkTip(final TreeSurvey state) {
@@ -637,7 +573,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
 
     private void growShoot(final GrowthStep step) {
         final Part leaf = parts.find(step.block());
-        if (leaf != null) removeSubtree(leaf, null);
+        if (leaf != null) destruction.removeSubtree(leaf, null);
         growLeaf(step);
     }
 
@@ -731,114 +667,33 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
         block.setBlockData(data, false);
     }
 
-    private static <T> T choose(final List<T> options) {
+    static <T> T choose(final List<T> options) {
         return options.isEmpty() ? null : options.get(ThreadLocalRandom.current().nextInt(options.size()));
     }
 
-    private record FruitSite(Block block, Part support) { }
-
-    private List<FruitSite> fruitSites(final TreeSite site, final TreeSurvey state) {
-        final List<FruitSite> emptySites = new ArrayList<>();
-        if (profile.shape() == Shape.ARBOR) {
-            for (final Part vine : state.vines) {
-                if (vine.kind() == Kind.VINE && vine.fruit() == 0 && vine.block().getChunk().isEntitiesLoaded()) {
-                    emptySites.add(new FruitSite(vine.block(), null));
-                }
-            }
-            return emptySites;
-        }
-        if (profile.fruitOnWood()) {
-            final Set<Block> seen = new HashSet<>();
-            for (Part wood : state.logs) {
-                for (BlockFace face : HORIZONTAL) {
-                    final Block target = wood.block().getRelative(face);
-                    if (site.allows(target) && target.getChunk().isEntitiesLoaded() && isFree(target) && seen.add(target)) {
-                        emptySites.add(new FruitSite(target, wood));
-                    }
-                }
-            }
-            return emptySites;
-        }
-        final Block soil = site.soil();
-        for (Part leaf : state.leaves) {
-            final Block block = leaf.block();
-            if (profile.shape() == Shape.PALM && (Math.abs(block.getX() - soil.getX()) > 1 || Math.abs(block.getZ() - soil.getZ()) > 1)) continue;
-            if (block.getType() != profile.leaves() || !block.getChunk().isEntitiesLoaded()
-                || !block.getRelative(BlockFace.DOWN).isEmpty()) continue;
-            final Part current = parts.find(block);
-            if (current == null || current.kind() != Kind.LEAF || !current.tree().equals(leaf.tree())) continue;
-            if (profile.shape() == Shape.BANANA && (current.parent().getY() != block.getY()
-                    || Math.abs(block.getX() - soil.getX()) + Math.abs(block.getZ() - soil.getZ()) != 1)) continue;
-            if (current.fruit() == 0) emptySites.add(new FruitSite(block, null));
-        }
-        return emptySites;
+    @Override
+    public void onLoad(final PlacedBlock placement) {
+        destruction.onLoad(placement);
     }
 
-    private static int fruitChance(final int sites) {
-        return sites == 0 ? 0 : Math.min(50, 10 + sites);
-    }
-
-    private boolean placeFruit(final FruitSite site, final int amount) {
-        final Block block = site.block();
-        if (site.support() != null) {
-            final Cocoa pod = (Cocoa) Material.COCOA.createBlockData();
-            pod.setFacing(block.getFace(site.support().block()));
-            pod.setAge(pod.getMaximumAge());
-            parts.add(block, site.support(), Kind.POD, 0);
-            block.setBlockData(pod, false);
-        }
-        final PersistentDataContainer saved = placements().editTag(block, tag -> {
-                tag.set(FRUIT, PersistentDataType.INTEGER, amount);
-                return true;
-            });
-        if (saved == null) return false;
-        if (profile.shape() == Shape.ARBOR) {
-            renderVine(block);
-        } else if (site.support() == null) {
-            reconcileDisplay(placements().findAt(block), variety.getHarvestItem().createItemStack(), false);
-        }
-        block.getWorld().playSound(fruitLocation(block), Sound.ENTITY_ITEM_PICKUP, SoundCategory.MASTER, 0.4f, 1.4f);
-        return true;
+    @Override
+    public void onRenderersLoad(final PlacedBlock placement) {
+        if (!destruction.pending(placement)) displays.onLoad(placement);
     }
 
     @Override
     public void onUnhandledRightClick(final PlayerInteractEvent event, final PlacedBlock placement) {
-        final Block block = placement.block();
-        final Material fruitBlock = profile.fruitOnWood() ? Material.COCOA : profile.leaves();
-        if (block.getType() != fruitBlock || !block.getChunk().isEntitiesLoaded()) return;
-        final int amount = fruitAmount(block);
-        if (amount < 1 || GrowthLock.isLocked(placement) || !PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), block)) return;
-        if (profile.fruitOnWood()) {
-            final Part pod = parts.find(block);
-            if (pod == null || pod.kind() != Kind.POD) return;
-            removePart(pod, null);
-        } else {
-            placements().editTag(block, writable -> {
-                    writable.remove(FRUIT);
-                    return true;
-                });
-            reconcileDisplay(placement, null, false);
-        }
-        dropFruit(block, amount);
-        event.setCancelled(true);
+        if (!destruction.pending(placement)) fruit.onUnhandledRightClick(event, placement);
     }
 
-    private static int fruitAmount(final Block block) {
-        final PersistentDataContainer tag = placements().getTag(block);
-        return tag != null ? tag.getOrDefault(FRUIT, PersistentDataType.INTEGER, 0) : 0;
-    }
-
-    private void dropFruit(final Block block, final int amount) {
-        final Location drop = fruitLocation(block).subtract(0.0, 0.15, 0.0);
-        block.getWorld().dropItem(drop, variety.getHarvestItem().createItemStack(amount),
-                                  item -> item.setVelocity(new Vector()));
-        block.getWorld().playSound(drop, Sound.ENTITY_SNIFFER_DROP_SEED, SoundCategory.MASTER, 0.8f, 1.1f);
-        block.getWorld().playSound(drop, Sound.BLOCK_LEAF_LITTER_FALL, SoundCategory.MASTER, 0.35f, 1.0f);
+    @Override
+    public void useSegment(final Player player, final PlacedBlock placement, final boolean prune) {
+        if (!destruction.pending(placement)) fruit.useSegment(player, placement, prune);
     }
 
     @Override
     public void onBlockBreak(final BlockBreakEvent event, final PlacedBlock placement) {
-        if (placement.getTag().has(PENDING_BREAK)
+        if (destruction.pending(placement)
             || !PlayerBlockAbilityQuery.Action.BUILD.query(event.getPlayer(), placement.block())) event.setCancelled(true);
     }
 
@@ -851,185 +706,12 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
         int amount = 0;
         if (cut.kind() == Kind.POD) {
             if (block.getType() == Material.COCOA && event.isDropItems() && event.getPlayer().getGameMode() != GameMode.CREATIVE) {
-                amount = fruitAmount(block);
+                amount = cut.fruit();
             }
             event.setDropItems(false);
         }
-        breakFrom(cut, locked);
-        if (amount > 0) dropFruit(block, amount);
-    }
-
-    /** Detach the cut immediately. Keep descendants marked until their layer breaks. */
-    private void breakFrom(final Part cut, final boolean noDrops) {
-        if (cut.parent() != null && !loaded(cut.parent())) {
-            FruitTreeParts.loadGenerated(cut.parent());
-        }
-        List<Part> layer = List.of(cut);
-        long delay = 0L;
-        while (!layer.isEmpty()) {
-            final List<Part> next = new ArrayList<>();
-            final List<PlacedBlock> pending = new ArrayList<>();
-            for (Part part : layer) {
-                for (Part child : parts.children(part, true).parts()) {
-                    // Cocoa must disappear before its support or vanilla will drop beans.
-                    if (child.kind() == Kind.POD) {
-                        if (delay == 0L) removePart(child, null);
-                        else pending.add(markForBreak(child, noDrops));
-                    } else {
-                        next.add(child);
-                    }
-                }
-                if (delay == 0L) removePart(part, cut.block());
-                else pending.add(markForBreak(part, noDrops));
-            }
-            if (!pending.isEmpty()) {
-                Bukkit.getScheduler().runTaskLater(plugin(), () -> pending.forEach(this::finishBreak), delay);
-            }
-            layer = next;
-            delay += BREAK_LAYER_TICKS;
-        }
-    }
-
-    private PlacedBlock markForBreak(final Part part, final boolean noDrops) {
-        final PlacedBlock placement = PlacedBlock.at(part.block());
-        placement.getTag().set(PENDING_BREAK, PersistentDataType.BOOLEAN, noDrops);
-        placement.save();
-        return placement;
-    }
-
-    @Override
-    public void onLoad(final PlacedBlock placement) {
-        // Resume interrupted breaks after the chunk registry has finished loading.
-        if (placement.getTag().has(PENDING_BREAK)) {
-            Bukkit.getScheduler().runTask(plugin(), () -> finishBreak(placement));
-        }
-    }
-
-    private void finishBreak(final PlacedBlock placement) {
-        if (PlacedBlock.at(placement.block()) != placement) return;
-        final Part part = parts.find(placement.block());
-        if (part != null) removePart(part, null, placement.getTag().get(PENDING_BREAK, PersistentDataType.BOOLEAN));
-    }
-
-    private void removeSubtree(final Part part, final Block brokenByPlayer) {
-        for (Part child : parts.children(part, true).parts()) removeSubtree(child, brokenByPlayer);
-        removePart(part, brokenByPlayer);
-    }
-
-    private void removePart(final Part part, final Block brokenByPlayer) {
-        removePart(part, brokenByPlayer, false);
-    }
-
-    private void removePart(final Part part, final Block brokenByPlayer, final boolean noDrops) {
-        final Block block = part.block();
-        if (block.getChunk().isEntitiesLoaded() && (part.kind() == Kind.SOIL || part.kind() == Kind.LEAF)) {
-            final PlacedBlock placement = placements().findAt(block);
-            if (part.kind() == Kind.SOIL) {
-                reconcileSapling(placement, 0);
-            } else {
-                reconcileDisplay(placement, null, false);
-            }
-        }
-        if (part.kind().isVine()) {
-            PlantSegments.render(placements().findAt(block), null);
-            parts.remove(part);
-            return;
-        }
-        parts.remove(part);
-        // Detached roots remain in place after their tree markers are removed.
-        if (part.kind() == Kind.ROOT) return;
-        if (!block.equals(brokenByPlayer) && part.kind() != Kind.SOIL && part.kind() != Kind.SAPLING
-            && block.getType() == profile.material(part.kind())) {
-            block.getWorld().playEffect(block.getLocation(), Effect.DESTROY_BLOCK_WITH_SOUND, block.getBlockData());
-            if (noDrops || part.kind() == Kind.POD || block.getType() == profile.leaves()) {
-                block.setType(Material.AIR, false);
-            } else {
-                block.breakNaturally();
-            }
-        }
-    }
-
-    @Override
-    public void onRenderersLoad(final PlacedBlock placement) {
-        final Block block = placement.block();
-        final Part part = parts.find(block);
-        if (part == null) return;
-        final PersistentDataContainer tag = placement.getTag();
-        if (part.kind() == Kind.SOIL) {
-            final int age = FarmingKeys.AGE.getInt(tag, 0);
-            reconcileSapling(placement, age);
-        } else if (part.kind().isVine()) {
-            PlantSegments.render(placement, vineModel(part));
-        } else if (part.kind() == Kind.LEAF && tag.has(FRUIT)) {
-            reconcileDisplay(placement, variety.getHarvestItem().createItemStack(), false);
-        }
-    }
-
-    private void reconcileSapling(final PlacedBlock placement, final int age) {
-        final boolean visible = age >= GERMINATION_DAY && age < FIRST_LOG_DAY;
-        if (!variety.getSaplingModels().isEmpty()) {
-            reconcileDisplay(placement, visible ? saplingItem(age) : null, true);
-            return;
-        }
-        final Block soil = placement.block();
-        final Location location = soil.getLocation().add(0.0, 15.0 / 16.0, 0.0);
-        final BlockRenderers renderers = placements().getRenderers();
-        final List<BlockDisplay> displays = renderers.findNearby(soil, location, BlockDisplay.class, ignored -> false);
-        final int keep = visible ? 1 : 0;
-        for (int i = keep; i < displays.size(); i += 1) displays.get(i).remove();
-        if (visible && displays.isEmpty()) {
-            soil.getWorld().spawn(location, BlockDisplay.class, display -> {
-                    display.setBlock(profile.sapling().createBlockData());
-                    renderers.bind(display, soil);
-                });
-        }
-    }
-
-    private void reconcileDisplay(final PlacedBlock placement, final ItemStack item, final boolean sapling) {
-        final Block block = placement.block();
-        final Location location = displayLocation(block, sapling);
-        final List<ItemDisplay> displays = placements().getRenderers().findItemDisplays(block, location, ignored -> false);
-        final boolean bunch = !sapling && profile.shape() == Shape.BANANA;
-        final int keep = item == null ? 0 : bunch ? 3 : 1;
-        for (int i = keep; i < displays.size(); i += 1) displays.get(i).remove();
-        for (int i = 0; i < keep; i += 1) {
-            final int index = i;
-            if (i < displays.size()) {
-                final ItemDisplay display = displays.get(i);
-                if (!item.equals(display.getItemStack())) display.setItemStack(item);
-                if (bunch) shapeFruitDisplay(display, true, index);
-                continue;
-            }
-            block.getWorld().spawn(location, ItemDisplay.class, display -> {
-                    display.setItemStack(item);
-                    if (sapling) {
-                        placements().getRenderers().bind(display, block);
-                    } else {
-                        shapeFruitDisplay(display, bunch, index);
-                        placements().getRenderers().bindPart(display, placement);
-                    }
-                });
-        }
-    }
-
-    private static void shapeFruitDisplay(final ItemDisplay display, final boolean bunch, final int index) {
-        display.setBillboard(Display.Billboard.CENTER);
-        final Transformation transformation = display.getTransformation();
-        transformation.getScale().set(bunch ? 0.46f : 0.6f);
-        if (bunch) {
-            transformation.getTranslation().set((index - 1) * 0.11f, index == 1 ? -0.12f : -0.04f, index * 0.01f);
-            transformation.getLeftRotation().rotationZ((index - 1) * 0.3f);
-        }
-        display.setTransformation(transformation);
-    }
-
-    private Location fruitLocation(final Block block) {
-        if (profile.shape() == Shape.ARBOR) return block.getLocation().add(0.5, 0.5, 0.5);
-        return profile.fruitOnWood() ? block.getLocation().add(0.5, 0.35, 0.5) : displayLocation(block, false);
-    }
-
-    private static Location displayLocation(final Block block, final boolean sapling) {
-        return block.getLocation().add(0.5, sapling ? 1.5 - 0.0625 : -0.15, 0.5);
+        destruction.breakFrom(cut, locked);
+        if (amount > 0) fruit.dropFruit(block, amount);
     }
 
     @Override
@@ -1092,7 +774,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
                 final String count = state.fruit + "/" + capacity + (profile.shape() == Shape.BANANA ? " bunches" : " fruit");
                 final boolean canFruit = inSeason && state.healthy() && state.fruit < capacity
                     && rules.fruit().ripening().allows(Climate.of(soil), season);
-                final int sites = fruitSites(site, state).size();
+                final int sites = fruit.availableSites(site, state);
                 if (!detailed) {
                     lines.add(count);
                     if (inSeason && state.healthy() && state.fruit < capacity) {
@@ -1102,7 +784,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
                     return lines;
                 }
                 lines.add(count + " · " + state.sunlitLeaves + " full-sun leaves · " + sites + " available sites · "
-                          + (canFruit && variety.getFruiting().isSatisfied(tag) ? fruitChance(sites) : 0) + "% hourly fruit chance");
+                          + (canFruit && variety.getFruiting().isSatisfied(tag) ? TreeFruit.fruitChance(sites) : 0) + "% hourly fruit chance");
             }
         }
         return lines;
@@ -1117,11 +799,11 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
             });
     }
 
-    private static boolean isFree(final Block block) {
+    static boolean isFree(final Block block) {
         return block.isEmpty() && !placements().isMarked(block);
     }
 
-    private static BlockPlacements placements() {
+    static BlockPlacements placements() {
         return blockRegistry().getPlacements();
     }
 }
