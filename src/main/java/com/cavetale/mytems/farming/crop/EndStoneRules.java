@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.HarvestYield;
+import com.cavetale.mytems.farming.PlantLore;
 import java.time.Instant;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -24,5 +25,13 @@ public record EndStoneRules(int growthDays, int regrowthDays, HarvestYield yield
     @Override
     public String growthProblem(final Block soil) {
         return habitatProblem(soil);
+    }
+
+    @Override
+    public void addLore(final PlantLore lore) {
+        final String action = doesRegrow() ? "Right-click" : "Left-click";
+        final String regrowth = doesRegrow() ? " Regrows in " + PlantLore.growthTime(regrowthDays) + "." : "";
+        lore.paragraph("Plant on end stone in the End. " + action + " the end stone to harvest "
+                       + yield.describe() + " after " + PlantLore.growthTime(growthDays) + "." + regrowth);
     }
 }

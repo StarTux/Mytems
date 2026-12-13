@@ -2,6 +2,7 @@ package com.cavetale.mytems.farming.fruiting;
 
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.PlantLore;
 import java.util.List;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -59,8 +60,8 @@ public final class CandyGrape implements FruitingRequirement {
     }
 
     @Override
-    public String lore() {
-        return "Right-click the farmland with sugar to feed the vine. Stores up to "
-            + CAPACITY + " sugar and uses " + COST + " per harvest.";
+    public void addLore(final PlantLore lore) {
+        lore.paragraph("Right-click the farmland with sugar to feed the vine. Stores up to "
+                       + CAPACITY + " sugar and uses " + COST + " per harvest.");
     }
 }

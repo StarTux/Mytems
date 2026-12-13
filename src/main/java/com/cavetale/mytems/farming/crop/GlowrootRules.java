@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.HarvestYield;
+import com.cavetale.mytems.farming.PlantLore;
 import java.time.Instant;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -32,5 +33,13 @@ public record GlowrootRules(int growthDays, int minBlockLight, HarvestYield yiel
         final Block above = soil.getRelative(0, 1, 0);
         if (above.getLightFromSky() > 0) return "Block all skylight to grow.";
         return above.getLightFromBlocks() >= minBlockLight ? null : "Needs block light of at least " + minBlockLight + ".";
+    }
+
+    @Override
+    public void addLore(final PlantLore lore) {
+        lore.paragraph("Plant on rooted dirt with zero skylight and block light of at least "
+                       + minBlockLight + ". Glowroot shines brighter as it grows."
+                       + " Left-click the soil to harvest " + yield.describe()
+                       + " after " + PlantLore.growthTime(growthDays) + ".");
     }
 }

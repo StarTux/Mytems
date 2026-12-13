@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.HarvestYield;
+import com.cavetale.mytems.farming.PlantLore;
 import com.cavetale.mytems.farming.season.SeasonSchedule;
 import org.bukkit.Material;
 
@@ -25,5 +26,15 @@ public record MushroomRules(SeasonSchedule planting, int maxLight, int growthDay
     @Override
     public boolean allowsLight(final int sky, final int block) {
         return Math.max(sky, block) <= maxLight;
+    }
+
+    @Override
+    public void addLore(final PlantLore lore) {
+        lore.paragraph("Plant on podzol, mycelium or moss. Keep sky and block light at "
+                       + maxLight + " or below. No watering needed.");
+        lore.plantingWindows(planting);
+        lore.paragraph("Right-click the soil to harvest " + yield.describe()
+                       + " after " + PlantLore.growthTime(growthDays) + ". Regrows in "
+                       + PlantLore.growthTime(regrowthDays) + ".");
     }
 }

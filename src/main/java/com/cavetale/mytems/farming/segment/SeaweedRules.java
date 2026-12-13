@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming.segment;
 
 import com.cavetale.mytems.farming.Climate;
+import com.cavetale.mytems.farming.PlantLore;
 import com.cavetale.mytems.farming.PlantModel;
 import com.cavetale.mytems.farming.PlantRules;
 import java.util.Set;
@@ -22,5 +23,13 @@ public record SeaweedRules(Set<Climate> climates, int height, int hours,
     PlantModel model(final int level, final int size) {
         if (level == 1) return size == 1 ? sprout : base;
         return level == size ? tip : middle;
+    }
+
+    @Override
+    public void addLore(final PlantLore lore) {
+        lore.paragraph("Plant underwater on sand, gravel or clay in " + climateNames()
+                       + " climates. Needs daylight and source water. Grows one block every "
+                       + PlantLore.growthTime(hours) + ", up to " + height + " blocks."
+                       + " Left-click a segment to harvest it and everything above.");
     }
 }

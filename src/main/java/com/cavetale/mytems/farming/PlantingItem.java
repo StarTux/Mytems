@@ -3,26 +3,8 @@ package com.cavetale.mytems.farming;
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
-import com.cavetale.mytems.farming.crop.CropLifetime;
-import com.cavetale.mytems.farming.crop.DragonbloomRules;
-import com.cavetale.mytems.farming.crop.EndStoneRules;
-import com.cavetale.mytems.farming.crop.FarmlandRules;
-import com.cavetale.mytems.farming.crop.GlowrootRules;
-import com.cavetale.mytems.farming.crop.MushroomRules;
-import com.cavetale.mytems.farming.crop.NetherWartRules;
-import com.cavetale.mytems.farming.crop.PitayaRules;
-import com.cavetale.mytems.farming.crop.SpicyFigRules;
-import com.cavetale.mytems.farming.season.SeasonSchedule;
-import com.cavetale.mytems.farming.segment.GlowBerryRules;
-import com.cavetale.mytems.farming.segment.SeaweedRules;
-import com.cavetale.mytems.farming.tree.FruitTreeProfile;
-import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
-import java.util.stream.Collectors;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.GameMode;
@@ -37,8 +19,6 @@ import static com.cavetale.core.util.CamelCase.toCamelCase;
 import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.util.Items.tooltip;
-import static com.cavetale.mytems.util.Text.wrapLore;
-import static net.kyori.adventure.text.Component.empty;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
@@ -59,125 +39,11 @@ public final class PlantingItem implements Mytem {
     public void enable() {
         displayName = text(toCamelCase(" ", key), GREEN);
         prototype = new ItemStack(key.material);
-        prototype.editMeta(meta -> {
-                final List<Component> lore = new ArrayList<>();
-                lore.add(displayName);
-                if (variety.getRules() instanceof FarmlandRules rules) {
-                    addFarmlandLore(lore, rules);
-                } else if (variety.getRules() instanceof GlowBerryRules rules) {
-                    lore.add(empty());
-                    lore.addAll(wrapLore("Plant under a solid block. Keep the whole vine at light level "
-                                         + rules.maxLight() + " or below. Longer vines fruit more often."
-                                         + " Right-click a glowing berry to pick it and let the vine grow again."
-                                         + " Left-click to prune.", c -> c.color(GRAY)));
-                } else if (variety.getRules() instanceof SeaweedRules rules) {
-                    lore.add(empty());
-                    lore.addAll(wrapLore("Plant underwater on sand, gravel or clay in " + rules.climateNames()
-                                         + " climates. Needs daylight and source water. Grows one block every "
-                                         + rules.hours() + " hours, up to " + rules.height() + " blocks."
-                                         + " Left-click a segment to harvest it and everything above.", c -> c.color(GRAY)));
-                } else if (variety.getRules() instanceof SpicyFigRules rules) {
-                    lore.add(empty());
-                    lore.addAll(wrapLore("Plant on crimson or warped nylium in the Nether. Matures in " + rules.growthDays()
-                                         + " hours. Right-click the nylium to pick one fig."
-                                         + " Regrows in " + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
-                } else if (variety.getRules() instanceof EndStoneRules rules) {
-                    lore.add(empty());
-                    final String action = rules.doesRegrow() ? "Right-click" : "Left-click";
-                    final String regrowth = rules.doesRegrow() ? " Regrows in " + rules.regrowthDays() + " hours." : "";
-                    lore.addAll(wrapLore("Plant on end stone in the End. " + action + " the end stone to harvest "
-                                         + rules.yield().describe() + " after " + rules.growthDays() + " hours." + regrowth, c -> c.color(GRAY)));
-                } else if (variety.getRules() instanceof PitayaRules rules) {
-                    lore.add(empty());
-                    lore.addAll(wrapLore("Plant on sand or red sand in daylight with two blocks of space. No watering needed."
-                                         + " Right-click the sand to harvest " + rules.yield().describe() + " after "
-                                         + rules.growthDays() + " hours. Regrows in " + rules.regrowthDays() + " hours."
-                                         + " Keeps its growth in the off-season.", c -> c.color(GRAY)));
-                    addPlantingWindows(lore, rules.planting());
-                } else if (variety.getRules() instanceof DragonbloomRules rules) {
-                    lore.add(empty());
-                    lore.addAll(wrapLore("Plant on sand or red sand in a hot Overworld climate. Needs daylight and two blocks of space."
-                                         + " Matures in " + rules.growthDays() + " hours. Right-click the sand"
-                                         + " from midnight to 1 AM under a full moon to pick " + rules.yield().describe() + " flowers."
-                                         + " Regrows in " + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
-                } else if (variety.getRules() instanceof GlowrootRules rules) {
-                    lore.add(empty());
-                    lore.addAll(wrapLore("Plant on rooted dirt with zero skylight and block light of at least "
-                                         + rules.minBlockLight() + ". Glowroot shines brighter as it grows."
-                                         + " Left-click the soil to harvest " + rules.yield().describe()
-                                         + " after " + rules.growthDays() + " hours.", c -> c.color(GRAY)));
-                } else if (variety.getRules() instanceof NetherWartRules rules) {
-                    lore.add(empty());
-                    lore.addAll(wrapLore("Plant on soul sand in " + rules.habitat().description() + "."
-                                         + " Keep a lava source touching the soul sand, even diagonally."
-                                         + " Left-click the soil to harvest " + rules.yield().describe()
-                                         + " after " + rules.growthDays() + " hours.", c -> c.color(GRAY)));
-                } else if (variety.getRules() instanceof MushroomRules rules) {
-                    lore.add(empty());
-                    lore.addAll(wrapLore("Plant on podzol, mycelium or moss. Keep sky and block light at "
-                                         + rules.maxLight() + " or below. No watering needed.", c -> c.color(GRAY)));
-                    addPlantingWindows(lore, rules.planting());
-                    lore.addAll(wrapLore("Right-click the soil to harvest " + rules.yield().describe()
-                                         + " after " + rules.growthDays() + " hours. Regrows in "
-                                         + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
-                } else if (variety.getRules() instanceof FruitTreeRules rules) {
-                    lore.add(empty());
-                    lore.addAll(wrapLore("Plant on farmland in daylight. Water every two hours until the trunk appears."
-                                         + " Leave room for the crown above and roots below.",
-                                         c -> c.color(GRAY)));
-                    addPlantingWindows(lore, rules.tree().planting());
-                    final String harvest = rules.profile().fruitOnWood()
-                        ? "Right-click or break a cocoa pod to harvest it."
-                        : rules.profile().shape() == FruitTreeProfile.Shape.ARBOR
-                        ? "Right-click a hanging vine with visible fruit to harvest it."
-                        : "Right-click a leaf with visible fruit to harvest it.";
-                    lore.addAll(wrapLore(harvest, c -> c.color(GRAY)));
-                }
-                final String fruiting = variety.getFruiting().lore();
-                if (!fruiting.isEmpty()) lore.addAll(wrapLore(fruiting, c -> c.color(GRAY)));
-                tooltip(meta, lore);
-                key.markItemMeta(meta);
-            });
-    }
-
-    private void addFarmlandLore(final List<Component> lore, final FarmlandRules rules) {
-        final long hours = rules.watering().getDrinkInterval().toHours();
-        lore.add(empty());
-        lore.addAll(wrapLore("Plant on farmland with daylight and water every " + (hours == 1 ? "hour" : hours + " hours")
-                             + " for a yield of " + rules.yield().describe() + " after "
-                             + rules.growthDays() + " hours of growth.", c -> c.color(GRAY)));
-        addPlantingWindows(lore, rules.planting());
-        lore.add(empty());
-        final CropLifetime lifetime = rules.lifetime();
-        if (rules.doesRegrow()) {
-            lore.addAll(wrapLore("Right-click the farmland to harvest. Regrowth takes " + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
-            if (lifetime.maxRegrowths() != CropLifetime.UNLIMITED) {
-                lore.addAll(wrapLore("Up to " + (1 + lifetime.maxRegrowths()) + " harvests per plant.", c -> c.color(GRAY)));
-            }
-            if (lifetime.regrowthClimates().size() < Climate.values().length) {
-                final String climates = lifetime.regrowthClimates().stream().sorted()
-                    .map(climate -> climate.getDisplayName().toLowerCase(Locale.ROOT))
-                    .collect(Collectors.joining(" or "));
-                lore.addAll(wrapLore("Regrows only in " + climates + " climates.", c -> c.color(GRAY)));
-            }
-        } else {
-            lore.addAll(wrapLore("Left-click the farmland to harvest.", c -> c.color(GRAY)));
-        }
-        if (lifetime.limitedPerennial()) {
-            final int count = lifetime.maxDormancies();
-            lore.addAll(wrapLore("Survives " + count + (count == 1 ? " off-season." : " off-seasons."), c -> c.color(GRAY)));
-        } else if (rules.perennial()) {
-            lore.addAll(wrapLore("This plant keeps its growth in the off-season.", c -> c.color(GRAY)));
-        }
-    }
-
-    private void addPlantingWindows(final List<Component> lore, final SeasonSchedule planting) {
-        for (Climate climate : Climate.values()) {
-            final String windows = planting.describe(climate);
-            if (!windows.isEmpty()) {
-                lore.addAll(wrapLore(climate.getDisplayName() + " plots can be planted in " + windows + ".", c -> c.color(GRAY)));
-            }
-        }
+        final PlantLore lore = new PlantLore(displayName);
+        variety.getRules().addLore(lore);
+        variety.getFruiting().addLore(lore);
+        tooltip(prototype, lore.lines());
+        key.markItemStack(prototype);
     }
 
     @Override

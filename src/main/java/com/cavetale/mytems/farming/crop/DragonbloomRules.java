@@ -2,6 +2,7 @@ package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.HarvestYield;
+import com.cavetale.mytems.farming.PlantLore;
 import io.papermc.paper.world.MoonPhase;
 import java.time.Instant;
 import org.bukkit.Material;
@@ -45,5 +46,13 @@ public record DragonbloomRules(int growthDays, int regrowthDays, HarvestYield yi
     @Override
     public String growthProblem(final Block soil) {
         return soil.getRelative(0, 1, 0).getLightFromSky() >= CropTick.MINIMUM_SKY_LIGHT ? null : "Needs more daylight.";
+    }
+
+    @Override
+    public void addLore(final PlantLore lore) {
+        lore.paragraph("Plant on sand or red sand in a hot Overworld climate. Needs daylight and two blocks of space."
+                       + " Matures in " + PlantLore.growthTime(growthDays) + ". Right-click the sand"
+                       + " from midnight to 1 AM under a full moon to pick " + yield.describe() + " flowers."
+                       + " Regrows in " + PlantLore.growthTime(regrowthDays) + ".");
     }
 }

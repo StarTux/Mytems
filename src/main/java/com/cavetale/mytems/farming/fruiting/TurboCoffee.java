@@ -2,6 +2,7 @@ package com.cavetale.mytems.farming.fruiting;
 
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.PlantLore;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.crop.CropBlock;
 import java.util.List;
@@ -60,8 +61,8 @@ public final class TurboCoffee implements FruitingRequirement, Listener {
     }
 
     @Override
-    public String lore() {
-        return "Lightning strikes within " + RADIUS + " blocks give the bush one charge each."
-            + " Stores up to " + CAPACITY + " charges and uses one per harvest.";
+    public void addLore(final PlantLore lore) {
+        lore.paragraph("Lightning strikes within " + RADIUS + " blocks give the bush one charge each."
+                       + " Stores up to " + CAPACITY + " charges and uses one per harvest.");
     }
 }

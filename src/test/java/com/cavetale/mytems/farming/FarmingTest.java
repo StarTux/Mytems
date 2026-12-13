@@ -24,6 +24,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
@@ -225,6 +226,20 @@ public final class FarmingTest {
         assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
         assertFalse(rules.canGrow(Climate.TEMPERATE, SeasonWindow.LATE_SUMMER));
         assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.EARLY_SPRING));
+    }
+
+    @Test
+    public void everyVarietyDescribesPlantingBeforeRegistration() {
+        for (final PlantVariety variety : PlantVariety.values()) {
+            final Component name = Component.text(variety.getDisplayName());
+            final PlantLore lore = new PlantLore(name);
+            variety.getRules().addLore(lore);
+            final int size = lore.lines().size();
+            assertTrue(variety.name(), size > 2);
+            variety.getFruiting().addLore(lore);
+            assertSame(name, lore.lines().getFirst());
+            assertTrue(variety.name(), lore.lines().size() >= size);
+        }
     }
 
     @Test

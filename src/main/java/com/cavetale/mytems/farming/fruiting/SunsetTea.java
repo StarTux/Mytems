@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming.fruiting;
 
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.PlantLore;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -55,8 +56,8 @@ public final class SunsetTea implements FruitingRequirement {
     }
 
     @Override
-    public String lore() {
-        return "Leave the bush exposed to rain. Every " + PER_HARVEST.toMinutes()
-            + " minutes of rain gives one charge. Stores up to " + CAPACITY + " charges and uses one per harvest.";
+    public void addLore(final PlantLore lore) {
+        lore.paragraph("Leave the bush exposed to rain. Every " + PER_HARVEST.toMinutes()
+                       + " minutes of rain gives one charge. Stores up to " + CAPACITY + " charges and uses one per harvest.");
     }
 }

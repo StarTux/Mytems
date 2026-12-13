@@ -3,7 +3,6 @@ package com.cavetale.mytems.farming;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.util.Text;
-import java.util.List;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
@@ -22,10 +21,8 @@ public final class HarvestItem implements Mytem {
     public void enable() {
         displayName = text(Text.toCamelCase(key, " "), GREEN);
         prototype = new ItemStack(key.material);
-        prototype.editMeta(meta -> {
-                tooltip(meta, List.of(displayName));
-                key.markItemMeta(meta);
-            });
+        tooltip(prototype, displayName);
+        key.markItemStack(prototype);
     }
 
     @Override

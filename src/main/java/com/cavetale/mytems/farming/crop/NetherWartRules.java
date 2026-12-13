@@ -2,6 +2,7 @@ package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.HarvestYield;
+import com.cavetale.mytems.farming.PlantLore;
 import java.time.Instant;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -73,5 +74,13 @@ public record NetherWartRules(Habitat habitat, int growthDays, HarvestYield yiel
         final String problem = habitatProblem(soil);
         if (problem != null) return problem;
         return hasLavaSource(soil) ? null : "Needs a lava source next to the soul sand. Diagonals count.";
+    }
+
+    @Override
+    public void addLore(final PlantLore lore) {
+        lore.paragraph("Plant on soul sand in " + habitat.description() + "."
+                       + " Keep a lava source touching the soul sand, even diagonally."
+                       + " Left-click the soil to harvest " + yield.describe()
+                       + " after " + PlantLore.growthTime(growthDays) + ".");
     }
 }

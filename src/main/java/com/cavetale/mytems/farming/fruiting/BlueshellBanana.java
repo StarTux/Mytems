@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming.fruiting;
 
 import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.PlantLore;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.tree.FruitTree;
 import java.util.List;
@@ -74,9 +75,9 @@ public final class BlueshellBanana implements FruitingRequirement, Listener {
     }
 
     @Override
-    public String lore() {
-        return "Kill hostile mobs within " + RADIUS + " blocks of the root."
-            + " Each kill gives one nearby mature tree a point. Stores up to " + CAPACITY
-            + " points and spends " + COST + " per bunch.";
+    public void addLore(final PlantLore lore) {
+        lore.paragraph("Kill hostile mobs within " + RADIUS + " blocks of the root."
+                       + " Each kill gives one nearby mature tree a point. Stores up to " + CAPACITY
+                       + " points and spends " + COST + " per bunch.");
     }
 }
