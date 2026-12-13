@@ -143,7 +143,7 @@ public final class PlantingItem implements Mytem {
                              + rules.growthDays() + " hours of growth.", c -> c.color(GRAY)));
         if (variety == PlantVariety.CANDY_GRAPE) {
             lore.addAll(wrapLore("Right-click the farmland with sugar to feed the vine. Stores up to "
-                                 + CandyGrape.CAPACITY + " sugar and needs one per growth stage.", c -> c.color(GRAY)));
+                                 + CandyGrape.CAPACITY + " sugar and uses " + CandyGrape.COST + " per harvest.", c -> c.color(GRAY)));
         }
         addPlantingWindows(lore, rules.planting());
         lore.add(empty());

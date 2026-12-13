@@ -15,7 +15,8 @@ import static com.cavetale.mytems.farming.FarmingKeys.SUGAR;
 import static net.kyori.adventure.text.Component.text;
 
 public final class CandyGrape {
-    public static final int CAPACITY = 4;
+    public static final int COST = 2;
+    public static final int CAPACITY = 8;
 
     private CandyGrape() { }
 

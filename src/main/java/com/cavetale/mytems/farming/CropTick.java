@@ -108,7 +108,9 @@ public final class CropTick {
 
     private boolean hasSupplies(final PersistentDataContainer tag) {
         if (plant.getRules() instanceof FarmlandRules && !FarmingKeys.HYDRATED.getBoolean(tag)) return false;
-        return plant.getVariety() != PlantVariety.CANDY_GRAPE || CandyGrape.sugar(tag) > 0;
+        return plant.getVariety() != PlantVariety.CANDY_GRAPE
+            || newStage < plant.getStages().size() - 2
+            || CandyGrape.sugar(tag) >= CandyGrape.COST;
     }
 
     private void resetGrowth(final PersistentDataContainer tag) {
@@ -125,8 +127,8 @@ public final class CropTick {
         final int nextAge = Math.max(0, age) + 1;
         final int nextStage = plant.stageForAge(block, nextAge);
         if (nextStage != oldStage && !plant.getStages().get(nextStage).canPlace(block)) return false;
-        if (nextStage != oldStage && plant.getVariety() == PlantVariety.CANDY_GRAPE) {
-            FarmingKeys.SUGAR.setInt(tag, CandyGrape.sugar(tag) - 1);
+        if (nextAge == rules.growthDays() && plant.getVariety() == PlantVariety.CANDY_GRAPE) {
+            FarmingKeys.SUGAR.setInt(tag, CandyGrape.sugar(tag) - CandyGrape.COST);
         }
         setStage(tag, nextStage);
         FarmingKeys.AGE.setInt(tag, nextAge);
