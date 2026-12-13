@@ -33,6 +33,14 @@ public final class FruitTreeGrowthTest {
     }
 
     @Test
+    public void lifetimeWoodAllowanceIsOneQuarterOfTargetRoundedDown() {
+        assertEquals(5, new FruitTreeGrowth(4, 4, 14).lifetimeLogLimit());
+        assertEquals(12, new FruitTreeGrowth(10, 10, 14).lifetimeLogLimit());
+        assertEquals(30, new FruitTreeGrowth(8, 24, 14).lifetimeLogLimit());
+        assertEquals(50, new FruitTreeGrowth(12, 40, 14).lifetimeLogLimit());
+    }
+
+    @Test
     public void branchOddsIncreaseAfterMisses() {
         assertEquals(30, FruitTreeGrowth.branchChance(0));
         assertEquals(60, FruitTreeGrowth.branchChance(1));

@@ -21,6 +21,10 @@ record FruitTreeGrowth(int height, int logs, int roots) {
         return new FruitTreeGrowth(height, logs, random.nextInt(14, 26));
     }
 
+    int lifetimeLogLimit() {
+        return logs + logs / 4;
+    }
+
     static int branchChance(final int misses) {
         return Math.min(90, 30 * (1 + misses));
     }

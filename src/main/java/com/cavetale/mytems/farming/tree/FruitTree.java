@@ -85,6 +85,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
     private static final long BREAK_LAYER_TICKS = 2L;
     private static final NamespacedKey PENDING_BREAK = key("pending_tree_break");
     private static final NamespacedKey DENIED = key("orchard_denied");
+    private static final NamespacedKey LOGS_GROWN = key("orchard_logs_grown");
     private static final NamespacedKey BRANCH_MISSES = key("orchard_branch_misses");
     private static final NamespacedKey BRANCH_TRIED = key("orchard_branch_tried");
     private static final NamespacedKey LEAF_GROWN_AT = key("leaf_grown_at");
@@ -230,6 +231,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         }
         placement.editTag(writable -> {
                 FarmingKeys.AGE.setInt(writable, nextAge);
+                if (nextAge == FIRST_LOG_DAY) writable.set(LOGS_GROWN, PersistentDataType.INTEGER, 1);
                 if (hydrated || nextAge == FIRST_LOG_DAY) FarmingKeys.GROWTH_START.setInstant(writable, now);
                 return true;
             });
@@ -451,12 +453,16 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             growCanopy(site, state, crownFloor, top, now);
         }
 
+        // Older trees have no history. Only initialize from a complete survey.
+        if (!state.incomplete && !tag.has(LOGS_GROWN)) {
+            tag.set(LOGS_GROWN, PersistentDataType.INTEGER, state.logs.size());
+        }
         int nextAge = age;
         if (state.healthy()) {
             final int maturity = rules.tree().maturationDays();
             nextAge = Math.min(age + 1, maturity);
             final int target = 1 + (nextAge - FIRST_LOG_DAY) * (site.growth().logs() - 1) / (maturity - FIRST_LOG_DAY);
-            if (state.logs.size() < target) growWood(site, state, now);
+            if (state.logs.size() < target && logsRemaining(site, state, tag) > 0) growWood(site, state, tag, now);
             if (profile.shape() == Shape.ARBOR && top == soil.getY() + site.growth().height()) {
                 growVines(site, state);
             }
@@ -474,7 +480,12 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         saveGrowth(soil, nextAge, now);
     }
 
-    private void growWood(final Site site, final TreeState state, final Instant now) {
+    private static int logsRemaining(final Site site, final TreeState state, final PersistentDataContainer tag) {
+        final int grown = tag.getOrDefault(LOGS_GROWN, PersistentDataType.INTEGER, state.logs.size());
+        return Math.max(0, site.growth().lifetimeLogLimit() - grown);
+    }
+
+    private void growWood(final Site site, final TreeState state, final PersistentDataContainer tag, final Instant now) {
         if (!state.shoots.isEmpty()) {
             final Part shoot = state.shoots.getFirst();
             parts.replace(shoot, shoot.kind() == Kind.TRUNK_SHOOT ? Kind.TRUNK : Kind.BRANCH);
@@ -483,6 +494,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
                 if (parent.kind() == Kind.TRUNK) saveBranchRoll(site.root().block(), parent.block(), 0);
             }
             setLog(shoot.block(), shoot.parent());
+            tag.set(LOGS_GROWN, PersistentDataType.INTEGER, tag.get(LOGS_GROWN, PersistentDataType.INTEGER) + 1);
             if (profile.shape() == Shape.ARBOR && shoot.kind() == Kind.TRUNK_SHOOT) {
                 for (final Part child : parts.children(parts.find(shoot.parent()), false).parts()) {
                     if (child.kind() == Kind.LEAF) removeSubtree(child, null);
@@ -1196,6 +1208,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
                 lines.add("Needs more daylit leaves (" + state.daylitLeaves + "/" + state.requiredLeaves() + ").");
             }
             final Site site = new Site(root, tag, profile);
+            lines.add("Lifetime log growth remaining " + logsRemaining(site, state, tag) + "/" + site.growth().lifetimeLogLimit());
             if (state.roots.size() < state.requiredRoots() && rootSteps(site, rootParents(root, state)).isEmpty()) {
                 lines.add("The roots need more connected dirt.");
             }
