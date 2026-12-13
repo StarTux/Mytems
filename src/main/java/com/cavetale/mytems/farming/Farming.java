@@ -29,6 +29,7 @@ public final class Farming {
         seasonSync.enable();
         registerBlocks(plugin.getBlockRegistry());
         Bukkit.getPluginManager().registerEvents(new PlantSegments(), plugin);
+        Bukkit.getPluginManager().registerEvents(new TurboCoffee(getCrop(PlantVariety.TURBO_COFFEE)), plugin);
         Bukkit.getPluginManager().registerEvents(new BlueshellBanana(getFruitTree(PlantVariety.BLUESHELL_BANANA)), plugin);
     }
 

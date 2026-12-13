@@ -10,6 +10,7 @@ public enum FarmingKeys {
     AGE,
     BLUESHELL_POINTS,
     SUGAR,
+    LIGHTNING_CHARGE,
     REGROWTHS,
     DORMANCIES,
     LOCKED,

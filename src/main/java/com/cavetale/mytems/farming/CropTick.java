@@ -108,9 +108,12 @@ public final class CropTick {
 
     private boolean hasSupplies(final PersistentDataContainer tag) {
         if (plant.getRules() instanceof FarmlandRules && !FarmingKeys.HYDRATED.getBoolean(tag)) return false;
-        return plant.getVariety() != PlantVariety.CANDY_GRAPE
-            || newStage < plant.getStages().size() - 2
-            || CandyGrape.sugar(tag) >= CandyGrape.COST;
+        if (newStage < plant.getStages().size() - 2) return true;
+        return switch (plant.getVariety()) {
+        case CANDY_GRAPE -> CandyGrape.sugar(tag) >= CandyGrape.COST;
+        case TURBO_COFFEE -> TurboCoffee.charge(tag) > 0;
+        default -> true;
+        };
     }
 
     private void resetGrowth(final PersistentDataContainer tag) {
@@ -127,8 +130,12 @@ public final class CropTick {
         final int nextAge = Math.max(0, age) + 1;
         final int nextStage = plant.stageForAge(block, nextAge);
         if (nextStage != oldStage && !plant.getStages().get(nextStage).canPlace(block)) return false;
-        if (nextAge == rules.growthDays() && plant.getVariety() == PlantVariety.CANDY_GRAPE) {
-            FarmingKeys.SUGAR.setInt(tag, CandyGrape.sugar(tag) - CandyGrape.COST);
+        if (nextAge == rules.growthDays()) {
+            switch (plant.getVariety()) {
+            case CANDY_GRAPE -> FarmingKeys.SUGAR.setInt(tag, CandyGrape.sugar(tag) - CandyGrape.COST);
+            case TURBO_COFFEE -> FarmingKeys.LIGHTNING_CHARGE.setInt(tag, TurboCoffee.charge(tag) - 1);
+            default -> { }
+            }
         }
         setStage(tag, nextStage);
         FarmingKeys.AGE.setInt(tag, nextAge);

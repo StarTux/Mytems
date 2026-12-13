@@ -175,6 +175,12 @@ public final class GreenThumb implements Mytem {
             if (stage == plant.getStages().size() - 2 && sugar < CandyGrape.COST) {
                 lines.add("Needs sugar to fruit. Right-click the farmland with sugar.");
             }
+        } else if (plant.getVariety() == PlantVariety.TURBO_COFFEE) {
+            final int charge = TurboCoffee.charge(tag);
+            lines.add("Lightning charge " + charge + "/" + TurboCoffee.CAPACITY + " · 1 per harvest");
+            if (stage == plant.getStages().size() - 2 && charge == 0) {
+                lines.add("Needs a lightning strike within " + TurboCoffee.RADIUS + " blocks to fruit.");
+            }
         }
         final boolean growing = seasonal.canGrow(climate, season.season());
         lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()

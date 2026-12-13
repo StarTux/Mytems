@@ -144,6 +144,9 @@ public final class PlantingItem implements Mytem {
         if (variety == PlantVariety.CANDY_GRAPE) {
             lore.addAll(wrapLore("Right-click the farmland with sugar to feed the vine. Stores up to "
                                  + CandyGrape.CAPACITY + " sugar and uses " + CandyGrape.COST + " per harvest.", c -> c.color(GRAY)));
+        } else if (variety == PlantVariety.TURBO_COFFEE) {
+            lore.addAll(wrapLore("Lightning strikes within " + TurboCoffee.RADIUS + " blocks give the bush one charge each."
+                                 + " Stores up to " + TurboCoffee.CAPACITY + " charges and uses one per harvest.", c -> c.color(GRAY)));
         }
         addPlantingWindows(lore, rules.planting());
         lore.add(empty());
