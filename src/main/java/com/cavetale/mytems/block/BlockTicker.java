@@ -1,9 +1,11 @@
 package com.cavetale.mytems.block;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
 import java.util.Set;
@@ -12,6 +14,7 @@ import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.scheduler.BukkitTask;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
@@ -70,6 +73,26 @@ final class BlockTicker {
                 entry.getValue().forEach(roots::remove);
                 return true;
             });
+    }
+
+    List<Block> nearbyRoots(final BlockBehavior behavior, final Location center, final int radius) {
+        final UUID world = center.getWorld().getUID();
+        final List<Block> result = new ArrayList<>();
+        final int maxX = (center.getBlockX() + radius) >> 4;
+        final int maxZ = (center.getBlockZ() + radius) >> 4;
+        for (int x = (center.getBlockX() - radius) >> 4; x <= maxX; x += 1) {
+            for (int z = (center.getBlockZ() - radius) >> 4; z <= maxZ; z += 1) {
+                final Set<Block> blocks = chunks.get(new ChunkKey(world, x, z));
+                if (blocks == null) continue;
+                for (Block block : blocks) {
+                    final Entry entry = roots.get(block);
+                    if (entry.behavior != behavior || !entry.chunk.isLoaded()) continue;
+                    if (block.getLocation().add(0.5, 0.5, 0.5).distanceSquared(center) <= radius * radius
+                        && isMarked.test(entry.placement)) result.add(block);
+                }
+            }
+        }
+        return result;
     }
 
     void tick(final Instant now) {

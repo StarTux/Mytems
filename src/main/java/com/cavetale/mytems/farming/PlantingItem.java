@@ -5,6 +5,7 @@ import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonSchedule;
+import com.cavetale.mytems.farming.tree.BlueshellBanana;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import com.cavetale.mytems.farming.tree.FruitTree;
 import java.time.Instant;
@@ -117,6 +118,11 @@ public final class PlantingItem implements Mytem {
                                          + " Leave room for the crown above and roots below.",
                                          c -> c.color(GRAY)));
                     addPlantingWindows(lore, rules.tree().planting());
+                    if (variety == PlantVariety.BLUESHELL_BANANA) {
+                        lore.addAll(wrapLore("Kill hostile mobs within " + BlueshellBanana.RADIUS + " blocks of the root."
+                                             + " Each kill gives one nearby mature tree a point. Stores up to " + BlueshellBanana.CAPACITY
+                                             + " points and spends " + BlueshellBanana.COST + " per bunch.", c -> c.color(GRAY)));
+                    }
                     final String harvest = Farming.fruitTreeProfile(variety).fruitOnWood()
                         ? "Right-click or break a cocoa pod to harvest it."
                         : "Right-click a leaf with visible fruit to harvest it.";

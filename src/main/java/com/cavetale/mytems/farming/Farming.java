@@ -87,7 +87,7 @@ public final class Farming {
         };
     }
 
-    FruitTree getFruitTree(final PlantVariety variety) {
+    public FruitTree getFruitTree(final PlantVariety variety) {
         return fruitTrees.get(variety);
     }
 }

@@ -3,6 +3,7 @@ package com.cavetale.mytems.block;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.worldmarker.block.BlockMarker;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -10,6 +11,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.event.EventHandler;
@@ -47,6 +49,11 @@ public final class BlockPlacements implements Listener {
                 onChunkUnload(chunk);
             }
         }
+    }
+
+    /** Find loaded tickable roots within a sphere without loading more chunks. */
+    public List<Block> nearbyRoots(final BlockBehavior behavior, final Location center, final int radius) {
+        return ticker.nearbyRoots(behavior, center, radius);
     }
 
     public PlacedBlock findAt(final Block block) {

@@ -399,6 +399,14 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         for (Part shoot : state.shoots) removePart(shoot, null);
     }
 
+    boolean isMature(final Block soil, final PersistentDataContainer tag) {
+        return soil.getType() == profile.log() && FarmingKeys.AGE.getInt(tag, 0) >= rules.tree().maturationDays();
+    }
+
+    private boolean hasFruitPoints(final PersistentDataContainer tag) {
+        return variety != PlantVariety.BLUESHELL_BANANA || BlueshellBanana.points(tag) >= BlueshellBanana.COST;
+    }
+
     private void advanceWood(final Part root, final PersistentDataContainer tag, final int age, final Instant now) {
         final Block soil = root.block();
         final boolean missedDormancy = !profile.evergreen() && missedWinter(FarmingKeys.GROWTH_START.getInstant(tag), now);
@@ -448,12 +456,14 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             if (profile.shape() == Shape.ARBOR && top == soil.getY() + site.growth().height()) {
                 growVines(site, state);
             }
-            if (age >= maturity && state.fruit < rules.fruit().capacity(state.sunlitLeaves)
+            if (age >= maturity && hasFruitPoints(tag) && state.fruit < rules.fruit().capacity(state.sunlitLeaves)
                 && rules.fruit().ripening().allows(Climate.of(soil), Farming.seasons().current(now).season())) {
                 final List<FruitSite> sites = fruitSites(site, state);
                 if (ThreadLocalRandom.current().nextInt(100) < fruitChance(sites.size())) {
                     final int amount = profile.shape() == Shape.BANANA ? ThreadLocalRandom.current().nextInt(3, 6) : 1;
-                    placeFruit(choose(sites), amount);
+                    if (placeFruit(choose(sites), amount) && variety == PlantVariety.BLUESHELL_BANANA) {
+                        BlueshellBanana.spend(soil);
+                    }
                 }
             }
         }
@@ -862,7 +872,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         return sites == 0 ? 0 : Math.min(50, 10 + sites);
     }
 
-    private void placeFruit(final FruitSite site, final int amount) {
+    private boolean placeFruit(final FruitSite site, final int amount) {
         final Block block = site.block();
         if (site.support() != null) {
             final Cocoa pod = (Cocoa) Material.COCOA.createBlockData();
@@ -871,16 +881,18 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             parts.add(block, site.support(), Kind.POD, 0);
             block.setBlockData(pod, false);
         }
-        BlockMarker.getTag(block, false, tag -> {
+        final PersistentDataContainer saved = BlockMarker.getTag(block, false, tag -> {
                 tag.set(FRUIT, PersistentDataType.INTEGER, amount);
                 return true;
             });
+        if (saved == null) return false;
         if (profile.shape() == Shape.ARBOR) {
             renderVine(block);
         } else if (site.support() == null) {
             reconcileDisplay(new PlacedBlock(block, blockType), variety.getHarvestItem().createItemStack(), false);
         }
         block.getWorld().playSound(fruitLocation(block), Sound.ENTITY_ITEM_PICKUP, SoundCategory.MASTER, 0.4f, 1.4f);
+        return true;
     }
 
     @Override
@@ -1088,6 +1100,12 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
             : age < rules.tree().maturationDays() ? "Young tree" : "Mature tree";
         final List<String> lines = new ArrayList<>();
         lines.add(variety.getDisplayName() + " · " + stage + " · " + age + " growth days");
+        if (variety == PlantVariety.BLUESHELL_BANANA) {
+            lines.add(BlueshellBanana.points(tag) + "/" + BlueshellBanana.CAPACITY + " kill points · " + BlueshellBanana.COST + " per bunch");
+            if (age >= rules.tree().maturationDays() && !hasFruitPoints(tag)) {
+                lines.add("Kill hostile mobs within " + BlueshellBanana.RADIUS + " blocks of the root.");
+            }
+        }
         final SeasonCycle.Window current = Farming.seasons().current(now);
         if (current == null) {
             lines.add("Waiting for the authoritative farming season.");
@@ -1144,7 +1162,7 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
                     return lines;
                 }
                 lines.add(count + " · " + state.sunlitLeaves + " full-sun leaves · " + sites + " available sites · "
-                          + (canFruit ? fruitChance(sites) : 0) + "% hourly fruit chance");
+                          + (canFruit && hasFruitPoints(tag) ? fruitChance(sites) : 0) + "% hourly fruit chance");
             }
         }
         return lines;
