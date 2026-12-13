@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.persistence.PersistentDataContainer;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 /** One instance per loaded marker, shared by all callbacks on the server thread. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
@@ -21,6 +22,11 @@ public final class PlacedBlock {
     /** Live cached tag. Call save after editing it directly. */
     @Getter private final PersistentDataContainer tag;
     private Map<Class<?>, Object> customData;
+
+    /** Return the cached placement or null without loading the chunk. */
+    public static PlacedBlock at(final Block block) {
+        return blockRegistry().getPlacements().findAt(block);
+    }
 
     public Block block() {
         return block;
