@@ -38,6 +38,7 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Axis;
+import org.bukkit.Effect;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -988,8 +989,14 @@ public final class FruitTree implements GrowthTestable, PlantSegments.Grower {
         if (part.kind() == Kind.ROOT || part.kind() == Kind.ROOT_LOG) return;
         if (!block.equals(brokenByPlayer) && part.kind() != Kind.SOIL && part.kind() != Kind.SAPLING
             && block.getType() == material(part.kind())) {
-            if (noDrops || part.kind() == Kind.POD) block.setType(Material.AIR, false);
-            else block.breakNaturally();
+            if (block.getType() == profile.leaves()) {
+                block.getWorld().playEffect(block.getLocation(), Effect.DESTROY_BLOCK_WITH_SOUND, block.getBlockData());
+                block.setType(Material.AIR, false);
+            } else if (noDrops || part.kind() == Kind.POD) {
+                block.setType(Material.AIR, false);
+            } else {
+                block.breakNaturally();
+            }
         }
     }
 
