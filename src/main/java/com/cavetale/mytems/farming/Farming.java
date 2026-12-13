@@ -49,6 +49,10 @@ public final class Farming {
         }
     }
 
+    public void updateFlowers() {
+        crops.get(PlantVariety.MIDNIGHT_DRAGONBLOOM).updateFlowers();
+    }
+
     public void enableSeasons(final MytemsPlugin plugin) {
         seasonSync = new SeasonSync(plugin);
         seasonSync.enable();

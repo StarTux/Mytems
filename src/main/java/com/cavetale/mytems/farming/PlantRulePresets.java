@@ -13,6 +13,9 @@ import static com.cavetale.mytems.farming.season.SeasonWindow.*;
 
 /** Shared growing rules selected explicitly by each variety. */
 final class PlantRulePresets {
+    static final ChorusRules ETHEREAL_CHORUS_FRUIT = new ChorusRules(42, new HarvestYield(2, 4));
+    static final DragonbloomRules MIDNIGHT_DRAGONBLOOM = new DragonbloomRules(84, 12, new HarvestYield(1, 2));
+
     static final GlowrootRules GLOWROOT = new GlowrootRules(30, 12, new HarvestYield(2, 4));
 
     static final NetherWartRules ASHEN_NETHER_WART = new NetherWartRules(4, 24, new HarvestYield(2, 4));

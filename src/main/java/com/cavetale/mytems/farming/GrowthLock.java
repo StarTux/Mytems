@@ -5,6 +5,7 @@ import com.cavetale.worldmarker.block.BlockMarker;
 import org.bukkit.block.Block;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.farming.FarmingKeys.LOCKED;
 
 public final class GrowthLock {
@@ -31,6 +32,10 @@ public final class GrowthLock {
                 return true;
             });
         if (result == null) throw new IllegalStateException("Missing plant marker");
+        final PlacedBlock placement = blockRegistry().getPlacements().findAt(root);
+        if (placement != null && placement.type().behavior() instanceof CropBlock crop && root.getChunk().isEntitiesLoaded()) {
+            crop.updateFlower(root, result);
+        }
         return LOCKED.getBoolean(result);
     }
 

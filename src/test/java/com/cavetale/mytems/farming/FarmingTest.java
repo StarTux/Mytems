@@ -5,8 +5,9 @@ import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
-import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import com.cavetale.mytems.farming.tree.FruitTree;
+import com.cavetale.mytems.farming.tree.FruitTreeRules;
+import io.papermc.paper.world.MoonPhase;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -20,6 +21,17 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public final class FarmingTest {
+    @Test
+    public void dragonbloomOpensOnlyDuringTheFullMoonMidnightHour() {
+        assertFalse(DragonbloomRules.blooms(MoonPhase.FULL_MOON, 17999));
+        assertTrue(DragonbloomRules.blooms(MoonPhase.FULL_MOON, 18000));
+        assertTrue(DragonbloomRules.blooms(MoonPhase.FULL_MOON, 18999));
+        assertFalse(DragonbloomRules.blooms(MoonPhase.FULL_MOON, 19000));
+        for (final MoonPhase phase : MoonPhase.values()) {
+            assertEquals(phase == MoonPhase.FULL_MOON, DragonbloomRules.blooms(phase, 18000));
+        }
+    }
+
     @Test
     public void treesHaveSaplingModelsAndCropsHaveGrowthStages() {
         final Map<PlantVariety, PlantModel> expected = Map.of(

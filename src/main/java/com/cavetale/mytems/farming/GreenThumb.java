@@ -100,6 +100,23 @@ public final class GreenThumb implements Mytem {
         final List<String> lines = new ArrayList<>();
         lines.add(plant.getVariety().getDisplayName() + " · Stage " + (stage + 1) + "/" + plant.getStages().size()
                   + " · " + age + "/" + rules.growthDays() + " growth days");
+        if (rules instanceof DragonbloomRules) {
+            lines.add(DragonbloomRules.moonInfo(soil.getWorld()));
+            if (plant.isRipe(tag)) {
+                lines.add(DragonbloomRules.blooms(soil.getWorld())
+                          ? "Right-click the sand with an empty hand to harvest."
+                          : "Mature · Waiting for midnight under a full moon.");
+            } else if (soil.getRelative(0, 1, 0).getLightFromSky() < CropTick.MINIMUM_SKY_LIGHT) {
+                lines.add("Needs more daylight.");
+            } else if (stage < 2 && !plant.getStages().get(2).canPlace(soil)) {
+                lines.add("Needs two blocks of space above the sand.");
+            }
+            return lines;
+        }
+        if (rules instanceof ChorusRules) {
+            if (plant.isRipe(tag)) lines.add("Ready to harvest with a left-click.");
+            return lines;
+        }
         if (rules instanceof GlowrootRules glowroot) {
             final Block above = soil.getRelative(0, 1, 0);
             final int sky = above.getLightFromSky();
@@ -153,7 +170,7 @@ public final class GreenThumb implements Mytem {
             lines.add((hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · "
                       + (field.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight"));
         }
-        final int next = plant.stageForAge(age + 1);
+        final int next = plant.stageForAge(soil, age + 1);
         if (next != stage && !plant.getStages().get(next).canPlace(soil)) lines.add("The next stage needs more room.");
         return lines;
     }

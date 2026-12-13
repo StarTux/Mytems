@@ -68,6 +68,16 @@ public final class PlantingItem implements Mytem {
                                          + " climates. Needs daylight and source water. Grows one block every "
                                          + rules.hours() + " hours, up to " + rules.height() + " blocks."
                                          + " Left-click a segment to harvest it and everything above.", c -> c.color(GRAY)));
+                } else if (variety.getRules() instanceof ChorusRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant on end stone in the End. Left-click the soil to harvest "
+                                         + rules.yield().describe() + " after " + rules.growthDays() + " hours.", c -> c.color(GRAY)));
+                } else if (variety.getRules() instanceof DragonbloomRules rules) {
+                    lore.add(empty());
+                    lore.addAll(wrapLore("Plant on sand or red sand in a hot Overworld climate. Needs daylight and two blocks of space."
+                                         + " Matures in " + rules.growthDays() + " hours. Right-click the sand with an empty hand"
+                                         + " from midnight to 1 AM under a full moon to pick " + rules.yield().describe() + " flowers."
+                                         + " Regrows in " + rules.regrowthDays() + " hours.", c -> c.color(GRAY)));
                 } else if (variety.getRules() instanceof GlowrootRules rules) {
                     lore.add(empty());
                     lore.addAll(wrapLore("Plant on rooted dirt with zero skylight and block light of at least "
@@ -161,7 +171,20 @@ public final class PlantingItem implements Mytem {
             finishPlanting(event, player, item, clicked);
             return;
         }
-        if (variety.getRules() instanceof GlowrootRules) {
+        if (variety.getRules() instanceof ChorusRules) {
+            if (environment != World.Environment.THE_END) {
+                denyPlanting(player, "Ethereal Chorus Fruit grows in the End.");
+                return;
+            }
+        } else if (variety.getRules() instanceof DragonbloomRules) {
+            if (environment != World.Environment.NORMAL || Climate.of(root) != Climate.HOT) {
+                denyPlanting(player, "Midnight Dragonbloom needs a hot Overworld climate.");
+                return;
+            }
+            if (root.getY() + 2 >= root.getWorld().getMaxHeight()
+                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(0, 1, 0))
+                || !PlayerBlockAbilityQuery.Action.BUILD.query(player, root.getRelative(0, 2, 0))) return;
+        } else if (variety.getRules() instanceof GlowrootRules) {
             if (environment != World.Environment.NORMAL) {
                 denyPlanting(player, "Glowroot grows in the Overworld.");
                 return;

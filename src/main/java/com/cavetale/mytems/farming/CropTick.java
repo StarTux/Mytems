@@ -5,6 +5,7 @@ import com.cavetale.worldmarker.block.BlockMarker;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Farmland;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -22,14 +23,21 @@ public final class CropTick {
 
     void run() {
         newStage = oldStage;
-        BlockMarker.getTag(block, false, this::update);
+        final PersistentDataContainer tag = BlockMarker.getTag(block, false, this::update);
         if (newStage != oldStage) {
             plant.replaceStage(block, oldStage, newStage);
         }
+        plant.updateFlower(block, tag);
     }
 
     private boolean update(final PersistentDataContainer tag) {
         final CropRules rules = plant.getRules();
+        if (rules instanceof ChorusRules) {
+            return !plant.isRipe(tag) && advance(tag, block.getWorld().getEnvironment() == World.Environment.THE_END);
+        }
+        if (rules instanceof DragonbloomRules) {
+            return !plant.isRipe(tag) && advance(tag, block.getRelative(0, 1, 0).getLightFromSky() >= MINIMUM_SKY_LIGHT);
+        }
         if (rules instanceof GlowrootRules glowroot) {
             if (plant.isRipe(tag)) return false;
             final Block above = block.getRelative(0, 1, 0);
@@ -105,7 +113,7 @@ public final class CropTick {
         if (age >= rules.growthDays() || !FarmingKeys.GROWTH_START.has(tag)) return false;
         if (now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(GROWTH_DAY))) return false;
         final int nextAge = Math.max(0, age) + 1;
-        final int nextStage = plant.stageForAge(nextAge);
+        final int nextStage = plant.stageForAge(block, nextAge);
         if (nextStage != oldStage && !plant.getStages().get(nextStage).canPlace(block)) return false;
         setStage(tag, nextStage);
         FarmingKeys.AGE.setInt(tag, nextAge);

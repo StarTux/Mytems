@@ -57,7 +57,11 @@ public enum PlantVariety {
          PlantModel.DENT_CORN_0, PlantModel.DENT_CORN_1, PlantModel.DENT_CORN_2,
          PlantModel.DENT_CORN_3, PlantModel.DENT_CORN_4, PlantModel.DENT_CORN_5),
     DWARF_COCONUT(CropGroup.COCONUT, Mytems.DWARF_COCONUT, Mytems.DWARF_COCONUT_SEEDS, PlantRulePresets.COCONUT),
-    ETHEREAL_CHORUS_FRUIT(CropGroup.CHORUS, Mytems.ETHEREAL_CHORUS_FRUIT, Mytems.ETHEREAL_CHORUS_FRUIT_SEEDS, null),
+    ETHEREAL_CHORUS_FRUIT(CropGroup.CHORUS, Mytems.ETHEREAL_CHORUS_FRUIT, Mytems.ETHEREAL_CHORUS_FRUIT_SEEDS, PlantRulePresets.ETHEREAL_CHORUS_FRUIT,
+         PlantModel.ETHEREAL_CHORUS_FRUIT_0, PlantModel.ETHEREAL_CHORUS_FRUIT_1,
+         PlantModel.ETHEREAL_CHORUS_FRUIT_2, PlantModel.ETHEREAL_CHORUS_FRUIT_3,
+         PlantModel.ETHEREAL_CHORUS_FRUIT_4, PlantModel.ETHEREAL_CHORUS_FRUIT_5,
+         PlantModel.ETHEREAL_CHORUS_FRUIT_6, PlantModel.ETHEREAL_CHORUS_FRUIT_7),
     EUREKA_LEMON(CropGroup.LEMON, Mytems.EUREKA_LEMON, Mytems.EUREKA_LEMON_SEEDS, PlantRulePresets.LEMON,
          PlantModel.EUREKA_LEMON_SAPLING),
     FALSE_PICKLE(CropGroup.CUCUMBER, Mytems.FALSE_PICKLE, Mytems.FALSE_PICKLE_SEEDS, PlantRulePresets.CUCUMBER,
@@ -136,7 +140,11 @@ public enum PlantVariety {
          PlantModel.KING_RICHARD_LEEK_0, PlantModel.KING_RICHARD_LEEK_1, PlantModel.KING_RICHARD_LEEK_2,
          PlantModel.KING_RICHARD_LEEK_3),
     KIWI(CropGroup.KIWI, Mytems.KIWI, Mytems.KIWI_SEEDS, PlantRulePresets.KIWI, PlantModel.KIWI_0),
-    MIDNIGHT_DRAGONBLOOM(CropGroup.DRAGONBLOOM, Mytems.MIDNIGHT_DRAGONBLOOM, Mytems.MIDNIGHT_DRAGONBLOOM_SEEDS, null),
+    MIDNIGHT_DRAGONBLOOM(CropGroup.DRAGONBLOOM, Mytems.MIDNIGHT_DRAGONBLOOM, Mytems.MIDNIGHT_DRAGONBLOOM_SEEDS, PlantRulePresets.MIDNIGHT_DRAGONBLOOM,
+         PlantModel.MIDNIGHT_DRAGONBLOOM_0, PlantModel.MIDNIGHT_DRAGONBLOOM_1,
+         PlantModel.MIDNIGHT_DRAGONBLOOM_2, PlantModel.MIDNIGHT_DRAGONBLOOM_3,
+         PlantModel.MIDNIGHT_DRAGONBLOOM_4, PlantModel.MIDNIGHT_DRAGONBLOOM_5,
+         PlantModel.MIDNIGHT_DRAGONBLOOM_6, PlantModel.MIDNIGHT_DRAGONBLOOM_7),
     MORELLO_CHERRY(CropGroup.CHERRY, Mytems.MORELLO_CHERRIES, Mytems.MORELLO_CHERRY_SEEDS, PlantRulePresets.CHERRY),
     MOREL_MUSHROOM(CropGroup.MUSHROOM, Mytems.MOREL_MUSHROOM, Mytems.MOREL_MUSHROOM_SPORES, PlantRulePresets.MOREL_MUSHROOM,
          PlantModel.MOREL_MUSHROOM_0, PlantModel.MOREL_MUSHROOM_1,
@@ -240,7 +248,6 @@ public enum PlantVariety {
     private final CropGroup cropGroup;
     private final Mytems harvestItem;
     private final Mytems plantingItem;
-    // Varieties with planting mechanics still to be designed have no rules yet.
     private final PlantRules rules;
     // The order of crop stages is stored in existing placements.
     private final List<PlantModel> cropModels;
