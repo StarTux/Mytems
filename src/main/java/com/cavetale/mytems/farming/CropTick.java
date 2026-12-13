@@ -16,13 +16,15 @@ public final class CropTick {
     public static final int MINIMUM_SKY_LIGHT = 8;
 
     private final CropBlock plant;
-    private final Block block;
+    private final PlacedBlock placement;
+    private Block block;
     private final Instant now;
     private final int oldStage;
     private int newStage;
     private boolean raining;
 
-    void run(final PlacedBlock placement) {
+    void run() {
+        block = placement.block();
         newStage = oldStage;
         if (plant.getRules() instanceof FarmlandRules) {
             raining = FarmlandWater.isRaining(block, placement.getCustomData(ItemDisplay.class));
@@ -71,8 +73,7 @@ public final class CropTick {
         }
 
         final boolean light = rules.growthProblem(block) == null;
-        final boolean collected = plant.getVariety() == PlantVariety.SUNSET_TEA
-            && SunsetTea.collect(PlacedBlock.at(block), now, raining);
+        final boolean collected = plant.getVariety().getFruiting().collect(placement, now, raining);
         return advance(tag, light) || collected || wasHibernating || newSeason;
     }
 
@@ -97,12 +98,7 @@ public final class CropTick {
     private boolean hasSupplies(final PersistentDataContainer tag) {
         if (plant.getRules() instanceof FarmlandRules && !FarmingKeys.HYDRATED.getBoolean(tag)) return false;
         if (newStage < plant.getStages().size() - 2) return true;
-        return switch (plant.getVariety()) {
-        case CANDY_GRAPE -> CandyGrape.sugar(tag) >= CandyGrape.COST;
-        case TURBO_COFFEE -> TurboCoffee.charge(tag) > 0;
-        case SUNSET_TEA -> SunsetTea.stored(tag) >= SunsetTea.PER_HARVEST.toMillis();
-        default -> true;
-        };
+        return plant.getVariety().getFruiting().isSatisfied(tag);
     }
 
     private void resetGrowth(final PersistentDataContainer tag) {
@@ -119,12 +115,7 @@ public final class CropTick {
         final int nextStage = plant.stageForAge(block, nextAge);
         if (nextStage != oldStage && !plant.getStages().get(nextStage).canPlace(block)) return false;
         if (nextAge == rules.growthDays()) {
-            switch (plant.getVariety()) {
-            case CANDY_GRAPE -> FarmingKeys.SUGAR.setInt(tag, CandyGrape.sugar(tag) - CandyGrape.COST);
-            case TURBO_COFFEE -> FarmingKeys.LIGHTNING_CHARGE.setInt(tag, TurboCoffee.charge(tag) - 1);
-            case SUNSET_TEA -> SunsetTea.consume(tag);
-            default -> { }
-            }
+            plant.getVariety().getFruiting().consume(tag);
         }
         setStage(tag, nextStage);
         FarmingKeys.AGE.setInt(tag, nextAge);

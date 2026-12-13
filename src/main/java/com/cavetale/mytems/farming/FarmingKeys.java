@@ -1,10 +1,10 @@
 package com.cavetale.mytems.farming;
 
 import java.time.Instant;
+import java.util.Locale;
 import org.bukkit.NamespacedKey;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
-import static com.cavetale.mytems.MytemsPlugin.namespacedKey;
 
 public enum FarmingKeys {
     AGE,
@@ -26,52 +26,49 @@ public enum FarmingKeys {
     SEAWEED_LIMIT,
     ;
 
-    private NamespacedKey namespacedKey;
+    private final NamespacedKey namespacedKey = NamespacedKey.fromString("mytems:" + name().toLowerCase(Locale.ROOT));
 
     public NamespacedKey getNamespacedKey() {
-        if (namespacedKey == null) {
-            namespacedKey = namespacedKey(name().toLowerCase());
-        }
         return namespacedKey;
     }
 
-    public boolean getBoolean(PersistentDataContainer tag) {
+    public boolean getBoolean(final PersistentDataContainer tag) {
         return tag.getOrDefault(getNamespacedKey(), PersistentDataType.BOOLEAN, false);
     }
 
-    public void setBoolean(PersistentDataContainer tag, boolean value) {
+    public void setBoolean(final PersistentDataContainer tag, final boolean value) {
         tag.set(getNamespacedKey(), PersistentDataType.BOOLEAN, value);
     }
 
-    public long getLong(PersistentDataContainer tag, long dfl) {
+    public long getLong(final PersistentDataContainer tag, final long dfl) {
         return tag.getOrDefault(getNamespacedKey(), PersistentDataType.LONG, dfl);
     }
 
-    public void setLong(PersistentDataContainer tag, long value) {
+    public void setLong(final PersistentDataContainer tag, final long value) {
         tag.set(getNamespacedKey(), PersistentDataType.LONG, value);
     }
 
-    public int getInt(PersistentDataContainer tag, int dfl) {
+    public int getInt(final PersistentDataContainer tag, final int dfl) {
         return tag.getOrDefault(getNamespacedKey(), PersistentDataType.INTEGER, dfl);
     }
 
-    public void setInt(PersistentDataContainer tag, int value) {
+    public void setInt(final PersistentDataContainer tag, final int value) {
         tag.set(getNamespacedKey(), PersistentDataType.INTEGER, value);
     }
 
-    public Instant getInstant(PersistentDataContainer tag) {
+    public Instant getInstant(final PersistentDataContainer tag) {
         return Instant.ofEpochMilli(getLong(tag, 0L));
     }
 
-    public void setInstant(PersistentDataContainer tag, Instant instant) {
+    public void setInstant(final PersistentDataContainer tag, final Instant instant) {
         setLong(tag, instant.toEpochMilli());
     }
 
-    public boolean has(PersistentDataContainer tag) {
+    public boolean has(final PersistentDataContainer tag) {
         return tag.has(getNamespacedKey());
     }
 
-    public void remove(PersistentDataContainer tag) {
+    public void remove(final PersistentDataContainer tag) {
         tag.remove(getNamespacedKey());
     }
 }

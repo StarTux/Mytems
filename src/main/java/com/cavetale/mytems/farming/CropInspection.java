@@ -48,28 +48,7 @@ final class CropInspection {
                 lines.add("Harvests remaining " + (1 + lifetime.maxRegrowths() - used));
             }
         }
-        if (plant.getVariety() == PlantVariety.CANDY_GRAPE) {
-            final int sugar = CandyGrape.sugar(tag);
-            lines.add("Sugar " + sugar + "/" + CandyGrape.CAPACITY
-                      + " · " + CandyGrape.COST + " per harvest");
-            if (stage == plant.getStages().size() - 2 && sugar < CandyGrape.COST) {
-                lines.add("Needs sugar to fruit. Right-click the farmland with sugar.");
-            }
-        } else if (plant.getVariety() == PlantVariety.TURBO_COFFEE) {
-            final int charge = TurboCoffee.charge(tag);
-            lines.add("Lightning charge " + charge + "/" + TurboCoffee.CAPACITY + " · 1 per harvest");
-            if (stage == plant.getStages().size() - 2 && charge == 0) {
-                lines.add("Needs a lightning strike within " + TurboCoffee.RADIUS + " blocks to fruit.");
-            }
-        } else if (plant.getVariety() == PlantVariety.SUNSET_TEA) {
-            final long stored = SunsetTea.stored(tag);
-            final long cost = SunsetTea.PER_HARVEST.toMillis();
-            lines.add("Rain charges " + stored / cost + "/" + SunsetTea.CAPACITY + " · 1 per harvest");
-            if (stored < cost * SunsetTea.CAPACITY) {
-                lines.add("Rain toward next charge " + (stored % cost) / 1000 + "/" + SunsetTea.PER_HARVEST.toSeconds() + " seconds");
-            }
-            if (stage == plant.getStages().size() - 2 && stored < cost) lines.add("Needs rain to produce tea leaves.");
-        }
+        plant.getVariety().getFruiting().inspect(tag, stage == plant.getStages().size() - 2, lines);
         final boolean growing = seasonal.canGrow(climate, season.season());
         lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()
                   + (growing ? " · Growing season" : " · Dormant"));

@@ -1,7 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.block.PlacedBlock;
-import lombok.RequiredArgsConstructor;
+import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
@@ -10,14 +10,13 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.weather.LightningStrikeEvent;
 import org.bukkit.persistence.PersistentDataContainer;
+import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.farming.FarmingKeys.LIGHTNING_CHARGE;
 
-@RequiredArgsConstructor
-public final class TurboCoffee implements Listener {
+public final class TurboCoffee implements FruitingRequirement, Listener {
     public static final int RADIUS = 8;
     public static final int CAPACITY = 3;
-    private final CropBlock crop;
 
     public static int charge(final PersistentDataContainer tag) {
         return LIGHTNING_CHARGE.getInt(tag, 0);
@@ -26,6 +25,7 @@ public final class TurboCoffee implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private void onLightningStrike(final LightningStrikeEvent event) {
         if (event.getLightning().isEffect()) return;
+        final CropBlock crop = mytemsPlugin().getFarming().getCrop(PlantVariety.TURBO_COFFEE);
         final Location strike = event.getLightning().getLocation();
         for (Block block : blockRegistry().getPlacements().nearbyRoots(crop, strike, RADIUS)) {
             final PlacedBlock root = PlacedBlock.at(block);
@@ -38,5 +38,27 @@ public final class TurboCoffee implements Listener {
             final Location location = block.getLocation().add(0.5, 1.5, 0.5);
             block.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, location, 12, 0.3, 0.3, 0.3, 0.05);
         }
+    }
+
+    @Override
+    public boolean isSatisfied(final PersistentDataContainer tag) {
+        return charge(tag) >= 1;
+    }
+
+    @Override
+    public void consume(final PersistentDataContainer tag) {
+        LIGHTNING_CHARGE.setInt(tag, charge(tag) - 1);
+    }
+
+    @Override
+    public void inspect(final PersistentDataContainer tag, final boolean fruiting, final List<String> lines) {
+        lines.add("Lightning charge " + charge(tag) + "/" + CAPACITY + " · 1 per harvest");
+        if (fruiting && !isSatisfied(tag)) lines.add("Needs a lightning strike within " + RADIUS + " blocks to fruit.");
+    }
+
+    @Override
+    public String lore() {
+        return "Lightning strikes within " + RADIUS + " blocks give the bush one charge each."
+            + " Stores up to " + CAPACITY + " charges and uses one per harvest.";
     }
 }

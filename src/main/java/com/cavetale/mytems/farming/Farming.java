@@ -5,13 +5,13 @@ import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonSync;
 import com.cavetale.mytems.farming.season.SeasonWindow;
-import com.cavetale.mytems.farming.tree.BlueshellBanana;
 import com.cavetale.mytems.farming.tree.FruitTree;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
 import org.bukkit.Bukkit;
+import org.bukkit.event.Listener;
 import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 
 public final class Farming {
@@ -24,8 +24,11 @@ public final class Farming {
         seasonSync.enable();
         registerBlocks(plugin.getBlockRegistry());
         Bukkit.getPluginManager().registerEvents(new PlantSegments(), plugin);
-        Bukkit.getPluginManager().registerEvents(new TurboCoffee(getCrop(PlantVariety.TURBO_COFFEE)), plugin);
-        Bukkit.getPluginManager().registerEvents(new BlueshellBanana(getFruitTree(PlantVariety.BLUESHELL_BANANA)), plugin);
+        for (final PlantVariety variety : plants.keySet()) {
+            if (variety.getFruiting() instanceof Listener listener) {
+                Bukkit.getPluginManager().registerEvents(listener, plugin);
+            }
+        }
     }
 
     void registerBlocks(final BlockRegistry registry) {
@@ -53,11 +56,11 @@ public final class Farming {
         return plants.get(variety);
     }
 
-    CropBlock getCrop(final PlantVariety variety) {
+    public CropBlock getCrop(final PlantVariety variety) {
         return getPlant(variety) instanceof CropBlock crop ? crop : null;
     }
 
-    FruitTree getFruitTree(final PlantVariety variety) {
+    public FruitTree getFruitTree(final PlantVariety variety) {
         return getPlant(variety) instanceof FruitTree tree ? tree : null;
     }
 }

@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.farming.tree.BlueshellBanana;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import java.util.EnumMap;
 import java.util.List;
@@ -22,7 +23,7 @@ public enum PlantVariety {
          PlantModel.BLACKBERRY_0, PlantModel.BLACKBERRY_1, PlantModel.BLACKBERRY_2,
          PlantModel.BLACKBERRY_3),
     BLACK_CHERRY(CropGroup.CHERRY, Mytems.BLACK_CHERRIES, Mytems.BLACK_CHERRY_SEEDS, PlantRulePresets.CHERRY),
-    BLUESHELL_BANANA(CropGroup.BANANA, Mytems.BLUESHELL_BANANA, Mytems.BLUESHELL_BANANA_SEEDS, PlantRulePresets.BANANA,
+    BLUESHELL_BANANA(CropGroup.BANANA, Mytems.BLUESHELL_BANANA, Mytems.BLUESHELL_BANANA_SEEDS, PlantRulePresets.BANANA, new BlueshellBanana(),
          PlantModel.BLUESHELL_BANANA_SAPLING),
     BLUE_POPCORN(CropGroup.CORN, Mytems.BLUE_POPCORN, Mytems.BLUE_POPCORN_SEEDS, PlantRulePresets.CORN,
          PlantModel.BLUE_POPCORN_0, PlantModel.BLUE_POPCORN_1, PlantModel.BLUE_POPCORN_2,
@@ -34,7 +35,7 @@ public enum PlantVariety {
     CAMELIA_TEA(CropGroup.TEA, Mytems.CAMELIA_TEA_LEAVES, Mytems.CAMELIA_TEA_SEEDS, PlantRulePresets.TEA,
          PlantModel.CAMELIA_TEA_0, PlantModel.CAMELIA_TEA_1, PlantModel.CAMELIA_TEA_2,
          PlantModel.CAMELIA_TEA_3),
-    CANDY_GRAPE(CropGroup.GRAPE, Mytems.CANDY_GRAPES, Mytems.CANDY_GRAPE_SEEDS, PlantRulePresets.GRAPE,
+    CANDY_GRAPE(CropGroup.GRAPE, Mytems.CANDY_GRAPES, Mytems.CANDY_GRAPE_SEEDS, PlantRulePresets.GRAPE, new CandyGrape(),
          PlantModel.CANDY_GRAPE_1, PlantModel.CANDY_GRAPE_2, PlantModel.CANDY_GRAPE_3,
          PlantModel.CANDY_GRAPE_4, PlantModel.CANDY_GRAPE_5),
     CANTALOUPE(CropGroup.MELON, Mytems.CANTALOUPE, Mytems.CANTALOUPE_SEEDS, PlantRulePresets.MELON,
@@ -198,7 +199,7 @@ public enum PlantVariety {
          PlantModel.SUGAR_PIE_PUMPKIN_0, PlantModel.SUGAR_PIE_PUMPKIN_1, PlantModel.SUGAR_PIE_PUMPKIN_2,
          PlantModel.SUGAR_PIE_PUMPKIN_3, PlantModel.SUGAR_PIE_PUMPKIN_4, PlantModel.SUGAR_PIE_PUMPKIN_5,
          PlantModel.SUGAR_PIE_PUMPKIN_6),
-    SUNSET_TEA(CropGroup.TEA, Mytems.SUNSET_TEA_LEAVES, Mytems.SUNSET_TEA_SEEDS, PlantRulePresets.TEA,
+    SUNSET_TEA(CropGroup.TEA, Mytems.SUNSET_TEA_LEAVES, Mytems.SUNSET_TEA_SEEDS, PlantRulePresets.TEA, new SunsetTea(),
          PlantModel.SUNSET_TEA_0, PlantModel.SUNSET_TEA_1, PlantModel.SUNSET_TEA_2,
          PlantModel.SUNSET_TEA_3),
     SWEET_CORN(CropGroup.CORN, Mytems.SWEET_CORN, Mytems.SWEET_CORN_SEEDS, PlantRulePresets.CORN,
@@ -207,7 +208,7 @@ public enum PlantVariety {
     SWEET_POTATO(CropGroup.POTATO, Mytems.SWEET_POTATO, Mytems.SWEET_POTATO_SEEDS, PlantRulePresets.POTATO,
          PlantModel.SWEET_POTATO_0, PlantModel.SWEET_POTATO_1, PlantModel.SWEET_POTATO_2,
          PlantModel.SWEET_POTATO_3),
-    TURBO_COFFEE(CropGroup.COFFEE, Mytems.TURBO_COFFEE_BEAN, Mytems.TURBO_COFFEE_SEEDS, PlantRulePresets.COFFEE,
+    TURBO_COFFEE(CropGroup.COFFEE, Mytems.TURBO_COFFEE_BEAN, Mytems.TURBO_COFFEE_SEEDS, PlantRulePresets.COFFEE, new TurboCoffee(),
          PlantModel.TURBO_COFFEE_0, PlantModel.TURBO_COFFEE_1, PlantModel.TURBO_COFFEE_2,
          PlantModel.TURBO_COFFEE_3),
     WAKAME(CropGroup.WAKAME, Mytems.WAKAME, Mytems.WAKAME_SEEDS, SeaweedRules.WAKAME),
@@ -250,12 +251,19 @@ public enum PlantVariety {
     private final Mytems harvestItem;
     private final Mytems plantingItem;
     private final PlantRules rules;
+    private final FruitingRequirement fruiting;
     // The order of crop stages is stored in existing placements.
     private final List<PlantModel> cropModels;
     private final List<PlantModel> saplingModels;
 
     PlantVariety(final CropGroup cropGroup, final Mytems harvestItem, final Mytems plantingItem, final PlantRules rules,
                  final PlantModel... models) {
+        this(cropGroup, harvestItem, plantingItem, rules, FruitingRequirement.NONE, models);
+    }
+
+    PlantVariety(final CropGroup cropGroup, final Mytems harvestItem, final Mytems plantingItem, final PlantRules rules,
+                 final FruitingRequirement fruiting, final PlantModel... models) {
+        this.fruiting = fruiting;
         this.cropGroup = cropGroup;
         this.harvestItem = harvestItem;
         this.plantingItem = plantingItem;

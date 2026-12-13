@@ -2,6 +2,7 @@ package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.PlacedBlock;
+import java.util.List;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -14,17 +15,16 @@ import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.farming.FarmingKeys.SUGAR;
 import static net.kyori.adventure.text.Component.text;
 
-public final class CandyGrape {
+public final class CandyGrape implements FruitingRequirement {
     public static final int COST = 2;
     public static final int CAPACITY = 8;
-
-    private CandyGrape() { }
 
     public static int sugar(final PersistentDataContainer tag) {
         return SUGAR.getInt(tag, 0);
     }
 
-    public static void feed(final PlayerInteractEvent event, final PlacedBlock root) {
+    @Override
+    public void feed(final PlayerInteractEvent event, final PlacedBlock root) {
         final ItemStack item = event.getItem();
         if (item == null || item.getType() != Material.SUGAR || Mytems.forItem(item) != null) return;
         event.setCancelled(true);
@@ -40,5 +40,27 @@ public final class CandyGrape {
         final Location location = root.block().getLocation().add(0.5, 1.4, 0.5);
         location.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, location, 8, 0.25, 0.25, 0.25, 0.0);
         location.getWorld().playSound(location, Sound.ENTITY_GENERIC_EAT, SoundCategory.MASTER, 0.5f, 1.4f);
+    }
+
+    @Override
+    public boolean isSatisfied(final PersistentDataContainer tag) {
+        return sugar(tag) >= COST;
+    }
+
+    @Override
+    public void consume(final PersistentDataContainer tag) {
+        SUGAR.setInt(tag, sugar(tag) - COST);
+    }
+
+    @Override
+    public void inspect(final PersistentDataContainer tag, final boolean fruiting, final List<String> lines) {
+        lines.add("Sugar " + sugar(tag) + "/" + CAPACITY + " · " + COST + " per harvest");
+        if (fruiting && !isSatisfied(tag)) lines.add("Needs sugar to fruit. Right-click the farmland with sugar.");
+    }
+
+    @Override
+    public String lore() {
+        return "Right-click the farmland with sugar to feed the vine. Stores up to "
+            + CAPACITY + " sugar and uses " + COST + " per harvest.";
     }
 }

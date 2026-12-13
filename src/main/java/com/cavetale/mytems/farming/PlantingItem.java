@@ -4,7 +4,6 @@ import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.farming.season.SeasonSchedule;
-import com.cavetale.mytems.farming.tree.BlueshellBanana;
 import com.cavetale.mytems.farming.tree.FruitTreeProfile;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import java.time.Instant;
@@ -116,11 +115,6 @@ public final class PlantingItem implements Mytem {
                                          + " Leave room for the crown above and roots below.",
                                          c -> c.color(GRAY)));
                     addPlantingWindows(lore, rules.tree().planting());
-                    if (variety == PlantVariety.BLUESHELL_BANANA) {
-                        lore.addAll(wrapLore("Kill hostile mobs within " + BlueshellBanana.RADIUS + " blocks of the root."
-                                             + " Each kill gives one nearby mature tree a point. Stores up to " + BlueshellBanana.CAPACITY
-                                             + " points and spends " + BlueshellBanana.COST + " per bunch.", c -> c.color(GRAY)));
-                    }
                     final String harvest = rules.profile().fruitOnWood()
                         ? "Right-click or break a cocoa pod to harvest it."
                         : rules.profile().shape() == FruitTreeProfile.Shape.ARBOR
@@ -128,6 +122,8 @@ public final class PlantingItem implements Mytem {
                         : "Right-click a leaf with visible fruit to harvest it.";
                     lore.addAll(wrapLore(harvest, c -> c.color(GRAY)));
                 }
+                final String fruiting = variety.getFruiting().lore();
+                if (!fruiting.isEmpty()) lore.addAll(wrapLore(fruiting, c -> c.color(GRAY)));
                 tooltip(meta, lore);
                 key.markItemMeta(meta);
             });
@@ -139,17 +135,6 @@ public final class PlantingItem implements Mytem {
         lore.addAll(wrapLore("Plant on farmland with daylight and water every " + (hours == 1 ? "hour" : hours + " hours")
                              + " for a yield of " + rules.yield().describe() + " after "
                              + rules.growthDays() + " hours of growth.", c -> c.color(GRAY)));
-        if (variety == PlantVariety.CANDY_GRAPE) {
-            lore.addAll(wrapLore("Right-click the farmland with sugar to feed the vine. Stores up to "
-                                 + CandyGrape.CAPACITY + " sugar and uses " + CandyGrape.COST + " per harvest.", c -> c.color(GRAY)));
-        } else if (variety == PlantVariety.TURBO_COFFEE) {
-            lore.addAll(wrapLore("Lightning strikes within " + TurboCoffee.RADIUS + " blocks give the bush one charge each."
-                                 + " Stores up to " + TurboCoffee.CAPACITY + " charges and uses one per harvest.", c -> c.color(GRAY)));
-        } else if (variety == PlantVariety.SUNSET_TEA) {
-            lore.addAll(wrapLore("Leave the bush exposed to rain. Every " + SunsetTea.PER_HARVEST.toMinutes()
-                                 + " minutes of rain gives one charge. Stores up to " + SunsetTea.CAPACITY
-                                 + " charges and uses one per harvest.", c -> c.color(GRAY)));
-        }
         addPlantingWindows(lore, rules.planting());
         lore.add(empty());
         final CropLifetime lifetime = rules.lifetime();

@@ -102,7 +102,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
             if (expired(tag, block, now)) {
                 removePlant(block, index);
             } else {
-                new CropTick(this, block, now, index).run(placement);
+                new CropTick(this, placement, now, index).run();
             }
         }
         return rules instanceof DragonbloomRules ? Duration.ZERO : Duration.ofMinutes(1);
@@ -209,8 +209,8 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
         final PlacedBlock root = PlacedBlock.at(block);
         if (root == null || root.type() != blockType) return;
         final PersistentDataContainer tag = root.getTag();
-        if (variety == PlantVariety.CANDY_GRAPE && !isRipe(tag) && !FarmingKeys.LOCKED.getBoolean(tag)) {
-            CandyGrape.feed(event, root);
+        if (!isRipe(tag) && !FarmingKeys.LOCKED.getBoolean(tag)) {
+            variety.getFruiting().feed(event, root);
             return;
         }
         if (!canHarvest(tag, block, Instant.now())) return;
