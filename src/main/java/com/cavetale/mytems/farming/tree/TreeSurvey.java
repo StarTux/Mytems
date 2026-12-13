@@ -3,6 +3,7 @@ package com.cavetale.mytems.farming.tree;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.bukkit.block.BlockFace;
 import static com.cavetale.mytems.farming.CropTick.MINIMUM_SKY_LIGHT;
@@ -20,6 +21,11 @@ final class TreeSurvey {
     int daylitLeaves;
     int sunlitLeaves;
     int fruit;
+
+    Part trunkTip() {
+        return logs.stream().filter(part -> part.kind() == Kind.TRUNK)
+            .max(Comparator.comparingInt(part -> part.block().getY())).orElse(null);
+    }
 
     int requiredRoots() {
         return 1 + logs.size() / 12;
