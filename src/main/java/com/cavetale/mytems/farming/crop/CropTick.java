@@ -89,7 +89,7 @@ public final class CropTick {
         final boolean grew = ready && grow(tag);
         final Instant through = grew ? FarmingKeys.GROWTH_START.getInstant(tag) : now;
         final boolean drank = rules instanceof FarmlandRules field
-            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, through, now, field.watering(), raining);
+            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, through, now, field.wateringDays(), raining);
         final boolean growing = suitable && hasSupplies(tag) && !plant.isRipe(tag);
         if (growing && (!FarmingKeys.GROWTH_START.has(tag) || (!grew && (ready || drank)))) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);
@@ -117,7 +117,7 @@ public final class CropTick {
         final CropRules rules = plant.getRules();
         final int age = FarmingKeys.AGE.getInt(tag, 0);
         if (age >= rules.growthDays() || !FarmingKeys.GROWTH_START.has(tag)) return false;
-        if (rules instanceof FarmlandRules field && !FarmlandWater.coversDay(tag, field.watering())) return false;
+        if (rules instanceof FarmlandRules field && !FarmlandWater.coversDay(tag, field.wateringDays())) return false;
         final int nextAge = Math.max(0, age) + 1;
         final int nextStage = plant.stageForAge(block, nextAge);
         if (nextStage != oldStage && !plant.getStages().get(nextStage).canPlace(block)) return false;

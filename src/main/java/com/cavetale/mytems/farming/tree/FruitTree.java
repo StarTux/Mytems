@@ -12,7 +12,6 @@ import com.cavetale.mytems.farming.GrowthClock;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantVariety;
-import com.cavetale.mytems.farming.crop.WateringNeed;
 import com.cavetale.mytems.farming.fruiting.FruitTimer;
 import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonWindow;
@@ -41,7 +40,7 @@ import static com.cavetale.mytems.farming.tree.TreeGrowthRules.FIRST_LOG_DAY;
 /** An orchard tree with independently owned roots, wood, foliage, and fruit. */
 public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
     static final int GERMINATION_DAY = 3;
-    static final WateringNeed WATERING = WateringNeed.MODERATE;
+    static final int WATERING_DAYS = 3;
     static final List<BlockFace> FACES = List.of(BlockFace.DOWN, BlockFace.UP, BlockFace.NORTH,
                                                 BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST);
     static final List<BlockFace> HORIZONTAL = FACES.subList(2, 6);

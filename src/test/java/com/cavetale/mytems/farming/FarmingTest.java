@@ -9,10 +9,10 @@ import com.cavetale.mytems.farming.crop.CropTick;
 import com.cavetale.mytems.farming.crop.DragonbloomRules;
 import com.cavetale.mytems.farming.crop.EndStoneRules;
 import com.cavetale.mytems.farming.crop.FarmlandRules;
+import com.cavetale.mytems.farming.crop.FarmlandWater;
 import com.cavetale.mytems.farming.crop.MushroomRules;
 import com.cavetale.mytems.farming.crop.PitayaRules;
 import com.cavetale.mytems.farming.crop.SeasonalCropRules;
-import com.cavetale.mytems.farming.crop.WateringNeed;
 import com.cavetale.mytems.farming.fruiting.FruitTimer;
 import com.cavetale.mytems.farming.season.GrowingSeason;
 import com.cavetale.mytems.farming.season.Season;
@@ -41,9 +41,9 @@ public final class FarmingTest {
     @Test
     public void growthAndWateringUseMinecraftDays() {
         assertEquals(Duration.ofMinutes(20), CropTick.GROWTH_DAY);
-        assertEquals(Duration.ofMinutes(20), WateringNeed.THIRSTY.getDrinkInterval());
-        assertEquals(Duration.ofMinutes(60), WateringNeed.MODERATE.getDrinkInterval());
-        assertEquals(Duration.ofMinutes(140), WateringNeed.HARDY.getDrinkInterval());
+        assertEquals(Duration.ofMinutes(20), FarmlandWater.drinkInterval(1));
+        assertEquals(Duration.ofMinutes(60), FarmlandWater.drinkInterval(3));
+        assertEquals(Duration.ofMinutes(140), FarmlandWater.drinkInterval(7));
         assertEquals("1 day", PlantLore.growthTime(1));
         assertEquals("2 days", PlantLore.growthTime(2));
     }
@@ -270,10 +270,10 @@ public final class FarmingTest {
     @Test
     public void potatoesUseTheSameSeasonForPlantingAndGrowth() {
         final FarmlandRules rules = (FarmlandRules) PlantVariety.RUSSET_POTATO.getRules();
-        assertTrue(rules.growingSeason().allows(Climate.TEMPERATE, SeasonWindow.EARLY_SUMMER));
-        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.EARLY_SUMMER));
-        assertFalse(rules.canGrow(Climate.TEMPERATE, SeasonWindow.HIGH_SUMMER));
-        assertFalse(rules.canGrow(Climate.HOT, SeasonWindow.EARLY_SUMMER));
+        assertTrue(rules.growingSeason().allows(Climate.TEMPERATE, SeasonWindow.HIGH_FALL));
+        assertTrue(rules.canGrow(Climate.TEMPERATE, SeasonWindow.HIGH_FALL));
+        assertFalse(rules.canGrow(Climate.TEMPERATE, SeasonWindow.LATE_FALL));
+        assertFalse(rules.canGrow(Climate.HOT, SeasonWindow.HIGH_FALL));
     }
 
     @Test

@@ -78,7 +78,7 @@ final class CropInspection {
         }
         if (rules instanceof FarmlandRules field && soil.getBlockData() instanceof Farmland farmland) {
             final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
-                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(field.watering().getDrinkInterval()));
+                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(FarmlandWater.drinkInterval(field.wateringDays())));
             final boolean watered = farmland.getMoisture() == farmland.getMaximumMoisture();
             lines.add((hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · "
                       + (field.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight"));

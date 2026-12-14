@@ -1,7 +1,6 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.farming.crop.FarmlandWater;
-import com.cavetale.mytems.farming.crop.WateringNeed;
 import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.time.Instant;
@@ -50,13 +49,13 @@ public final class GrowthClockTest {
 
     @Test
     public void catchUpSpendsOnlyStoredWaterEvenInRain() {
-        for (final WateringNeed need : WateringNeed.values()) {
-            checkWater(need, false);
-            checkWater(need, true);
+        for (final int wateringDays : new int[] {1, 2, 3, 4, 5, 7, 14}) {
+            checkWater(wateringDays, false);
+            checkWater(wateringDays, true);
         }
     }
 
-    private void checkWater(final WateringNeed need, final boolean reserve) {
+    private void checkWater(final int wateringDays, final boolean reserve) {
         final PersistentDataContainer tag = FarmingTestData.tag();
         final Instant now = START.plus(Duration.ofDays(3));
         GROWTH_START.setInstant(tag, START);
@@ -75,22 +74,22 @@ public final class GrowthClockTest {
                 assertEquals("setBlockData", method.getName());
                 return null;
             });
-        final int days = need.getDays() * (reserve ? 2 : 1);
+        final int days = wateringDays * (reserve ? 2 : 1);
         for (int i = 0; i < days; i += 1) {
-            assertTrue(FarmlandWater.coversDay(tag, need));
+            assertTrue(FarmlandWater.coversDay(tag, wateringDays));
             final Instant through = GrowthClock.advance(tag, now);
             GROWTH_START.setInstant(tag, through);
-            FarmlandWater.drink(soil, field, tag, through, now, need, true);
+            FarmlandWater.drink(soil, field, tag, through, now, wateringDays, true);
             if (!reserve && i == 0) moisture[0] = 7;
-            if (reserve && i + 1 == need.getDays()) {
+            if (reserve && i + 1 == wateringDays) {
                 assertEquals(0, moisture[0]);
                 // Water supplied after the reserve was used cannot buy more historical days.
                 moisture[0] = 7;
             }
         }
         assertFalse(HYDRATED.getBoolean(tag));
-        assertFalse(FarmlandWater.coversDay(tag, need));
-        assertTrue(FarmlandWater.drink(soil, field, tag, now, now, need, true));
+        assertFalse(FarmlandWater.coversDay(tag, wateringDays));
+        assertTrue(FarmlandWater.drink(soil, field, tag, now, now, wateringDays, true));
         assertEquals(now, LAST_DRINK.getInstant(tag));
     }
 }

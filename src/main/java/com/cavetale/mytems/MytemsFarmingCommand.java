@@ -14,6 +14,7 @@ import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.crop.CropBlock;
 import com.cavetale.mytems.farming.crop.FarmlandRules;
+import com.cavetale.mytems.farming.crop.FarmlandWater;
 import com.cavetale.mytems.farming.season.SeasonCalendar;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
@@ -247,7 +248,7 @@ public final class MytemsFarmingCommand {
         }
         if (GrowthLock.isLocked(placement)) throw new CommandWarn("Plant growth is locked.");
         placement.editTag(tag -> {
-                final Instant inst = Instant.now().minus(rules.watering().getDrinkInterval());
+                final Instant inst = Instant.now().minus(FarmlandWater.drinkInterval(rules.wateringDays()));
                 FarmingKeys.LAST_DRINK.setInstant(tag, inst);
                 player.sendMessage(textOfChildren(text("Last drink was set to ", YELLOW),
                                                   text("" + inst, WHITE),

@@ -5,6 +5,7 @@ import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.crop.FarmlandWater;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
@@ -20,7 +21,7 @@ import org.bukkit.block.data.type.Farmland;
 import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.farming.crop.CropTick.MINIMUM_SKY_LIGHT;
 import static com.cavetale.mytems.farming.tree.FruitTree.GERMINATION_DAY;
-import static com.cavetale.mytems.farming.tree.FruitTree.WATERING;
+import static com.cavetale.mytems.farming.tree.FruitTree.WATERING_DAYS;
 import static com.cavetale.mytems.farming.tree.FruitTree.isFree;
 import static com.cavetale.mytems.farming.tree.FruitTree.placements;
 import static com.cavetale.mytems.farming.tree.TreeGrowthRules.FIRST_LOG_DAY;
@@ -60,7 +61,7 @@ final class TreeInspection {
         if (age < FIRST_LOG_DAY) {
             final Block above = soil.getRelative(BlockFace.UP);
             final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
-                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(WATERING.getDrinkInterval()));
+                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(FarmlandWater.drinkInterval(WATERING_DAYS)));
             final boolean watered = soil.getBlockData() instanceof Farmland farmland && farmland.getMoisture() == farmland.getMaximumMoisture();
             lines.add((hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · Skylight "
                       + above.getLightFromSky() + " (needs " + MINIMUM_SKY_LIGHT + ")");

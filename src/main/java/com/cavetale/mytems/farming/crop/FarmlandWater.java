@@ -2,6 +2,7 @@ package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.GrowthClock;
+import java.time.Duration;
 import java.time.Instant;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -24,20 +25,24 @@ public final class FarmlandWater {
         return soil.getWorld().createEntity(center, Marker.class).isInRain();
     }
 
-    public static boolean coversDay(final PersistentDataContainer tag, final WateringNeed need) {
+    public static Duration drinkInterval(final int wateringDays) {
+        return GrowthClock.DAY.multipliedBy(wateringDays);
+    }
+
+    public static boolean coversDay(final PersistentDataContainer tag, final int wateringDays) {
         final Instant end = FarmingKeys.GROWTH_START.getInstant(tag).plus(GrowthClock.DAY);
-        final Instant expires = FarmingKeys.LAST_DRINK.getInstant(tag).plus(need.getDrinkInterval());
+        final Instant expires = FarmingKeys.LAST_DRINK.getInstant(tag).plus(drinkInterval(wateringDays));
         return FarmingKeys.HYDRATED.getBoolean(tag) && !end.isAfter(expires);
     }
 
     /** During catch-up only one drink already stored in the soil can extend the backlog. */
     public static boolean drink(final Block block, final Farmland farmland, final PersistentDataContainer tag,
-                                final Instant through, final Instant now, final WateringNeed need, final boolean raining) {
+                                final Instant through, final Instant now, final int wateringDays, final boolean raining) {
         final boolean catchingUp = !through.plus(GrowthClock.DAY).isAfter(now);
         final boolean rainedOn = raining && !catchingUp;
         final boolean depleted = FarmingKeys.NO_WATER_RESERVE.getBoolean(tag);
         if (!catchingUp && depleted) FarmingKeys.NO_WATER_RESERVE.remove(tag);
-        final Instant due = FarmingKeys.LAST_DRINK.getInstant(tag).plus(need.getDrinkInterval());
+        final Instant due = FarmingKeys.LAST_DRINK.getInstant(tag).plus(drinkInterval(wateringDays));
         final int moisture = farmland.getMoisture();
         final int maximum = farmland.getMaximumMoisture();
         if (rainedOn && moisture < maximum) {

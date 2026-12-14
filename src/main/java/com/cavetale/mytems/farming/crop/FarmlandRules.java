@@ -5,10 +5,10 @@ import com.cavetale.mytems.farming.PlantLore;
 import com.cavetale.mytems.farming.season.GrowingSeason;
 import org.bukkit.Material;
 
-public record FarmlandRules(GrowingSeason growingSeason, WateringNeed watering,
+public record FarmlandRules(GrowingSeason growingSeason, int wateringDays,
                             int growthDays, int regrowthDays, CropLifetime lifetime, HarvestYield yield) implements SeasonalCropRules {
     public FarmlandRules {
-        if (growthDays < 1 || regrowthDays < 0 || regrowthDays > growthDays) {
+        if (wateringDays < 1 || growthDays < 1 || regrowthDays < 0 || regrowthDays > growthDays) {
             throw new IllegalArgumentException("Invalid farmland growth rules");
         }
     }
@@ -25,7 +25,7 @@ public record FarmlandRules(GrowingSeason growingSeason, WateringNeed watering,
 
     @Override
     public void addLore(final PlantLore lore) {
-        lore.paragraph("Plant on farmland with daylight and water every " + PlantLore.growthTime(watering.getDays())
+        lore.paragraph("Plant on farmland with daylight and water every " + PlantLore.growthTime(wateringDays)
                        + " for a yield of " + yield.describe() + " after "
                        + PlantLore.growthTime(growthDays) + " of growth.");
         lore.plantingWindows(growingSeason);

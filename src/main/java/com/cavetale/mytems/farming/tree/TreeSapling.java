@@ -18,7 +18,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import static com.cavetale.mytems.farming.crop.CropTick.MINIMUM_SKY_LIGHT;
 import static com.cavetale.mytems.farming.tree.FruitTree.GERMINATION_DAY;
-import static com.cavetale.mytems.farming.tree.FruitTree.WATERING;
+import static com.cavetale.mytems.farming.tree.FruitTree.WATERING_DAYS;
 import static com.cavetale.mytems.farming.tree.FruitTree.isFree;
 import static com.cavetale.mytems.farming.tree.FruitTree.placements;
 import static com.cavetale.mytems.farming.tree.TreeGrowthRules.FIRST_LOG_DAY;
@@ -33,7 +33,7 @@ final class TreeSapling {
     private final TreeCanopy canopy;
 
     static boolean completedDay(final PersistentDataContainer tag, final Instant now) {
-        return GrowthClock.due(tag, now) && FarmlandWater.coversDay(tag, WATERING);
+        return GrowthClock.due(tag, now) && FarmlandWater.coversDay(tag, WATERING_DAYS);
     }
 
     void advance(final PlacedBlock placement, final Part root, final Farmland farmland,
@@ -52,7 +52,7 @@ final class TreeSapling {
         final boolean completed = suitable && continuousSeason && completedDay(tag, now);
         final Instant through = completed && !forced ? GrowthClock.advance(tag, now) : now;
         final PersistentDataContainer updated = placement.editTag(writable -> {
-                final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, through, now, WATERING,
+                final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, through, now, WATERING_DAYS,
                                                                      FarmlandWater.isRaining(soil, null));
                 final boolean growing = suitable && FarmingKeys.HYDRATED.getBoolean(writable);
                 if (growing == FarmingKeys.GROWTH_START.has(writable) && (!growing || (continuousSeason && !drank))) return drank;
