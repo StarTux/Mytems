@@ -5,12 +5,15 @@ import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.farming.crop.CropBlock;
 import com.cavetale.mytems.farming.crop.CropLifetime;
 import com.cavetale.mytems.farming.crop.CropRules;
+import com.cavetale.mytems.farming.crop.CropTick;
 import com.cavetale.mytems.farming.crop.DragonbloomRules;
 import com.cavetale.mytems.farming.crop.EndStoneRules;
 import com.cavetale.mytems.farming.crop.FarmlandRules;
 import com.cavetale.mytems.farming.crop.MushroomRules;
 import com.cavetale.mytems.farming.crop.PitayaRules;
 import com.cavetale.mytems.farming.crop.SeasonalCropRules;
+import com.cavetale.mytems.farming.crop.WateringNeed;
+import com.cavetale.mytems.farming.fruiting.FruitTimer;
 import com.cavetale.mytems.farming.season.GrowingSeason;
 import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonCycle;
@@ -27,6 +30,7 @@ import java.util.Map;
 import java.util.Set;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
+import org.bukkit.persistence.PersistentDataContainer;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -34,6 +38,28 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 public final class FarmingTest {
+    @Test
+    public void growthAndWateringUseMinecraftDays() {
+        assertEquals(Duration.ofMinutes(20), CropTick.GROWTH_DAY);
+        assertEquals(Duration.ofMinutes(20), WateringNeed.THIRSTY.getDrinkInterval());
+        assertEquals(Duration.ofMinutes(60), WateringNeed.MODERATE.getDrinkInterval());
+        assertEquals(Duration.ofMinutes(140), WateringNeed.HARDY.getDrinkInterval());
+        assertEquals("1 day", PlantLore.growthTime(1));
+        assertEquals("2 days", PlantLore.growthTime(2));
+    }
+
+    @Test
+    public void fruitAttemptsStayHourlyUnlessForced() {
+        final PersistentDataContainer tag = FarmingTestData.tag();
+        final Instant start = Instant.parse("2026-01-01T00:00:00Z");
+        FruitTimer.reset(tag, start);
+        assertFalse(FruitTimer.tryAttempt(tag, start.plus(CropTick.GROWTH_DAY), false));
+        assertFalse(FruitTimer.tryAttempt(tag, start.plusSeconds(3599), false));
+        assertTrue(FruitTimer.tryAttempt(tag, start.plusSeconds(3600), false));
+        assertFalse(FruitTimer.tryAttempt(tag, start.plusSeconds(3600), false));
+        assertTrue(FruitTimer.tryAttempt(tag, start.plusSeconds(3600), true));
+    }
+
     @Test
     public void dragonbloomOpensOnlyDuringTheFullMoonMidnightHour() {
         assertFalse(DragonbloomRules.blooms(MoonPhase.FULL_MOON, 17999));

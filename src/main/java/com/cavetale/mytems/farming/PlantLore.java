@@ -31,7 +31,7 @@ public final class PlantLore {
     }
 
     public static String growthTime(final int days) {
-        return days + (days == 1 ? " hour" : " hours");
+        return days + (days == 1 ? " day" : " days");
     }
 
     List<Component> lines() {

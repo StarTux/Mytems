@@ -139,13 +139,13 @@ public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
             return;
         }
         if (!forced && now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY))) return;
-        final int hours = FarmingKeys.AGE.getInt(tag, 0) + 1;
-        if (hours >= rules.hours()) {
+        final int days = FarmingKeys.AGE.getInt(tag, 0) + 1;
+        if (days >= rules.growthDays()) {
             placements.place(soil.getRelative(0, size + 1, 0), soil, type);
             render(soil, size, size + 1);
             render(soil, size + 1, size + 1);
         }
-        save(soil, now, hours % rules.hours(), hours >= rules.hours() ? size + 1 : size);
+        save(soil, now, days % rules.growthDays(), days >= rules.growthDays() ? size + 1 : size);
     }
 
     private void resetTimer(final Block soil, final Instant now) {
@@ -233,6 +233,6 @@ public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
                        Climate.of(soil).getDisplayName() + " · Skylight " + soil.getRelative(0, size, 0).getLightFromSky()
                        + " (needs " + MIN_SKYLIGHT + ")",
                        reason != null ? reason : "Growing · " + FarmingKeys.AGE.getInt(placements.getTag(soil), 0)
-                       + "/" + rules.hours() + " hours toward next segment");
+                       + "/" + rules.growthDays() + " growth days toward next segment");
     }
 }

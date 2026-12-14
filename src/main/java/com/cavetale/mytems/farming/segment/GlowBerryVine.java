@@ -10,6 +10,7 @@ import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantModel;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.crop.CropTick;
+import com.cavetale.mytems.farming.fruiting.FruitTimer;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -65,6 +66,7 @@ public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower 
         final int allowed = limit;
         placements.editTag(support, tag -> {
                 VINE_LIMIT.setInt(tag, allowed);
+                FruitTimer.reset(tag, now);
                 return true;
             });
         placements.place(first, support, type);
@@ -136,7 +138,7 @@ public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower 
         if (!forced && now.isBefore(GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY))) return;
         if (brightest(support, size) > rules.maxLight()) return;
         final ThreadLocalRandom random = ThreadLocalRandom.current();
-        if (random.nextInt(100) < rules.fruitChance(size)) {
+        if (FruitTimer.tryAttempt(tag, now, forced) && random.nextInt(100) < rules.fruitChance(size)) {
             final int depth = random.nextInt(1, size);
             final Block block = support.getRelative(0, -depth, 0);
             save(support, size, depth, now);
@@ -215,7 +217,9 @@ public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower 
         if (LOCKED.getBoolean(tag) || depth != BERRY_DEPTH.getInt(tag, 0) || !PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return;
         if (block.getType() != Material.LIGHT) return;
         block.setType(Material.AIR, false);
-        save(support, size, 0, Instant.now());
+        final Instant now = Instant.now();
+        FruitTimer.reset(tag, now);
+        save(support, size, 0, now);
         render(block, depth, size, 0);
         if (player.getGameMode() != GameMode.CREATIVE) {
             block.getWorld().dropItem(block.getLocation().add(0.5, 0.4, 0.5), variety.getHarvestItem().createItemStack());

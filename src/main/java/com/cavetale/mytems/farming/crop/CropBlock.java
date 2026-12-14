@@ -141,7 +141,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
         return stages.size() - (open ? 1 : 2);
     }
 
-    /** Reconcile the display independently of the hourly growth timer. */
+    /** Reconcile the display independently of the growth timer. */
     public boolean updateFlower(final Block block, final PersistentDataContainer tag) {
         if (!(rules instanceof DragonbloomRules)) return false;
         if (tag == null || !isRipe(tag) || FarmingKeys.LOCKED.getBoolean(tag) || !rules.accepts(block.getType())) {

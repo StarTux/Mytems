@@ -7,7 +7,8 @@ public record FruitTreeRules(FruitTreeProfile profile, TreeGrowthRules tree, Fru
 
     @Override
     public void addLore(final PlantLore lore) {
-        lore.paragraph("Plant on farmland in daylight. Water every two hours until the trunk appears."
+        lore.paragraph("Plant on farmland in daylight. Water every " + PlantLore.growthTime(FruitTree.WATERING.getDays())
+                       + " until the trunk appears."
                        + " Leave room for the crown above and roots below.");
         lore.plantingWindows(tree.growingSeason());
         if (profile.fruitOnWood()) {

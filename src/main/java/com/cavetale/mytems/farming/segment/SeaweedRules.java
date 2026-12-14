@@ -9,7 +9,7 @@ import java.util.stream.Collectors;
 import static com.cavetale.mytems.farming.Climate.*;
 import static com.cavetale.mytems.farming.PlantModel.*;
 
-public record SeaweedRules(Set<Climate> climates, int height, int hours,
+public record SeaweedRules(Set<Climate> climates, int height, int growthDays,
                            PlantModel sprout, PlantModel base, PlantModel middle, PlantModel tip) implements PlantRules {
     public static final SeaweedRules NORI = new SeaweedRules(Set.of(TEMPERATE, HOT), 4, 2,
                                                      NORI_BOTTOM_0, NORI_BOTTOM_1, NORI_MIDDLE, NORI_TOP);
@@ -29,7 +29,7 @@ public record SeaweedRules(Set<Climate> climates, int height, int hours,
     public void addLore(final PlantLore lore) {
         lore.paragraph("Plant underwater on sand, gravel or clay in " + climateNames()
                        + " climates. Needs daylight and source water. Grows one block every "
-                       + PlantLore.growthTime(hours) + ", up to " + height + " blocks."
+                       + PlantLore.growthTime(growthDays) + ", up to " + height + " blocks."
                        + " Left-click a segment to harvest it and everything above.");
     }
 }

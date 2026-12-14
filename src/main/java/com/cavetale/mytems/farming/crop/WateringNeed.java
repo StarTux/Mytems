@@ -6,13 +6,15 @@ import lombok.Getter;
 @Getter
 public enum WateringNeed {
     THIRSTY(1),
-    MODERATE(2),
-    HARDY(4),
+    MODERATE(3),
+    HARDY(7),
     ;
 
+    private final int days;
     private final Duration drinkInterval;
 
-    WateringNeed(final int hours) {
-        this.drinkInterval = Duration.ofHours(hours);
+    WateringNeed(final int days) {
+        this.days = days;
+        this.drinkInterval = CropTick.GROWTH_DAY.multipliedBy(days);
     }
 }

@@ -13,6 +13,7 @@ import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.crop.CropTick;
 import com.cavetale.mytems.farming.crop.WateringNeed;
+import com.cavetale.mytems.farming.fruiting.FruitTimer;
 import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.segment.PlantSegments;
@@ -121,7 +122,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
                 if (!profile.evergreen()) canopy.advanceLeafDrop(root, tag, now, forced);
             } else if (rules.tree().growingSeason().allows(Climate.of(soil), season)
                        && (forced || !now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY)))) {
-                advanceWood(root, tag, age, now);
+                advanceWood(root, tag, age, now, forced);
             }
         } else {
             destruction.removeSubtree(root, soil);
@@ -140,7 +141,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
         return soil.getType() == profile.log() && FarmingKeys.AGE.getInt(tag, 0) >= rules.tree().maturationDays();
     }
 
-    private void advanceWood(final Part root, final PersistentDataContainer tag, final int age, final Instant now) {
+    private void advanceWood(final Part root, final PersistentDataContainer tag, final int age, final Instant now, final boolean forced) {
         final Block soil = root.block();
         final boolean missedDormancy = !profile.evergreen() && missedWinter(FarmingKeys.GROWTH_START.getInstant(tag), now);
         TreeSurvey state = new TreeSurvey(parts, profile, root);
@@ -185,7 +186,11 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
             if (profile.shape() == Shape.ARBOR && top == soil.getY() + site.growth().height()) {
                 canopy.growVines(site, state);
             }
-            if (age >= maturity) fruit.produce(site, state, tag, Farming.seasons().current(now).season());
+            if (age < maturity && nextAge == maturity) {
+                FruitTimer.reset(tag, now);
+            } else if (age >= maturity && FruitTimer.tryAttempt(tag, now, forced)) {
+                fruit.produce(site, state, tag, Farming.seasons().current(now).season());
+            }
         }
         saveGrowth(soil, nextAge, now);
     }

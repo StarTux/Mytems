@@ -19,6 +19,7 @@ public enum FarmingKeys {
     VINE_LIMIT,
     BERRY_DEPTH,
     GROWTH_START,
+    NEXT_FRUIT_ATTEMPT,
     HIBERNATING,
     HYDRATED,
     LAST_DRINK,

@@ -15,7 +15,8 @@ import org.bukkit.persistence.PersistentDataContainer;
 
 @RequiredArgsConstructor
 public final class CropTick {
-    public static final Duration GROWTH_DAY = Duration.ofHours(1);
+    /** One uninterrupted Minecraft day, independent of world time and sleeping. */
+    public static final Duration GROWTH_DAY = Duration.ofMinutes(20);
     public static final int MINIMUM_SKY_LIGHT = 8;
 
     private final CropBlock plant;

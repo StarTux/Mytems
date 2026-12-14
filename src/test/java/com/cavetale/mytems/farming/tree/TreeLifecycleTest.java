@@ -22,21 +22,21 @@ import static org.junit.Assert.assertTrue;
 
 public final class TreeLifecycleTest {
     @Test
-    public void saplingsRequireAnUninterruptedWateredHour() {
+    public void saplingsRequireAnUninterruptedWateredDay() {
         final PersistentDataContainer tag = FarmingTestData.tag();
         final Instant start = Instant.parse("2026-01-01T00:00:00Z");
         FarmingKeys.LAST_DRINK.setInstant(tag, start);
         FarmingKeys.HYDRATED.setBoolean(tag, true);
         assertFalse(TreeSapling.completedDay(tag, start));
         FarmingKeys.GROWTH_START.setInstant(tag, start);
-        assertFalse(TreeSapling.completedDay(tag, start.plusSeconds(3599)));
+        assertFalse(TreeSapling.completedDay(tag, start.plusSeconds(1199)));
+        assertTrue(TreeSapling.completedDay(tag, start.plusSeconds(1200)));
+        FarmingKeys.GROWTH_START.setInstant(tag, start.plusSeconds(2400));
         assertTrue(TreeSapling.completedDay(tag, start.plusSeconds(3600)));
-        FarmingKeys.GROWTH_START.setInstant(tag, start.plusSeconds(3600));
-        assertTrue(TreeSapling.completedDay(tag, start.plusSeconds(7200)));
-        FarmingKeys.GROWTH_START.setInstant(tag, start.plusSeconds(3601));
-        assertFalse(TreeSapling.completedDay(tag, start.plusSeconds(7201)));
+        FarmingKeys.GROWTH_START.setInstant(tag, start.plusSeconds(2401));
+        assertFalse(TreeSapling.completedDay(tag, start.plusSeconds(3601)));
         FarmingKeys.GROWTH_START.remove(tag);
-        assertFalse(TreeSapling.completedDay(tag, start.plusSeconds(7202)));
+        assertFalse(TreeSapling.completedDay(tag, start.plusSeconds(3602)));
     }
 
     @Test

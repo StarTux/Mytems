@@ -25,8 +25,7 @@ public record FarmlandRules(GrowingSeason growingSeason, WateringNeed watering,
 
     @Override
     public void addLore(final PlantLore lore) {
-        final long hours = watering.getDrinkInterval().toHours();
-        lore.paragraph("Plant on farmland with daylight and water every " + (hours == 1 ? "hour" : hours + " hours")
+        lore.paragraph("Plant on farmland with daylight and water every " + PlantLore.growthTime(watering.getDays())
                        + " for a yield of " + yield.describe() + " after "
                        + PlantLore.growthTime(growthDays) + " of growth.");
         lore.plantingWindows(growingSeason);
