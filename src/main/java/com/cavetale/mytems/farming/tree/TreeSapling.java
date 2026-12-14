@@ -4,7 +4,7 @@ import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
-import com.cavetale.mytems.farming.crop.CropTick;
+import com.cavetale.mytems.farming.GrowthClock;
 import com.cavetale.mytems.farming.crop.FarmlandWater;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
@@ -20,7 +20,6 @@ import static com.cavetale.mytems.farming.crop.CropTick.MINIMUM_SKY_LIGHT;
 import static com.cavetale.mytems.farming.tree.FruitTree.GERMINATION_DAY;
 import static com.cavetale.mytems.farming.tree.FruitTree.WATERING;
 import static com.cavetale.mytems.farming.tree.FruitTree.isFree;
-import static com.cavetale.mytems.farming.tree.FruitTree.leafySeason;
 import static com.cavetale.mytems.farming.tree.FruitTree.placements;
 import static com.cavetale.mytems.farming.tree.TreeGrowthRules.FIRST_LOG_DAY;
 
@@ -33,15 +32,8 @@ final class TreeSapling {
     private final TreeWood wood;
     private final TreeCanopy canopy;
 
-    private static boolean missedLeaflessSeason(final Instant since, final Instant now) {
-        return Farming.seasons().endedAfter(since, now, window -> !leafySeason(window));
-    }
-
     static boolean completedDay(final PersistentDataContainer tag, final Instant now) {
-        if (!FarmingKeys.GROWTH_START.has(tag) || !FarmingKeys.HYDRATED.getBoolean(tag)) return false;
-        final Instant due = FarmingKeys.GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY);
-        final Instant hydratedUntil = FarmingKeys.LAST_DRINK.getInstant(tag).plus(WATERING.getDrinkInterval());
-        return !now.isBefore(due) && !due.isAfter(hydratedUntil);
+        return GrowthClock.due(tag, now) && FarmlandWater.coversDay(tag, WATERING);
     }
 
     void advance(final PlacedBlock placement, final Part root, final Farmland farmland,
@@ -51,14 +43,17 @@ final class TreeSapling {
         final Part sapling = parts.find(above);
         final boolean room = above.isEmpty() && (!placements().isMarked(above)
                                                 || (sapling != null && root.tree().equals(sapling.tree()) && sapling.kind() == Kind.SAPLING));
-        final boolean inSeason = rules.canGrow(Climate.of(soil), Farming.seasons().current(now).season());
+        final Climate climate = Climate.of(soil);
+        final boolean inSeason = rules.canGrow(climate, Farming.seasons().current(now).season());
         final boolean suitable = inSeason && room && above.getLightFromSky() >= MINIMUM_SKY_LIGHT;
         final PersistentDataContainer tag = placement.getTag();
         final boolean continuousSeason = FarmingKeys.GROWTH_START.has(tag)
-            && !missedLeaflessSeason(FarmingKeys.GROWTH_START.getInstant(tag), now);
+            && !Farming.seasons().endedAfter(FarmingKeys.GROWTH_START.getInstant(tag), now, window -> !rules.canGrow(climate, window));
         final boolean completed = suitable && continuousSeason && completedDay(tag, now);
+        final Instant through = completed && !forced ? GrowthClock.advance(tag, now) : now;
         final PersistentDataContainer updated = placement.editTag(writable -> {
-                final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, now, WATERING, FarmlandWater.isRaining(soil, null));
+                final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, through, now, WATERING,
+                                                                     FarmlandWater.isRaining(soil, null));
                 final boolean growing = suitable && FarmingKeys.HYDRATED.getBoolean(writable);
                 if (growing == FarmingKeys.GROWTH_START.has(writable) && (!growing || (continuousSeason && !drank))) return drank;
                 if (growing) FarmingKeys.GROWTH_START.setInstant(writable, now);
@@ -72,7 +67,13 @@ final class TreeSapling {
             final TreeSite site = TreeSite.of(root, profile);
             final Block shoot = above.getRelative(BlockFace.UP);
             final GrowthStep firstRoot = wood.nextRoot(site, List.of(root));
-            if (!site.allows(shoot) || !isFree(shoot) || firstRoot == null) return;
+            if (!site.allows(shoot) || !isFree(shoot) || firstRoot == null) {
+                if (hydrated) {
+                    FarmingKeys.GROWTH_START.setInstant(tag, now);
+                    placement.save();
+                }
+                return;
+            }
             displays.reconcileSapling(placement, nextAge);
             wood.setLog(soil, soil);
             if (sapling != null) parts.replace(sapling, Kind.TRUNK);
@@ -86,8 +87,13 @@ final class TreeSapling {
         }
         placement.editTag(writable -> {
                 FarmingKeys.AGE.setInt(writable, nextAge);
-                if (nextAge == FIRST_LOG_DAY) writable.set(TreeWood.LOGS_GROWN, PersistentDataType.INTEGER, 1);
-                if (hydrated || nextAge == FIRST_LOG_DAY) FarmingKeys.GROWTH_START.setInstant(writable, now);
+                if (nextAge == FIRST_LOG_DAY) {
+                    writable.set(TreeWood.LOGS_GROWN, PersistentDataType.INTEGER, 1);
+                    FarmingKeys.HYDRATED.remove(writable);
+                    FarmingKeys.LAST_DRINK.remove(writable);
+                    FarmingKeys.NO_WATER_RESERVE.remove(writable);
+                }
+                if (hydrated || nextAge == FIRST_LOG_DAY) FarmingKeys.GROWTH_START.setInstant(writable, through);
                 return true;
             });
     }

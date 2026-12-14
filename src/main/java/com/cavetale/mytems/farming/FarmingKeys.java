@@ -23,6 +23,7 @@ public enum FarmingKeys {
     HIBERNATING,
     HYDRATED,
     LAST_DRINK,
+    NO_WATER_RESERVE,
     LAST_SEASON_CHECK,
     SEAWEED_LIMIT,
     ;

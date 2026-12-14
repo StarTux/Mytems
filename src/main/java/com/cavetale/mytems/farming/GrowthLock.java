@@ -2,6 +2,7 @@ package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.crop.CropBlock;
+import java.time.Instant;
 import org.bukkit.block.Block;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
@@ -26,6 +27,7 @@ public final class GrowthLock {
         final PersistentDataContainer result = blockRegistry().getPlacements().editTag(root, tag -> {
                 if (LOCKED.getBoolean(tag)) {
                     LOCKED.remove(tag);
+                    if (FarmingKeys.GROWTH_START.has(tag)) FarmingKeys.GROWTH_START.setInstant(tag, Instant.now());
                 } else {
                     LOCKED.setBoolean(tag, true);
                 }

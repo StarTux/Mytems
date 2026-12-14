@@ -8,10 +8,10 @@ import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.GrowthClock;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantVariety;
-import com.cavetale.mytems.farming.crop.CropTick;
 import com.cavetale.mytems.farming.crop.WateringNeed;
 import com.cavetale.mytems.farming.fruiting.FruitTimer;
 import com.cavetale.mytems.farming.season.Season;
@@ -98,8 +98,10 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
 
     @Override
     public Duration tick(final PlacedBlock placement, final Instant now) {
+        final PersistentDataContainer tag = placement.getTag();
+        final Instant before = FarmingKeys.GROWTH_START.getInstant(tag);
         advance(placement, now, false);
-        return Duration.ofMinutes(5);
+        return GrowthClock.cooldown(tag, before, now, Duration.ofMinutes(5));
     }
 
     @Override
@@ -121,7 +123,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
             if (!leafySeason(season)) {
                 if (!profile.evergreen()) canopy.advanceLeafDrop(root, tag, now, forced);
             } else if (rules.tree().growingSeason().allows(Climate.of(soil), season)
-                       && (forced || !now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY)))) {
+                       && (forced || GrowthClock.due(tag, now))) {
                 advanceWood(root, tag, age, now, forced);
             }
         } else {
@@ -149,6 +151,12 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
         if (missedDormancy) {
             canopy.shedCanopy(state);
             state = new TreeSurvey(parts, profile, parts.find(soil));
+        }
+        final Climate climate = Climate.of(soil);
+        if (!forced && Farming.seasons().endedAfter(FarmingKeys.GROWTH_START.getInstant(tag), now,
+                                                   window -> !rules.tree().canGrow(climate, window))) {
+            saveGrowth(soil, age, now);
+            return;
         }
 
         final int top = state.logs.stream().mapToInt(log -> log.block().getY()).max().orElse(soil.getY());
@@ -192,7 +200,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
                 fruit.produce(site, state, tag, Farming.seasons().current(now).season());
             }
         }
-        saveGrowth(soil, nextAge, now);
+        saveGrowth(soil, nextAge, forced ? now : GrowthClock.advance(tag, now));
     }
 
     static <T> T choose(final List<T> options) {

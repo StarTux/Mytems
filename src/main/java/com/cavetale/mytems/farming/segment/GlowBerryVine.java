@@ -5,11 +5,11 @@ import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.GrowthClock;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantModel;
 import com.cavetale.mytems.farming.PlantVariety;
-import com.cavetale.mytems.farming.crop.CropTick;
 import com.cavetale.mytems.farming.fruiting.FruitTimer;
 import java.time.Duration;
 import java.time.Instant;
@@ -106,8 +106,10 @@ public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower 
 
     @Override
     public Duration tick(final PlacedBlock placement, final Instant now) {
+        final PersistentDataContainer tag = placement.getTag();
+        final Instant before = GROWTH_START.getInstant(tag);
         advance(placement, now, false);
-        return Duration.ofMinutes(1);
+        return GrowthClock.cooldown(tag, before, now, Duration.ofMinutes(1));
     }
 
     @Override
@@ -135,8 +137,11 @@ public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower 
         }
         // Light propagation may lag a tick, especially during cheatgrowth.
         if (berry != 0 || LOCKED.getBoolean(tag)) return;
-        if (!forced && now.isBefore(GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY))) return;
-        if (brightest(support, size) > rules.maxLight()) return;
+        if (!forced && !GrowthClock.due(tag, now)) return;
+        if (brightest(support, size) > rules.maxLight()) {
+            save(support, size, 0, now);
+            return;
+        }
         final ThreadLocalRandom random = ThreadLocalRandom.current();
         if (FruitTimer.tryAttempt(tag, now, forced) && random.nextInt(100) < rules.fruitChance(size)) {
             final int depth = random.nextInt(1, size);
@@ -148,7 +153,7 @@ public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower 
         } else if (canExtend(support, size, tag)) {
             final Block next = support.getRelative(0, -size - 1, 0);
             placements.place(next, support, type);
-            save(support, size + 1, 0, now);
+            save(support, size + 1, 0, forced ? now : GrowthClock.advance(tag, now));
             render(support.getRelative(0, -size, 0), size, size + 1, 0);
             render(next, size + 1, size + 1, 0);
         } else {

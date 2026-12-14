@@ -4,6 +4,7 @@ import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.GrowthClock;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import java.time.Duration;
 import java.time.Instant;
@@ -16,7 +17,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 @RequiredArgsConstructor
 public final class CropTick {
     /** One uninterrupted Minecraft day, independent of world time and sleeping. */
-    public static final Duration GROWTH_DAY = Duration.ofMinutes(20);
+    public static final Duration GROWTH_DAY = GrowthClock.DAY;
     public static final int MINIMUM_SKY_LIGHT = 8;
 
     private final CropBlock plant;
@@ -84,11 +85,13 @@ public final class CropTick {
     private boolean advance(final PersistentDataContainer tag, final boolean suitable) {
         final CropRules rules = plant.getRules();
         // Credit a completed day before checking for the next drink.
-        final boolean grew = suitable && hasSupplies(tag) && grow(tag);
+        final boolean ready = suitable && hasSupplies(tag) && GrowthClock.due(tag, now);
+        final boolean grew = ready && grow(tag);
+        final Instant through = grew ? FarmingKeys.GROWTH_START.getInstant(tag) : now;
         final boolean drank = rules instanceof FarmlandRules field
-            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, now, field.watering(), raining);
+            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, through, now, field.watering(), raining);
         final boolean growing = suitable && hasSupplies(tag) && !plant.isRipe(tag);
-        if (growing && !FarmingKeys.GROWTH_START.has(tag)) {
+        if (growing && (!FarmingKeys.GROWTH_START.has(tag) || (!grew && (ready || drank)))) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);
             return true;
         }
@@ -114,7 +117,7 @@ public final class CropTick {
         final CropRules rules = plant.getRules();
         final int age = FarmingKeys.AGE.getInt(tag, 0);
         if (age >= rules.growthDays() || !FarmingKeys.GROWTH_START.has(tag)) return false;
-        if (now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(GROWTH_DAY))) return false;
+        if (rules instanceof FarmlandRules field && !FarmlandWater.coversDay(tag, field.watering())) return false;
         final int nextAge = Math.max(0, age) + 1;
         final int nextStage = plant.stageForAge(block, nextAge);
         if (nextStage != oldStage && !plant.getStages().get(nextStage).canPlace(block)) return false;
@@ -123,7 +126,7 @@ public final class CropTick {
         }
         setStage(tag, nextStage);
         FarmingKeys.AGE.setInt(tag, nextAge);
-        FarmingKeys.GROWTH_START.setInstant(tag, now);
+        FarmingKeys.GROWTH_START.setInstant(tag, GrowthClock.advance(tag, now));
         return true;
     }
 

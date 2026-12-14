@@ -8,6 +8,7 @@ import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.GrowthClock;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantModel;
@@ -100,6 +101,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
         if (!block.equals(placement.root()) || !block.getChunk().isEntitiesLoaded()) return Duration.ZERO;
         final PersistentDataContainer tag = placement.getTag();
         if (tag == null) return Duration.ZERO;
+        final Instant before = FarmingKeys.GROWTH_START.getInstant(tag);
         final int index = stageIndex(tag);
         if (!rules.accepts(block.getType()) || !stages.get(index).canPlace(block)) {
             removePlant(block, index);
@@ -112,7 +114,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
                 new CropTick(this, placement, now, index).run();
             }
         }
-        return rules instanceof DragonbloomRules ? Duration.ZERO : Duration.ofMinutes(1);
+        return rules instanceof DragonbloomRules ? Duration.ZERO : GrowthClock.cooldown(tag, before, now, Duration.ofMinutes(1));
     }
 
     @Override

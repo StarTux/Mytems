@@ -7,10 +7,10 @@ import com.cavetale.mytems.block.BlockType;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.GrowthClock;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantVariety;
-import com.cavetale.mytems.farming.crop.CropTick;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -102,8 +102,10 @@ public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
 
     @Override
     public Duration tick(final PlacedBlock placement, final Instant now) {
+        final PersistentDataContainer tag = placement.getTag();
+        final Instant before = FarmingKeys.GROWTH_START.getInstant(tag);
         advance(placement, now, false);
-        return Duration.ofMinutes(1);
+        return GrowthClock.cooldown(tag, before, now, Duration.ofMinutes(1));
     }
 
     @Override
@@ -138,14 +140,14 @@ public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
             resetTimer(soil, now);
             return;
         }
-        if (!forced && now.isBefore(FarmingKeys.GROWTH_START.getInstant(tag).plus(CropTick.GROWTH_DAY))) return;
+        if (!forced && !GrowthClock.due(tag, now)) return;
         final int days = FarmingKeys.AGE.getInt(tag, 0) + 1;
         if (days >= rules.growthDays()) {
             placements.place(soil.getRelative(0, size + 1, 0), soil, type);
             render(soil, size, size + 1);
             render(soil, size + 1, size + 1);
         }
-        save(soil, now, days % rules.growthDays(), days >= rules.growthDays() ? size + 1 : size);
+        save(soil, forced ? now : GrowthClock.advance(tag, now), days % rules.growthDays(), days >= rules.growthDays() ? size + 1 : size);
     }
 
     private void resetTimer(final Block soil, final Instant now) {

@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming.crop;
 
 import com.cavetale.mytems.farming.FarmingKeys;
+import com.cavetale.mytems.farming.GrowthClock;
 import java.time.Instant;
 import org.bukkit.Location;
 import org.bukkit.block.Block;
@@ -23,8 +24,19 @@ public final class FarmlandWater {
         return soil.getWorld().createEntity(center, Marker.class).isInRain();
     }
 
+    public static boolean coversDay(final PersistentDataContainer tag, final WateringNeed need) {
+        final Instant end = FarmingKeys.GROWTH_START.getInstant(tag).plus(GrowthClock.DAY);
+        final Instant expires = FarmingKeys.LAST_DRINK.getInstant(tag).plus(need.getDrinkInterval());
+        return FarmingKeys.HYDRATED.getBoolean(tag) && !end.isAfter(expires);
+    }
+
+    /** During catch-up only one drink already stored in the soil can extend the backlog. */
     public static boolean drink(final Block block, final Farmland farmland, final PersistentDataContainer tag,
-                                  final Instant now, final WateringNeed need, final boolean rainedOn) {
+                                final Instant through, final Instant now, final WateringNeed need, final boolean raining) {
+        final boolean catchingUp = !through.plus(GrowthClock.DAY).isAfter(now);
+        final boolean rainedOn = raining && !catchingUp;
+        final boolean depleted = FarmingKeys.NO_WATER_RESERVE.getBoolean(tag);
+        if (!catchingUp && depleted) FarmingKeys.NO_WATER_RESERVE.remove(tag);
         final Instant due = FarmingKeys.LAST_DRINK.getInstant(tag).plus(need.getDrinkInterval());
         final int moisture = farmland.getMoisture();
         final int maximum = farmland.getMaximumMoisture();
@@ -32,15 +44,24 @@ public final class FarmlandWater {
             farmland.setMoisture(maximum);
             block.setBlockData(farmland, false);
         }
-        if (now.isBefore(due)) return false;
+        if (through.isBefore(due)) {
+            // Water added after we observed dry soil can only fund future growth.
+            if (catchingUp && !depleted && moisture < maximum) {
+                FarmingKeys.NO_WATER_RESERVE.setBoolean(tag, true);
+                return true;
+            }
+            return !catchingUp && depleted;
+        }
         final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag);
-        if (farmland.getMoisture() < maximum) {
-            if (!hydrated) return false;
+        if (farmland.getMoisture() < maximum || (catchingUp && depleted)) {
+            if (depleted) FarmingKeys.NO_WATER_RESERVE.remove(tag);
+            if (!hydrated) return depleted;
             FarmingKeys.HYDRATED.setBoolean(tag, false);
             return true;
         }
         FarmingKeys.HYDRATED.setBoolean(tag, true);
-        FarmingKeys.LAST_DRINK.setInstant(tag, now);
+        if (catchingUp) FarmingKeys.NO_WATER_RESERVE.setBoolean(tag, true);
+        FarmingKeys.LAST_DRINK.setInstant(tag, through);
         if (!rainedOn) {
             farmland.setMoisture(0);
             block.setBlockData(farmland, false);
