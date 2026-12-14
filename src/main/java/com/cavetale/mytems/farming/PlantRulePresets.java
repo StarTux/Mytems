@@ -162,24 +162,24 @@ final class PlantRulePresets {
         180, 30, PERENNIAL, new HarvestYield(10, 15));
 
     static final FarmlandRules EGGPLANT = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 3,
-        35, 10, ANNUAL, new HarvestYield(2, 4));
+        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 4,
+        110, 10, new CropLifetime(4, 0), new HarvestYield(1, 1));
 
     static final FarmlandRules GOOSEBERRY = new FarmlandRules(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, COOL), 3,
         30, 14, PERENNIAL, new HarvestYield(5, 10));
 
     static final FarmlandRules PEPPER = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 3,
-        30, 10, ANNUAL, new HarvestYield(3, 6));
+        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 4,
+        125, 7, new CropLifetime(5, 0), new HarvestYield(3, 5));
 
     static final FarmlandRules PIRI_PEPPER = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, TEMPERATE), 3,
-        30, 10, ANNUAL, new HarvestYield(3, 6));
+        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 4,
+        165, 7, new CropLifetime(7, 0), new HarvestYield(5, 8));
 
     static final FarmlandRules BELL_PEPPER = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 3,
-        30, 10, ANNUAL, new HarvestYield(3, 6));
+        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 4,
+        115, 14, new CropLifetime(3, 0), new HarvestYield(1, 2));
 
     static final FarmlandRules RASPBERRY = new FarmlandRules(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, TEMPERATE), 3,
@@ -194,8 +194,8 @@ final class PlantRulePresets {
         180, 30, PERENNIAL, new HarvestYield(10, 10));
 
     static final FarmlandRules TOMATO = new FarmlandRules(
-        new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 3,
-        30, 14, PERENNIAL, new HarvestYield(3, 6));
+        new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 5,
+        120, 7, new CropLifetime(5, 0), new HarvestYield(1, 2));
 
     static final FruitTreeRules APPLE = new FruitTreeRules(FruitTreeProfile.OAK,
         new TreeGrowthRules(new GrowingSeason(HIGH_SPRING, EARLY_FALL, TEMPERATE), 180),

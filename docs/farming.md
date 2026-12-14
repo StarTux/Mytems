@@ -135,13 +135,12 @@ Both bulb crops benefit from drier conditions near maturity. A quality
 mechanic could reward that change without requiring a second watering
 schedule for every crop.
 
-## Fruiting vegetables (proposed)
+## Fruiting vegetables
 
-These five settings await review. The current presets allow unlimited picking
-in season. Tomato also survives dormancy. For the outdoor annual model below,
-limit each plant to a set number of pickings. Each picking groups several
-days of fruit production. A regrowth interval measures time until the next
-batch is ready, including fruit already developing when the player picks.
+All five grow as outdoor annuals. We balance the number of fruit over the
+plant's productive lifetime. Each picking groups several days of production
+into one harvest. A regrowth interval measures time until the next batch
+is ready, including fruit already developing when the player picks.
 
 | Variety | Growth days | Water | Days between picks | Total picks | Items per pick | Lifetime items |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -183,8 +182,13 @@ Five large fruit is an optimistic target for a short season. The best
 performer in a [Maine trial](https://extension.umaine.edu/highmoor/wp-content/uploads/sites/48/2024/08/20240814_2023-Eggplant-Report.pdf#page=3)
 produced almost five marketable fruit per plant.
 
-For implementation, subtract one from total picks for the maximum regrowth
-count. All proposed intervals return the current models to the stage just
+The maximum regrowth count excludes the first pick. All five intervals
+return the current models to the stage just
 before maturity. The longest cycle is Piri at 214 growth days including all
 pickings. That takes 71 hours and 20 minutes under ideal conditions, within
 even a six-day summer. Manual watering and missed visits can extend it.
+
+Piri is a useful benchmark for balancing high-maintenance crops. Its 214
+growth days span 54 watering intervals for 40–64 peppers. Compare full
+season yields and the effort to reach them when tuning irrigation or
+recipes. Greenhouses could eventually let players overwinter these crops.
