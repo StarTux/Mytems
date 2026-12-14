@@ -1,0 +1,190 @@
+# Crop research
+
+These notes record the evidence and design decisions behind the first realism
+pass. Keep the original estimates when balancing changes so we can tell why a
+crop differs from its real counterpart. For current settings, follow the mapping
+from [PlantVariety](../src/main/java/com/cavetale/mytems/farming/PlantVariety.java)
+to [PlantRulePresets](../src/main/java/com/cavetale/mytems/farming/PlantRulePresets.java).
+
+## Translating gardening advice into rules
+
+- Count from planting to the first usable harvest. Prefer direct-sowing figures
+  for seeds. Many catalogs start the clock at transplanting. Include nursery
+  time when appropriate. For vegetatively propagated crops, start with the
+  clove, seed potato or slip. Exclude curing and storage.
+- Use one growth day per agricultural day. A growth day takes 20 real minutes
+  under suitable conditions. A farming year spans a calendar month in UTC−11.
+  Its twelve windows each last two or three real days. The two clocks run
+  independently. A fall-planted crop can mature before spring.
+- Assume an outdoor temperate Northern Hemisphere garden. One inclusive
+  interval governs both planting and growth. The favorite climate extends it
+  by one window at each end. The dates and climate labels below are design
+  choices. Heat, frost, day length and soil temperature vary independently in
+  real gardens.
+- Water is the number of growth days covered by one drink. A weekly depth of
+  water alone tells us little about frequency. Soil, root depth, temperature
+  and growth stage matter. Use relative moisture sensitivity when sources
+  give no schedule. [Utah State's comparison](https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables)
+  informed these estimates. Rain can help. Unloaded catch-up covers at most
+  72 growth days and can spend existing hydration plus one stored drink.
+- Count harvest items per plant per picking. A whole root, bulb or head yields
+  one item. Several tubers can share a plant. Treat crops harvested before
+  their second-year flowering as annuals. Regrowth counts additional harvests
+  within the season, independently of survival through dormancy.
+
+## Roots and tubers
+
+All nine are single-harvest annuals in the game. The two day columns separate
+the source estimate from the chosen growth time.
+
+| Variety | Source days | Growth days | Water | Base window | Favorite | Yield |
+| --- | ---: | ---: | ---: | --- | --- | ---: |
+| [Cherry Belle Radish](https://vegvariety.cce.cornell.edu/main/detail.php?variety_id=1355) | 21–35 | 25 | 3 | Early Spring – Late Fall | Cool | 1 |
+| [Red Garden Beet](https://extension.msstate.edu/lawn-and-garden/vegetable-gardens/beets) | 60–70 | 60 | 3 | Early Spring – High Fall | Cool | 1 |
+| [Purple Carrot](https://vegvariety.cce.cornell.edu/main/detail.php?variety_id=3624) | 70 | 70 | 4 | Early Spring – High Fall | Cool | 1 |
+| [Imperator Carrot](https://www.seedway.com/product/imperator-58-carrot-treated-seed/) | 75 | 75 | 4 | Early Spring – High Fall | Cool | 1 |
+| [Hollow Crown Parsnip](https://vegvariety.cce.cornell.edu/main/detail.php?variety_id=1422) | 105 | 105 | 7 | Early Spring – Late Fall | Cool | 1 |
+| [Sugar Beet](https://www.fao.org/4/s2022e/s2022e07.htm) | 160–230 | 180 | 7 | High Spring – Late Fall | Temperate | 1 |
+| [Red Potato](https://extension.purdue.edu/foodlink/food.php?food=potato) | 50–70 | 70 | 3 | High Spring – High Summer | Temperate | 6–10 |
+| [Russet Potato](https://extension.purdue.edu/foodlink/food.php?food=potato) | 90–120 | 120 | 3 | High Spring – Early Fall | Temperate | 6–10 |
+| [Sweet Potato](https://extension.illinois.edu/blogs/good-growing/2026-04-17-how-sweet-it-growing-sweet-potatoes) | 100 | 100 | 7 | Late Spring – Early Fall | Hot | 3–5 |
+
+**Radish and carrots.** Cherry Belle favors spring and fall. We allow summer
+growth because the rules have one continuous interval. Heat can make radishes
+[woody and pungent](https://extension.umd.edu/resource/growing-radishes-home-garden).
+That could affect future quality scores. Purple Haze and Imperator 58 stand
+in for the two carrot types. Both need moisture during establishment. Four
+days is a compromise for the entire crop cycle.
+
+**Parsnip.** Hollow Crown's cultivar figure takes precedence over the
+[125 days Oregon State allows regionally](https://extension.oregonstate.edu/catalog/pub/em-9128-growing-vegetables-central-oregon).
+Spring sowing and late fall harvest are typical. Frost improves flavor.
+[Roots can stay in the ground through winter](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-carrots-and-parsnips).
+A future rule could preserve mature crops for winter harvest without granting
+active winter growth.
+
+**Beets.** Shallow-rooted garden beets need even moisture. Sugar beets spend
+a much longer season [accumulating sugar](https://corn.aae.wisc.edu/Crops/Sugarbeet.aspx).
+Their [deep roots](https://www.uidaho.edu/-/media/uidaho-responsive/files/extension/topic/drought/irrigationmgmtsugarbeet.pdf)
+justify a longer interval. If sugar processing is added, consider the value
+of one mature beet after 60 hours of growth.
+
+**Potatoes.** Use [Red Norland and Russet Burbank](https://extension.wvu.edu/lawn-gardening-pests/gardening/gardening-101/growing-potatoes-for-beginners)
+as early and later examples. The ranges in the table are maturity classes.
+[NDSU's stem and tuber counts](https://www.ag.ndsu.edu/potatoextension/documents/PreparingtoPlantPotatoes.pdf#page=21)
+informed the yield range. More tubers often means smaller potatoes.
+Sweet potatoes grow storage roots from slips and favor warmth. Beauregard
+provides the timing. One large root and several smaller ones motivated the
+yield estimate. Established plants tolerate dry spells.
+
+## Leafy vegetables
+
+Each harvest yields one item. Only cabbage regrows.
+
+| Variety | Source days | Growth days | Water | Base window | Favorite |
+| --- | ---: | ---: | ---: | --- | --- |
+| [Romaine Lettuce](https://agrilifeextension.tamu.edu/wp-content/uploads/2025/01/VegetableVarieties2023_English.pdf#page=2) | 70 | 70 | 2 | Early Spring – High Fall | Cool |
+| [Green Cabbage](https://ask.ifas.ufl.edu/publication/FY1569) | 85–110 | 100 | 4 | Early Spring – Late Fall | Cool |
+| [King Richard Leek](https://www.johnnyseeds.com/vegetables/leeks/king-richard-organic-leek-seed-416G.59.html) | 95–105 | 100 | 7 | Early Spring – High Fall | Cool |
+
+**Romaine.** Parris Island Cos represents a full head. Individual leaves
+could be picked earlier. Reserve repeated picking for loose-leaf varieties.
+[Colorado State](https://www.chhs.colostate.edu/fsi/food-articles/produce/romaine-lettuce/)
+describes frequent irrigation during establishment. We keep that interval
+through maturity. Summer heat can cause bolting.
+
+**Cabbage.** Transplants need only 70–90 days. We use the seed estimate.
+Even moisture helps avoid split heads. Leaving the outer leaves and stem
+after cutting allows [smaller secondary heads](https://extension.illinois.edu/gardening/cabbage)
+to form. We combine them into one additional item after 35 days. That
+interval is a gameplay estimate. At age 65 of 100 the six-model plant
+returns to model index 3.
+
+**Leek.** Johnny's gives 75 days from transplant plus 20–30 for direct
+sowing. King Richard handles frost but is a poor overwintering choice.
+Utah State recommends a deep weekly soak. A winter leek cultivar would
+fill a different niche.
+
+## Bulb vegetables
+
+Each planting produces one whole bulb with no regrowth.
+
+| Variety | Source days | Growth days | Water | Base window | Favorite |
+| --- | ---: | ---: | ---: | --- | --- |
+| Yellow Onion | about 104–115 | 110 | 5 | Early Spring – Early Fall | Temperate |
+| Silverskin Garlic | about 240–270 | 260 | 7 | High Fall – High Summer | Temperate |
+
+**Onion.** Model a long-day yellow storage onion such as
+[Patterson](https://www.johnnyseeds.com/featured/patterson-f1-onion-plants-3049.html)
+or [Braddock](https://extension.psu.edu/onion-production). Their reported
+104 and 107 days are cultivar benchmarks. Bulbing depends on day length,
+which the season window approximates. Use the frequent end of
+[Utah State's 5–10 day summer interval](https://extension.usu.edu/vegetableguide/onion/irrigation)
+for shallow roots.
+
+**Garlic.** [Texas A&M](https://agrilifeextension.tamu.edu/wp-content/uploads/2026/10/October-Garden-Newsletter.pdf#page=2)
+estimates eight to nine months from fall planting. [Silverskin](https://garlicaustralia.asn.au/garlics/silverskin/)
+matures late. This softneck group suits milder winters. A planted clove
+establishes roots before winter and grows vigorously in spring. The
+continuous window counts winter toward maturity. [Minnesota Extension](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-garlic)
+recommends weekly watering and withholding water before harvest. The game
+keeps one interval throughout. The item depicts a bulb. A future recipe
+could separate it into planting cloves.
+
+Both bulb crops benefit from drier conditions near maturity. A quality
+mechanic could reward that change without requiring a second watering
+schedule for every crop.
+
+## Fruiting vegetables (proposed)
+
+These five settings await review. The current presets allow unlimited picking
+in season. Tomato also survives dormancy. For the outdoor annual model below,
+limit each plant to a set number of pickings. Each picking groups several
+days of fruit production. A regrowth interval measures time until the next
+batch is ready, including fruit already developing when the player picks.
+
+| Variety | Growth days | Water | Days between picks | Total picks | Items per pick | Lifetime items |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Heirloom Tomato | 120 | 5 | 7 | 6 | 1–2 | 6–12 |
+| Green Bell Pepper | 115 | 4 | 14 | 4 | 1–2 | 4–8 |
+| Jalapeño Pepper | 125 | 4 | 7 | 6 | 3–5 | 18–30 |
+| Piri Pepper | 165 | 4 | 7 | 8 | 5–8 | 40–64 |
+| Globe Eggplant | 110 | 4 | 10 | 5 | 1 | 5 |
+
+Use Late Spring through Late Summer for tomato and Early Summer through
+Late Summer for the others. Favor Hot for all five. This approximates the
+need for warmth. Even [pepper flowers can abort in extreme heat](https://extension.psu.edu/programs/master-gardener/counties/chester/how-to-gardening-brochures/growing-peppers).
+The water estimates assume deep, regular watering. The Utah State comparison
+above links irregular moisture to cracking, fruit damage and flower loss.
+
+**Tomato.** [Brandywine](https://www.johnnyseeds.com/vegetables/tomatoes/heirloom-tomatoes/brandywine-organic-tomato-seed-2845.11.html)
+is an indeterminate heirloom. Add six weeks of seedling growth to 78 days
+from transplant. A [Tennessee trial, table 1](https://mastergardener.tennessee.edu/wp-content/uploads/sites/227/2021/02/HomeGardenVegetable-2016-2018-Trial-Report-grafted-tomatoes.pdf#page=3)
+reported nine fruit per ungrafted Brandywine plant in 2016. Six picks
+averaging 1.5 fruit reproduce that example. The cap models a finite outdoor
+season. Indeterminate plants can continue flowering under favorable conditions.
+
+**Peppers.** The resource pack shows green bells and jalapeños and red Piri
+peppers. Add eight weeks of nursery time to the green harvest figures of
+60 days for [Green Machine](https://www.johnnyseeds.com/vegetables/peppers/sweet-bell-peppers/green-machine-f1-bell-pepper-seed-5026.54.html)
+and 70 for [a representative jalapeño](https://www.johnnyseeds.com/vegetables/peppers/hot-peppers/ps11435807-f1-jalapeno-pepper-seed-5028.51.html).
+Both would take another 20 days to ripen red. Penn State gives six to eight
+or more bells per plant. For [African bird's eye](https://kim.uni-hohenheim.de/fileadmin/einrichtungen/kim-relaunch/dateien/formulare/Literaturverwaltung_Saatgutbibliothek/Birds_Eye_fertig.pdf),
+Hohenheim describes indoor sowing in January or February, summer harvests
+and abundant small fruit. The starting point of its 95–120 day ripening
+figure is unclear. Use 165 days as a provisional seed-to-red estimate.
+The two hot pepper yield ranges are design estimates with lower confidence.
+
+**Eggplant.** [Florida's growing guide](https://floridafresh.ifas.ufl.edu/PlantDetails/Details/17)
+gives 90–115 days from seed and 70–90 from transplant. Use the seed
+estimate directly. Adding [nursery time](https://extension.usu.edu/vegetableguide/tomato-pepper-eggplant/transplant-production)
+to a transplant figure from a different region can give a longer result.
+Five large fruit is an optimistic target for a short season. The best
+performer in a [Maine trial](https://extension.umaine.edu/highmoor/wp-content/uploads/sites/48/2024/08/20240814_2023-Eggplant-Report.pdf#page=3)
+produced almost five marketable fruit per plant.
+
+For implementation, subtract one from total picks for the maximum regrowth
+count. All proposed intervals return the current models to the stage just
+before maturity. The longest cycle is Piri at 214 growth days including all
+pickings. That takes 71 hours and 20 minutes under ideal conditions, within
+even a six-day summer. Manual watering and missed visits can extend it.
