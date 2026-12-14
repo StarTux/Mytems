@@ -49,8 +49,8 @@ final class PlantRulePresets {
         180, 0, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules CABBAGE = new FarmlandRules(
-        new GrowingSeason(EARLY_FALL, LATE_SPRING, COOL), 1,
-        28, 7, new CropLifetime(1, 0), new HarvestYield(1, 1));
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 4,
+        100, 35, new CropLifetime(1, 0), new HarvestYield(1, 1));
 
     static final FarmlandRules IMPERATOR_CARROT = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 4,
@@ -65,12 +65,12 @@ final class PlantRulePresets {
         30, 0, ANNUAL, new HarvestYield(4, 8));
 
     static final FarmlandRules LEEK = new FarmlandRules(
-        new GrowingSeason(EARLY_FALL, LATE_SPRING, COOL), 1,
-        35, 0, ANNUAL, new HarvestYield(1, 1));
+        new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 7,
+        100, 0, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules LETTUCE = new FarmlandRules(
-        new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 1,
-        14, 0, ANNUAL, new HarvestYield(1, 1));
+        new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 2,
+        70, 0, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules ONION = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 1,
