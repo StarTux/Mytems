@@ -14,6 +14,7 @@ import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.crop.CropBlock;
 import com.cavetale.mytems.farming.crop.FarmlandRules;
+import com.cavetale.mytems.farming.season.SeasonCalendar;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.segment.PlantSegments;
@@ -21,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -56,9 +58,16 @@ public final class MytemsFarmingCommand {
         farmingNode.addChild("getseason").denyTabCompletion()
             .description("Show the current farming season and when it changes")
             .senderCaller(this::getSeason);
-        farmingNode.addChild("setseason").arguments("<window>")
-            .completers(CommandArgCompleter.enumLowerList(SeasonWindow.class))
-            .description("Set the current farming season window")
+        farmingNode.addChild("calendar").arguments("[next]")
+            .completers(CommandArgCompleter.list("next"))
+            .description("Show the planned farming year for this month or next month")
+            .senderCaller(this::calendar);
+        final List<String> windows = new ArrayList<>();
+        for (final SeasonWindow window : SeasonWindow.values()) windows.add(window.name().toLowerCase(Locale.ROOT));
+        windows.add("auto");
+        farmingNode.addChild("setseason").arguments("<window|auto>")
+            .completers(CommandArgCompleter.list(windows))
+            .description("Override the season until the next window or resume the calendar")
             .senderCaller(this::setSeason);
     }
 
@@ -66,6 +75,7 @@ public final class MytemsFarmingCommand {
         final Instant now = Instant.now();
         final SeasonCycle.Window current = Farming.seasons().current(now);
         if (current == null) throw new CommandWarn("Waiting for the authoritative farming season.");
+        final SeasonWindow scheduled = Farming.seasons().scheduledSeason();
         final Duration remaining = Duration.between(now, current.endsAt());
         final String timeLeft = remaining.toMinutes() == 0
             ? "less than a minute"
@@ -73,21 +83,37 @@ public final class MytemsFarmingCommand {
         sender.sendMessage(textOfChildren(
                                text(current.season().getDisplayName(), GREEN),
                                text(" · " + timeLeft + " remaining", YELLOW),
-                               text(" · " + current.season().next().getDisplayName() + " next", GRAY)));
+                               text(" · " + scheduled.next().getDisplayName() + " next", GRAY)));
+        if (current.season() != scheduled) {
+            sender.sendMessage(text("Test override · Scheduled " + scheduled.getDisplayName() + " · /mytems farming setseason auto", GOLD));
+        }
+    }
+
+    private boolean calendar(final CommandSender sender, final String[] args) {
+        if (args.length > 1 || (args.length == 1 && !args[0].equalsIgnoreCase("next"))) return false;
+        final SeasonCycle cycle = Farming.seasons();
+        if (cycle.current(Instant.now()) == null) throw new CommandWarn("Waiting for the authoritative farming season.");
+        final SeasonCalendar calendar = cycle.calendar(args.length == 1);
+        sender.sendMessage(text("Farming calendar · " + calendar.month(), GREEN));
+        for (final SeasonWindow window : SeasonWindow.values()) {
+            final int first = calendar.start(window).getDayOfMonth();
+            final int last = calendar.end(window).getDayOfMonth();
+            sender.sendMessage(text(first + "–" + last + " · " + window.getDisplayName(),
+                                    args.length == 0 && window == cycle.scheduledSeason() ? YELLOW : GRAY));
+        }
+        return true;
     }
 
     private boolean setSeason(final CommandSender sender, final String[] args) {
         if (args.length != 1) return false;
-        final SeasonWindow window = CommandArgCompleter.requireEnum(SeasonWindow.class, args[0]);
+        final SeasonWindow window = args[0].equalsIgnoreCase("auto") ? null : CommandArgCompleter.requireEnum(SeasonWindow.class, args[0]);
         final Instant now = Instant.now();
-        final SeasonCycle.Window current;
         try {
-            current = Farming.setSeason(window, now);
+            Farming.setSeason(window, now);
         } catch (IllegalStateException error) {
             throw new CommandWarn(error.getMessage());
         }
-        final long days = Duration.between(current.startsAt(), current.endsAt()).toDays();
-        sender.sendMessage(text(window.getDisplayName() + " will last " + days + " days.", GREEN));
+        getSeason(sender);
         return true;
     }
 

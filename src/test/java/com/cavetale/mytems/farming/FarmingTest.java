@@ -210,13 +210,13 @@ public final class FarmingTest {
 
     @Test
     public void seasonWindowsAdvanceInOrderAndWrap() {
-        final Instant start = Instant.parse("2025-01-01T00:00:00Z");
+        final Instant start = Instant.parse("2025-01-01T11:00:00Z");
         final SeasonCycle cycle = new SeasonCycle(start);
         SeasonCycle.Window current = cycle.current(start);
         for (SeasonWindow window : SeasonWindow.values()) {
             assertEquals(window, current.season());
             final long days = Duration.between(current.startsAt(), current.endsAt()).toDays();
-            assertTrue(days >= 5 && days <= 7);
+            assertTrue(days == 2 || days == 3);
             assertEquals(window, cycle.current(current.endsAt().minusMillis(1)).season());
             final Instant boundary = current.endsAt();
             current = cycle.current(boundary);
@@ -227,7 +227,7 @@ public final class FarmingTest {
 
     @Test
     public void manualSeasonStartsFreshAndRecordsElapsedWindows() {
-        final Instant start = Instant.parse("2025-01-01T00:00:00Z");
+        final Instant start = Instant.parse("2025-01-01T11:00:00Z");
         final SeasonCycle cycle = new SeasonCycle(start);
         final Instant winter = start.plusSeconds(60);
         final Instant spring = winter.plusSeconds(30);

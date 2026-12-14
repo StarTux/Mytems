@@ -10,7 +10,7 @@ import static org.junit.Assert.assertTrue;
 public final class SeasonSyncTest {
     @Test
     public void savedSnapshotPreservesWindowAndTransitionHistory() {
-        final Instant start = Instant.parse("2026-01-01T00:00:00Z");
+        final Instant start = Instant.parse("2026-01-01T11:00:00Z");
         final SeasonCycle host = new SeasonCycle(start);
         host.set(SeasonWindow.LATE_WINTER, start.plusSeconds(5L));
         final Instant spring = start.plusSeconds(10L);
@@ -28,7 +28,7 @@ public final class SeasonSyncTest {
 
     @Test
     public void followerUsesThePublishedDeadlineAndNeverRollsItsOwnWindow() {
-        final Instant start = Instant.parse("2026-01-01T00:00:00Z");
+        final Instant start = Instant.parse("2026-01-01T11:00:00Z");
         final SeasonCycle host = new SeasonCycle(start);
         final SeasonCycle follower = new SeasonCycle(false, null);
         assertNull(follower.current(start));

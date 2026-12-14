@@ -7,6 +7,7 @@ import com.cavetale.core.connect.ServerGroup;
 import com.cavetale.core.event.connect.ConnectMessageEvent;
 import com.cavetale.core.util.Json;
 import java.io.IOException;
+import java.nio.charset.MalformedInputException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -16,6 +17,7 @@ import java.util.Locale;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -88,7 +90,7 @@ public final class SeasonSync implements Listener {
         }
         if (!now.isBefore(nextDiskRetry)) {
             try {
-                if (!diskLoaded) load();
+                if (!diskLoaded) load(now);
                 if (cycle.current(now) == null) {
                     final SeasonCycle next = authorityCycle(now);
                     next.current(now);
@@ -107,13 +109,24 @@ public final class SeasonSync implements Listener {
         return previous == null ? new SeasonCycle(now) : new SeasonCycle(true, previous);
     }
 
-    private void load() throws IOException {
-        try {
-            cycle.install(decode(Files.readString(file)));
-        } catch (NoSuchFileException error) {
-            // The first window will be created and saved before it becomes active.
-        }
+    private void load(final Instant now) throws IOException {
+        final SeasonCycle.Snapshot saved = readCalendar(file, now, plugin.getLogger());
+        if (saved != null) cycle.install(saved);
         diskLoaded = true;
+    }
+
+    /** Missing or invalid data triggers generation. Leave filesystem failures to the retry loop. */
+    static SeasonCycle.Snapshot readCalendar(final Path file, final Instant now, final Logger logger) throws IOException {
+        try {
+            final SeasonCycle.Snapshot saved = decode(Files.readString(file));
+            if (saved.startsAt() > now.toEpochMilli()) throw new IllegalArgumentException("Future season start");
+            return saved;
+        } catch (NoSuchFileException error) {
+            return null;
+        } catch (MalformedInputException | RuntimeException error) {
+            logger.log(Level.WARNING, "Regenerating invalid farming calendar at " + file, error);
+            return null;
+        }
     }
 
     private void save(final SeasonCycle.Snapshot snapshot) {
