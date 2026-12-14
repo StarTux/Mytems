@@ -61,8 +61,8 @@ final class PlantRulePresets {
         70, 0, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules GARLIC = new FarmlandRules(
-        new GrowingSeason(EARLY_FALL, LATE_SPRING, COOL), 1,
-        30, 0, ANNUAL, new HarvestYield(4, 8));
+        new GrowingSeason(HIGH_FALL, HIGH_SUMMER, TEMPERATE), 7,
+        260, 0, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules LEEK = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 7,
@@ -73,8 +73,8 @@ final class PlantRulePresets {
         70, 0, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules ONION = new FarmlandRules(
-        new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 1,
-        28, 0, ANNUAL, new HarvestYield(3, 5));
+        new GrowingSeason(EARLY_SPRING, EARLY_FALL, TEMPERATE), 5,
+        110, 0, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules PARSNIP = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 7,
