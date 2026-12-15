@@ -85,12 +85,16 @@ public final class FarmingTest {
 
     @Test
     public void limitedHarvestsCountOnlyRegrowths() {
-        for (PlantVariety variety : EnumSet.of(PlantVariety.GREEN_CABBAGE, PlantVariety.GARDEN_CUCUMBER)) {
+        final Map<PlantVariety, Integer> harvests = Map.of(PlantVariety.GREEN_CABBAGE, 2,
+                                                           PlantVariety.GARDEN_CUCUMBER, 5,
+                                                           PlantVariety.GREEN_SQUASH, 8,
+                                                           PlantVariety.YELLOW_SQUASH, 8);
+        harvests.forEach((variety, count) -> {
             final FarmlandRules rules = (FarmlandRules) variety.getRules();
             assertTrue(rules.doesRegrow());
-            assertTrue(rules.lifetime().canRegrow(0));
-            assertFalse(rules.lifetime().canRegrow(1));
-        }
+            assertTrue(rules.lifetime().canRegrow(count - 2));
+            assertFalse(rules.lifetime().canRegrow(count - 1));
+        });
         assertFalse(PlantRulePresets.LETTUCE.doesRegrow());
         assertTrue(PlantRulePresets.PINEAPPLE.doesRegrow());
         assertTrue(PlantRulePresets.FALSE_PICKLE.lifetime().canRegrow(1));

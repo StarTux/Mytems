@@ -192,3 +192,48 @@ Piri is a useful benchmark for balancing high-maintenance crops. Its 214
 growth days span 54 watering intervals for 40–64 peppers. Compare full
 season yields and the effort to reach them when tuning irrigation or
 recipes. Greenhouses could eventually let players overwinter these crops.
+
+## Cucumbers, squash, pumpkins and melons
+
+All seven are outdoor annuals favoring Hot. Use Late Spring through Late
+Summer for cucumber and both summer squashes, Late Spring through High Fall
+for pumpkin, and Early Summer through Early Fall for the melons. These
+windows approximate warm soil at planting and the time needed to ripen
+fruit before frost. The game uses the same window for sowing and growth,
+so late sowing can still leave too little time.
+
+| Variety | Source days | Growth days | Water | Days between picks | Total picks | Items per pick | Lifetime items |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Garden Cucumber | 55–65 | 60 | 3 | 5 | 5 | 2–3 | 10–15 |
+| Green Squash | 50–60 | 55 | 4 | 3 | 8 | 1–2 | 8–16 |
+| Yellow Squash | 50–60 | 55 | 4 | 3 | 8 | 1–2 | 8–16 |
+| Sugar Pie Pumpkin | 100 | 100 | 7 | — | 1 | 4–5 | 4–5 |
+| Cantaloupe | 75–100 | 85 | 5 | — | 1 | 3–4 | 3–4 |
+| Honeydew | 65–100 | 90 | 7 | — | 1 | 3–4 | 3–4 |
+| Watermelon | 80–100 | 90 | 7 | — | 1 | 2–3 | 2–3 |
+
+**Frequent picking.** [Iowa State's harvest guide](https://yardandgarden.extension.iastate.edu/how-to/vegetable-harvest-guide)
+provides the maturity ranges and recommends checking slicing cucumbers
+and zucchini every two to three days. [NC State](https://content.ces.ncsu.edu/childcare-center-production-gardens-3-growing-warm-season-fruits-and-vegetables-in-the-childcare-p)
+describes daily picking at peak production. Washington State estimates
+10–15 fruit for both [slicing cucumbers](https://extension.wsu.edu/pierce/mg-home/beginning-kitchen-gardening/growers-guides/cucumbers-3/)
+and [summer squash](https://extension.wsu.edu/pierce/mg-home/beginning-kitchen-gardening/growers-guides/summer-squash/).
+Group cucumber pickings into five batches. Smaller squash batches average
+12 fruit over eight visits. The two elongated squash textures fit summer
+types, so both can keep one preset. Leave False Pickle separate until its
+disease mechanic is designed.
+
+**Mature fruit.** Combine a vine's yield into one harvest even when fruit
+ripen at different times. [Sugar Pie](https://dianeseeds.com/products/pumpkin-sugar-pie)
+has a cultivar-specific estimate of four to five pumpkins in 100 days.
+[West Virginia University](https://extension.wvu.edu/lawn-gardening-pests/news/2023/09/01/color-diverse-melons-exist-in-different-types)
+gives three to four cantaloupes or honeydews and two to three watermelons
+per vine. All three item textures depict whole fruit. Separate presets preserve
+the different yields of cantaloupe and watermelon.
+
+**Water.** [Utah State](https://extension.usu.edu/yardandgarden/research/water-recommendations-for-vegetables)
+recommends similar weekly depths across the family. The intervals above
+are design estimates. Cucumbers can turn bitter under water stress.
+Cantaloupe needs particular attention during flowering and fruit set.
+Honeydew and watermelon suit deep, infrequent watering. Reduced watering
+near maturity could improve melon flavor in a future quality system.

@@ -113,20 +113,24 @@ final class PlantRulePresets {
         28, 0, ANNUAL, new HarvestYield(5, 10));
 
     static final FarmlandRules PUMPKIN = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 7,
-        45, 0, ANNUAL, new HarvestYield(1, 1));
+        new GrowingSeason(LATE_SPRING, HIGH_FALL, HOT), 7,
+        100, 0, ANNUAL, new HarvestYield(4, 5));
 
     static final FarmlandRules SQUASH = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 3,
-        35, 0, ANNUAL, new HarvestYield(2, 4));
+        new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 4,
+        55, 3, new CropLifetime(7, 0), new HarvestYield(1, 2));
 
-    static final FarmlandRules MELON = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 3,
-        35, 0, ANNUAL, new HarvestYield(1, 1));
+    static final FarmlandRules CANTALOUPE = new FarmlandRules(
+        new GrowingSeason(EARLY_SUMMER, EARLY_FALL, HOT), 5,
+        85, 0, ANNUAL, new HarvestYield(3, 4));
+
+    static final FarmlandRules WATERMELON = new FarmlandRules(
+        new GrowingSeason(EARLY_SUMMER, EARLY_FALL, HOT), 7,
+        90, 0, ANNUAL, new HarvestYield(2, 3));
 
     static final FarmlandRules HONEYDEW = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 3,
-        35, 0, ANNUAL, new HarvestYield(1, 1));
+        new GrowingSeason(EARLY_SUMMER, EARLY_FALL, HOT), 7,
+        90, 0, ANNUAL, new HarvestYield(3, 4));
 
     static final FarmlandRules RICE = new FarmlandRules(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 1,
@@ -134,8 +138,8 @@ final class PlantRulePresets {
 
 
     static final FarmlandRules CUCUMBER = new FarmlandRules(
-        new GrowingSeason(EARLY_SPRING, LATE_SUMMER, HOT), 1,
-        24, 6, new CropLifetime(1, 0), new HarvestYield(2, 4));
+        new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 3,
+        60, 5, new CropLifetime(4, 0), new HarvestYield(2, 3));
 
     static final FarmlandRules FALSE_PICKLE = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, LATE_SUMMER, HOT), 1,
