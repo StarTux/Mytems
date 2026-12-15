@@ -288,3 +288,68 @@ ears need not mean extra grain by weight.
 All watering intervals are design estimates. [Missouri Extension](https://extension.missouri.edu/programs/irrigation/row-crop-irrigation)
 describes changing water demand during corn development. A single
 four-day interval approximates the need to protect grain filling.
+
+## Berries (proposed)
+
+Maturity estimates for berries usually start with nursery plants, crowns
+or rooted canes. Treat the planting item as that material. Growing named
+cultivars from actual seed would introduce variability and often extra years.
+The textures represent individual berries except for the blueberry cluster.
+
+| Variety | Growth days | Water | Base window | Favorite | Days between picks | Items per pick | Dormancies |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
+| Camarosa Strawberry | 180 | 3 | Early Spring – Early Summer | Temperate | 7 | 3–5 | 0 |
+| Heritage Raspberry | 150 | 4 | High Summer – High Fall | Temperate | 10 | 6–10 | 9 |
+| Blackberry | 365 | 5 | Early Summer – Late Summer | Temperate | 14 | 6–10 | 7 |
+| Northern Blueberry | 730 | 4 | Early Summer – Late Summer | Cool | 14 | 4–6 clusters | 29 |
+| Gooseberry | 1095 | 5 | Late Spring – Early Summer | Cool | 10 | 8–12 | 14 |
+
+**Limits.** Use five regrowths for Camarosa and unlimited regrowths for the
+other four. Regrowth counts persist across dormancy. A cap of five would
+remove the plant on the sixth picking of its lifetime. A cap of nine
+dormancies allows the initial window and nine returns, including establishment.
+These are approximations of stand life. A productive year in a field and
+a return from dormancy in a loaded Minecraft chunk are different measures.
+
+**Two clocks.** For woody plants, use 365 growth days per year of initial
+establishment as a realism baseline. Off-season time earns no growth.
+The shared planting and growth interval favors typical harvest dates, so
+the player can miss the first harvest window. A 1095-day gooseberry
+requires 365 active hours and 219 watering intervals. Two base windows
+supply only 288–432 growth days per farming year. Even with perfect care,
+first harvest takes three or four such seasons. Consider scaling establishment
+if this proves impractical. A future separate fruiting window and per-season
+pick allowance could permit spring planting without spring raspberries.
+Current repeated yields are tuning estimates. They do not enforce field
+yields because the number of picks depends on attention and season length.
+
+**Camarosa.** Model the annual production cycle of a perennial strawberry.
+In [NC State's Clayton trial](https://content.ces.ncsu.edu/strawberry-cultivar-evaluation-in-north-carolina-results-2025-2026-season),
+planting on October 7 preceded the trial's April 9 harvest start by 184
+days. Camarosa yielded 526 g per plant. Six weekly batches of three to five
+berries give 18–30 fruit over 35 days. This estimates fruit count from the
+scale of the crop. Keep the timing near spring harvest. Counting the whole
+fall-to-spring period as active growth compresses overwintering.
+
+**Heritage and blackberry.** A [bramble crown outlives its canes](https://extension.unh.edu/resource/growing-fruits-raspberries-and-other-bramble-crops-fact-sheet).
+[Colorado State](https://extension.colostate.edu/resource/growing-raspberries-in-colorado-gardens/)
+lists Heritage as fall-bearing on first-year canes and gives 10–15 years
+for a healthy raspberry patch. Use 150 days as a spring-to-fall estimate.
+Model a conventional second-year blackberry with a productive life of
+[seven to nine years](https://vegetables.tennessee.edu/wp-content/uploads/sites/167/2022/03/Blackberry-Prod.-PickTN22.pdf#page=32).
+The [UC irrigation guidance](https://ipm.ucanr.edu/home-and-landscape/cultural-tips-for-growing-blackberry-and-raspberry/)
+informs the watering estimates. Individual cane pruning would add detail
+if brambles eventually have their own behavior.
+
+**Northern Blueberry.** Assume northern highbush. [Minnesota Extension](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-blueberries)
+advises removing flowers for two years and describes stronger yields after
+five. [Maryland Extension](https://extension.umd.edu/resource/growing-blueberries-mid-atlantic-fs-2025-0766)
+reports lifespans of 30 years or more. Moist acidic soil and compatible
+pollinizers are candidates for future quality or synergy rules.
+
+**Gooseberry.** [Cornell](https://www.hort.cornell.edu/fruit/mfruit/gooseberries.html)
+describes cool, moist sites and a short June harvest. [Kentucky's crop
+profile](https://ccd.uky.edu/sites/default/files/2024-11/ccd-cp-006_gooseberries-and-currants.pdf#page=3)
+gives three years to first harvest, four to full production, four to eight
+pounds per mature bush and at least 15 productive years with good care.
+The two-window base interval is already generous for a short harvest.
