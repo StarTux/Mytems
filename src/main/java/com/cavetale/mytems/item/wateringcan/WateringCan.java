@@ -4,6 +4,7 @@ import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.event.block.PlayerChangeBlockEvent;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.farming.crop.PlantWater;
 import com.cavetale.mytems.util.BlockColor;
 import com.cavetale.mytems.util.Json;
 import com.cavetale.mytems.util.Text;
@@ -148,6 +149,10 @@ public final class WateringCan implements Mytem {
             farmland.setMoisture(farmland.getMaximumMoisture());
             new PlayerChangeBlockEvent(player, block, farmland, item).callEvent();
             block.setBlockData(farmland);
+            final Location location = block.getLocation().add(0.5, 1.0, 0.5);
+            block.getWorld().spawnParticle(SPLASH, location, 38, 0.2, 0.2, 0.2, 0.0);
+            return true;
+        } else if (PlantWater.waterCrop(block)) {
             final Location location = block.getLocation().add(0.5, 1.0, 0.5);
             block.getWorld().spawnParticle(SPLASH, location, 38, 0.2, 0.2, 0.2, 0.0);
             return true;

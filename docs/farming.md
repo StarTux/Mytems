@@ -420,7 +420,7 @@ estimates. With manual watering, first harvest takes about 90 watering
 intervals for grapes, 157 for coffee and 108 for tea before rain or
 seasonal interruptions. Reassess establishment costs alongside irrigation.
 
-## Pineapple and pitayas (proposed)
+## Pineapple and pitayas
 
 Use High Spring through High Fall for growth and Hot as the favorite
 climate. These outdoor windows approximate warmth and leave a winter
@@ -430,8 +430,8 @@ cutting as the planting item. The fruit textures represent individual fruit.
 | Variety | Maturity days | Days per pick | First harvest | Water growing → producing | Production window | Picks per season | Fruit per pick | Dormancies |
 | --- | ---: | ---: | ---: | --- | --- | ---: | ---: | ---: |
 | Queen Pineapple | 365 | 150 | 515 | 10 → 7 | Late Spring – High Fall | 1 | 1 | 2 |
-| Red Pitaya | 205 | 65 | 270 | None | Late Spring – Early Fall | 5 | 2–3 | 19 |
-| Yellow Pitaya | 300 | 125 | 425 | None | Late Spring – Early Fall | 3 | 2–3 | 19 |
+| Red Pitaya | 205 | 65 | 270 | 14 → 7 | Late Spring – Early Fall | 5 | 2–3 | 19 |
+| Yellow Pitaya | 300 | 125 | 425 | 14 → 7 | Late Spring – Early Fall | 3 | 2–3 | 19 |
 
 **Queen Pineapple.** [Assam's horticulture guide](https://diragri.assam.gov.in/sites/default/files/swf_utility_folder/departments/diragri_medhassu_in_oid_4/portlet/level_2/11%28A%29.1.pdf#page=2)
 covers Queen, Kew and Mauritius. Established planting material can flower
@@ -466,15 +466,18 @@ Use 20 growing seasons as a provisional lifespan. Five red and three
 yellow batches occupy 325 and 375 active days respectively. The smaller
 yellow cap reflects slower sequential production in the game. Batch
 sizes are estimates for the compact models. Keep sand, red sand,
-daylight, two blocks of clearance and no manual watering. Real pitayas
+daylight and two blocks of clearance. Water every 14 growth days during
+establishment and every seven during production. Real pitayas
 need drainage and can benefit from irrigation. Their brief night bloom
 and dependence on cross-pollination in some varieties suggest a future
 bonus for compatible neighbors.
 
-**Implementation notes.** PitayaRules currently shares one season for
-growth and production. Expose optional production rules on seasonal crops
-so pitayas can use the same window checks, inspection and harvest limits
-as farmland crops. Keep soil and water handling separate. With eight
+**Water storage.** Farmland uses native moisture. Planted sand holds one
+drink in the crop root's `WATERED` tag. The watering can and local rain
+can fill it. Green Thumb reports water availability. Only a successful
+watering-can use produces splash feedback. There are no recurring effects.
+
+**Models.** With eight
 models, the existing age formula returns pineapple to index 4, red pitaya
 to 5 and yellow pitaya to 4 after a pick. The resource pack shows the
 ripe fruit at index 7. Check the transition on Paper before changing the

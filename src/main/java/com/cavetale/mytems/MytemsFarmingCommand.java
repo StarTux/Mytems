@@ -15,8 +15,8 @@ import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.crop.CropBlock;
 import com.cavetale.mytems.farming.crop.CropProgress;
-import com.cavetale.mytems.farming.crop.FarmlandRules;
-import com.cavetale.mytems.farming.crop.FarmlandWater;
+import com.cavetale.mytems.farming.crop.SeasonalCropRules;
+import com.cavetale.mytems.farming.crop.PlantWater;
 import com.cavetale.mytems.farming.season.SeasonCalendar;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
@@ -245,12 +245,12 @@ public final class MytemsFarmingCommand {
         if (placement == null) {
             throw new CommandWarn("No block entry at " + Vec3i.of(block));
         }
-        if (!(placement.type().behavior() instanceof CropBlock crop) || !(crop.getRules() instanceof FarmlandRules rules)) {
-            throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
+        if (!(placement.type().behavior() instanceof CropBlock crop) || !(crop.getRules() instanceof SeasonalCropRules rules)) {
+            throw new CommandWarn("No seasonal crop at " + Vec3i.of(block) + ": " + placement.type().id());
         }
         if (GrowthLock.isLocked(placement)) throw new CommandWarn("Plant growth is locked.");
         final PlacedBlock root = PlacedBlock.at(placement.root());
-        if (root == null) throw new CommandWarn("No farmland root.");
+        if (root == null) throw new CommandWarn("No crop root.");
         final Instant now = Instant.now();
         final SeasonCycle.Window season = Farming.seasons().current(now);
         if (season == null) throw new CommandWarn("Waiting for the farming season.");
@@ -258,7 +258,7 @@ public final class MytemsFarmingCommand {
         final int days = progress.wateringDays(progress.phase(Climate.of(root.block()), season.season()));
         if (days == 0) throw new CommandWarn("This plant needs no water right now.");
         root.editTag(tag -> {
-                final Instant inst = now.minus(FarmlandWater.drinkInterval(days));
+                final Instant inst = now.minus(PlantWater.drinkInterval(days));
                 FarmingKeys.LAST_DRINK.setInstant(tag, inst);
                 player.sendMessage(textOfChildren(text("Last drink was set to ", YELLOW),
                                                   text("" + inst, WHITE),

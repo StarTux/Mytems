@@ -11,7 +11,6 @@ import java.time.Duration;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.type.Farmland;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.persistence.PersistentDataContainer;
 
@@ -32,8 +31,8 @@ public final class CropTick {
     void run() {
         block = placement.block();
         newStage = oldStage;
-        if (plant.getRules() instanceof FarmlandRules) {
-            raining = FarmlandWater.isRaining(block, placement.getCustomData(ItemDisplay.class));
+        if (plant.getRules() instanceof SeasonalCropRules seasonal && seasonal.needsWater()) {
+            raining = PlantWater.isRaining(block, placement.getCustomData(ItemDisplay.class));
         }
         final PersistentDataContainer tag = placement.editTag(this::update);
         if (newStage != oldStage) {
@@ -84,13 +83,13 @@ public final class CropTick {
         final int water = progress.wateringDays(phase);
         // Credit the completed day under the old phase before deciding whether to drink.
         final boolean ready = suitable && GrowthClock.due(tag, now) && hasSupplies(tag, phase, water);
-        final boolean grew = ready && (water == 0 || FarmlandWater.coversDay(tag, water)) && grow(progress);
+        final boolean grew = ready && (water == 0 || PlantWater.coversDay(tag, water)) && grow(progress);
         final CropPhase next = grew ? progress.phase(climate, window) : phase;
         if (!next.active()) return stopClock(tag) || grew;
         final int nextWater = progress.wateringDays(next);
         final Instant through = grew ? FarmingKeys.GROWTH_START.getInstant(tag) : now;
         final boolean drank = nextWater > 0
-            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, through, now, nextWater, raining);
+            && PlantWater.drink(block, block.getBlockData(), tag, through, now, nextWater, raining);
         if (!suitable || !hasSupplies(tag, next, nextWater)) return stopClock(tag) || grew || drank;
         if (!FarmingKeys.GROWTH_START.has(tag) || (!grew && (ready || drank))) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);

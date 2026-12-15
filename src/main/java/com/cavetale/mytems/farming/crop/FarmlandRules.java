@@ -1,10 +1,8 @@
 package com.cavetale.mytems.farming.crop;
 
-import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.HarvestYield;
 import com.cavetale.mytems.farming.PlantLore;
 import com.cavetale.mytems.farming.season.GrowingSeason;
-import com.cavetale.mytems.farming.season.SeasonWindow;
 import org.bukkit.Material;
 
 public record FarmlandRules(GrowingSeason growingSeason, int wateringDays,
@@ -13,15 +11,7 @@ public record FarmlandRules(GrowingSeason growingSeason, int wateringDays,
         if (wateringDays < 1 || maturityDays < 1) {
             throw new IllegalArgumentException("Invalid farmland growth rules");
         }
-        if (production != null && !production.season().equals(growingSeason)) {
-            for (final Climate climate : Climate.values()) {
-                for (final SeasonWindow window : SeasonWindow.values()) {
-                    if (production.season().allows(climate, window) && !growingSeason.allows(climate, window)) {
-                        throw new IllegalArgumentException("Production outside growing season");
-                    }
-                }
-            }
-        }
+        SeasonalCropRules.validateProduction(growingSeason, production);
     }
 
     public FarmlandRules(final GrowingSeason season, final int wateringDays, final int growthDays, final HarvestYield yield) {
@@ -44,11 +34,6 @@ public record FarmlandRules(GrowingSeason growingSeason, int wateringDays,
     @Override
     public int regrowthDays() {
         return production == null ? 0 : production.days();
-    }
-
-    @Override
-    public int maxHarvests() {
-        return production == null ? 1 : production.maxHarvests();
     }
 
     @Override

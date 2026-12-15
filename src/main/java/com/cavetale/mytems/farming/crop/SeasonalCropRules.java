@@ -10,6 +10,31 @@ public sealed interface SeasonalCropRules extends CropRules permits FarmlandRule
     GrowingSeason growingSeason();
     boolean allowsLight(int sky, int block);
 
+    default CropProductionRules production() {
+        return null;
+    }
+
+    default boolean needsWater() {
+        return wateringDays() > 0 || (production() != null && production().wateringDays() > 0);
+    }
+
+    @Override
+    default int maxHarvests() {
+        return production() != null ? production().maxHarvests() : doesRegrow() ? CropProductionRules.UNLIMITED : 1;
+    }
+
+    static void validateProduction(final GrowingSeason growingSeason, final CropProductionRules production) {
+        if (production != null && !production.season().equals(growingSeason)) {
+            for (final Climate climate : Climate.values()) {
+                for (final SeasonWindow window : SeasonWindow.values()) {
+                    if (production.season().allows(climate, window) && !growingSeason.allows(climate, window)) {
+                        throw new IllegalArgumentException("Production outside growing season");
+                    }
+                }
+            }
+        }
+    }
+
     default CropLifetime lifetime() {
         return CropLifetime.PERENNIAL;
     }

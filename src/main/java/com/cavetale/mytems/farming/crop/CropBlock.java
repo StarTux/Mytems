@@ -267,7 +267,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
     }
 
     boolean skippedProductionGap(final PersistentDataContainer tag, final Climate climate, final Instant now) {
-        return rules instanceof FarmlandRules field && field.production() != null
+        return rules instanceof SeasonalCropRules field && field.production() != null
             && !field.production().season().equals(field.growingSeason()) && FarmingKeys.LAST_SEASON_CHECK.has(tag)
             && Farming.seasons().endedAfter(FarmingKeys.LAST_SEASON_CHECK.getInstant(tag), now,
                                            window -> !field.production().season().allows(climate, window));

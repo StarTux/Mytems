@@ -28,7 +28,7 @@ public record CropProgress(CropRules rules, PersistentDataContainer tag) {
     }
 
     public boolean inProductionSeason(final Climate climate, final SeasonWindow window) {
-        return !(rules instanceof FarmlandRules field) || field.production() == null
+        return !(rules instanceof SeasonalCropRules field) || field.production() == null
             || field.production().season().allows(climate, window);
     }
 
@@ -41,10 +41,10 @@ public record CropProgress(CropRules rules, PersistentDataContainer tag) {
     }
 
     public int wateringDays(final CropPhase phase) {
-        if (!(rules instanceof FarmlandRules field)) return 0;
+        if (!(rules instanceof SeasonalCropRules field)) return 0;
         return switch (phase) {
         case GROWING -> field.wateringDays();
-        case FRUITING -> field.production().wateringDays();
+        case FRUITING -> field.production() == null ? field.wateringDays() : field.production().wateringDays();
         default -> 0;
         };
     }

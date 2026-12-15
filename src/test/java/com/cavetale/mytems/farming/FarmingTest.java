@@ -9,7 +9,7 @@ import com.cavetale.mytems.farming.crop.CropTick;
 import com.cavetale.mytems.farming.crop.DragonbloomRules;
 import com.cavetale.mytems.farming.crop.EndStoneRules;
 import com.cavetale.mytems.farming.crop.FarmlandRules;
-import com.cavetale.mytems.farming.crop.FarmlandWater;
+import com.cavetale.mytems.farming.crop.PlantWater;
 import com.cavetale.mytems.farming.crop.MushroomRules;
 import com.cavetale.mytems.farming.crop.PitayaRules;
 import com.cavetale.mytems.farming.crop.SeasonalCropRules;
@@ -41,9 +41,9 @@ public final class FarmingTest {
     @Test
     public void growthAndWateringUseMinecraftDays() {
         assertEquals(Duration.ofMinutes(20), CropTick.GROWTH_DAY);
-        assertEquals(Duration.ofMinutes(20), FarmlandWater.drinkInterval(1));
-        assertEquals(Duration.ofMinutes(60), FarmlandWater.drinkInterval(3));
-        assertEquals(Duration.ofMinutes(140), FarmlandWater.drinkInterval(7));
+        assertEquals(Duration.ofMinutes(20), PlantWater.drinkInterval(1));
+        assertEquals(Duration.ofMinutes(60), PlantWater.drinkInterval(3));
+        assertEquals(Duration.ofMinutes(140), PlantWater.drinkInterval(7));
         assertEquals("1 day", PlantLore.growthTime(1));
         assertEquals("2 days", PlantLore.growthTime(2));
     }
@@ -136,9 +136,13 @@ public final class FarmingTest {
     }
 
     @Test
-    public void pitayasGrowOnSandWithoutWater() {
+    public void pitayasGrowOnWateredSand() {
         for (PlantVariety variety : EnumSet.of(PlantVariety.RED_PITAYA, PlantVariety.YELLOW_PITAYA)) {
             final PitayaRules rules = (PitayaRules) variety.getRules();
+            assertEquals(14, rules.wateringDays());
+            assertEquals(7, rules.production().wateringDays());
+            assertEquals(variety == PlantVariety.RED_PITAYA ? 270 : 425, rules.growthDays());
+            assertEquals(variety == PlantVariety.RED_PITAYA ? 5 : 3, rules.maxHarvests());
             assertTrue(rules.accepts(Material.SAND));
             assertTrue(rules.accepts(Material.RED_SAND));
             assertFalse(rules.accepts(Material.FARMLAND));

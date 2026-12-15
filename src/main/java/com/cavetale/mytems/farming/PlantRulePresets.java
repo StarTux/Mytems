@@ -81,9 +81,10 @@ final class PlantRulePresets {
         new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 7,
         105, new HarvestYield(1, 1));
 
-    static final FarmlandRules PINEAPPLE = FarmlandRules.repeating(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 3,
-        90, 30, CropProductionRules.UNLIMITED, PERENNIAL, new HarvestYield(1, 1));
+    static final FarmlandRules PINEAPPLE = new FarmlandRules(
+        new GrowingSeason(HIGH_SPRING, HIGH_FALL, HOT), 10, 365,
+        new CropProductionRules(new GrowingSeason(LATE_SPRING, HIGH_FALL, HOT), 150, 7, 1),
+        new CropLifetime(2), new HarvestYield(1, 1));
 
     static final FarmlandRules RED_POTATO = new FarmlandRules(
         new GrowingSeason(HIGH_SPRING, HIGH_SUMMER, TEMPERATE), 3,
@@ -154,9 +155,15 @@ final class PlantRulePresets {
         new GrowingSeason(EARLY_SPRING, LATE_SUMMER, HOT), 1,
         24, 6, CropProductionRules.UNLIMITED, ANNUAL, new HarvestYield(2, 4));
 
-    static final PitayaRules PITAYA = new PitayaRules(
-        new GrowingSeason(HIGH_SPRING, LATE_SUMMER, HOT),
-        84, 12, new HarvestYield(1, 3));
+    static final PitayaRules RED_PITAYA = new PitayaRules(
+        new GrowingSeason(HIGH_SPRING, HIGH_FALL, HOT), 14, 205,
+        new CropProductionRules(new GrowingSeason(LATE_SPRING, EARLY_FALL, HOT), 65, 7, 5),
+        new CropLifetime(19), new HarvestYield(2, 3));
+
+    static final PitayaRules YELLOW_PITAYA = new PitayaRules(
+        new GrowingSeason(HIGH_SPRING, HIGH_FALL, HOT), 14, 300,
+        new CropProductionRules(new GrowingSeason(LATE_SPRING, EARLY_FALL, HOT), 125, 7, 3),
+        new CropLifetime(19), new HarvestYield(2, 3));
 
     static final FarmlandRules CONCORD_GRAPE = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 7, 630,

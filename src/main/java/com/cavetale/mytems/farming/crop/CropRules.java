@@ -15,6 +15,10 @@ public sealed interface CropRules extends PlantRules
     String plantingProblem(Block soil, Instant now);
     String growthProblem(Block soil);
 
+    default int wateringDays() {
+        return 0;
+    }
+
     default int emittedLight(final int stage) {
         return 0;
     }

@@ -5,7 +5,7 @@ import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.GrowthClock;
-import com.cavetale.mytems.farming.crop.FarmlandWater;
+import com.cavetale.mytems.farming.crop.PlantWater;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import java.time.Instant;
@@ -33,7 +33,7 @@ final class TreeSapling {
     private final TreeCanopy canopy;
 
     static boolean completedDay(final PersistentDataContainer tag, final Instant now) {
-        return GrowthClock.due(tag, now) && FarmlandWater.coversDay(tag, WATERING_DAYS);
+        return GrowthClock.due(tag, now) && PlantWater.coversDay(tag, WATERING_DAYS);
     }
 
     void advance(final PlacedBlock placement, final Part root, final Farmland farmland,
@@ -52,8 +52,8 @@ final class TreeSapling {
         final boolean completed = suitable && continuousSeason && completedDay(tag, now);
         final Instant through = completed && !forced ? GrowthClock.advance(tag, now) : now;
         final PersistentDataContainer updated = placement.editTag(writable -> {
-                final boolean drank = inSeason && FarmlandWater.drink(soil, farmland, writable, through, now, WATERING_DAYS,
-                                                                     FarmlandWater.isRaining(soil, null));
+                final boolean drank = inSeason && PlantWater.drink(soil, farmland, writable, through, now, WATERING_DAYS,
+                                                                     PlantWater.isRaining(soil, null));
                 final boolean growing = suitable && FarmingKeys.HYDRATED.getBoolean(writable);
                 if (growing == FarmingKeys.GROWTH_START.has(writable) && (!growing || (continuousSeason && !drank))) return drank;
                 if (growing) FarmingKeys.GROWTH_START.setInstant(writable, now);

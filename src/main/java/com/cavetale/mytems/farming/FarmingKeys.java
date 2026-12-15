@@ -23,6 +23,7 @@ public enum FarmingKeys {
     NEXT_FRUIT_ATTEMPT,
     HIBERNATING,
     HYDRATED,
+    WATERED,
     LAST_DRINK,
     NO_WATER_RESERVE,
     LAST_SEASON_CHECK,

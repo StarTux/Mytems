@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.block.Block;
-import org.bukkit.block.data.type.Farmland;
 import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
@@ -47,8 +46,8 @@ final class CropInspection {
             lines.add("Off-seasons survived " + FarmingKeys.DORMANCIES.getInt(tag, 0) + "/" + lifetime.maxDormancies());
         }
         final CropPhase phase = progress.phase(climate, season.season());
-        if (rules instanceof FarmlandRules field && field.production() != null) {
-            lines.add("Local production season: " + field.production().season().describe(climate));
+        if (seasonal.production() != null) {
+            lines.add("Local production season: " + seasonal.production().season().describe(climate));
             if (rules.maxHarvests() != CropProductionRules.UNLIMITED) {
                 lines.add("Harvests this season " + progress.harvests() + "/" + rules.maxHarvests());
             }
@@ -83,16 +82,13 @@ final class CropInspection {
             lines.add("Waiting for the next seasonal update.");
             return lines;
         }
-        if (rules instanceof PitayaRules pitaya) {
-            lines.add(pitaya.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight");
-        }
-        if (rules instanceof FarmlandRules field && soil.getBlockData() instanceof Farmland farmland) {
+        if (seasonal.needsWater()) {
             final int water = progress.wateringDays(phase);
             final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
-                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(FarmlandWater.drinkInterval(water)));
-            final boolean watered = farmland.getMoisture() == farmland.getMaximumMoisture();
+                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(PlantWater.drinkInterval(water)));
+            final boolean watered = PlantWater.hasWater(soil.getBlockData(), tag);
             lines.add((water == 0 ? "No water required" : hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · "
-                      + (field.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight"));
+                      + (seasonal.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight"));
         }
         final int next = plant.stageForAge(soil, progress.age() + progress.fruitAge() + 1);
         if (next != stage && !plant.getStages().get(next).canPlace(soil)) lines.add("The next stage needs more room.");
