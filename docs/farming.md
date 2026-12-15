@@ -419,3 +419,63 @@ The coffee and tea water intervals, yield caps and lifespans are game
 estimates. With manual watering, first harvest takes about 90 watering
 intervals for grapes, 157 for coffee and 108 for tea before rain or
 seasonal interruptions. Reassess establishment costs alongside irrigation.
+
+## Pineapple and pitayas (proposed)
+
+Use High Spring through High Fall for growth and Hot as the favorite
+climate. These outdoor windows approximate warmth and leave a winter
+break for harvest counters. Count a pineapple sucker or rooted cactus
+cutting as the planting item. The fruit textures represent individual fruit.
+
+| Variety | Maturity days | Days per pick | First harvest | Water growing → producing | Production window | Picks per season | Fruit per pick | Dormancies |
+| --- | ---: | ---: | ---: | --- | --- | ---: | ---: | ---: |
+| Queen Pineapple | 365 | 150 | 515 | 10 → 7 | Late Spring – High Fall | 1 | 1 | 2 |
+| Red Pitaya | 205 | 65 | 270 | None | Late Spring – Early Fall | 5 | 2–3 | 19 |
+| Yellow Pitaya | 300 | 125 | 425 | None | Late Spring – Early Fall | 3 | 2–3 | 19 |
+
+**Queen Pineapple.** [Assam's horticulture guide](https://diragri.assam.gov.in/sites/default/files/swf_utility_folder/departments/diragri_medhassu_in_oid_4/portlet/level_2/11%28A%29.1.pdf#page=2)
+covers Queen, Kew and Mauritius. Established planting material can flower
+after 12 months, versus 19–20 months for crowns. Allow another five months
+to ripen. [Florida Extension](https://gardeningsolutions.ifas.ufl.edu/plants/edibles/fruits/pineapple/)
+reports a wider 18–32 months from planting, drought tolerance and weekly
+watering on sandy ground. Assam suggests fortnightly irrigation in long
+droughts. The two watering intervals are game estimates.
+
+A pineapple rosette fruits once. A side shoot can replace it on the same
+plot. Assam describes a main crop plus two such follow-up crops (ratoons).
+[Hawaii's production guide](https://www3.ctahr.hawaii.edu/tpss/research_extension/rxsoil/pineapple.htm)
+gives roughly another year for the second crop. Represent the whole clump
+with one pick per growing season and two dormancies. That permits at most
+three fruit. Missing the first season costs a pick because dormancy counts
+during establishment. A future alternative could drop plantable shoots
+and retire the spent rosette.
+
+**Pitayas.** [Florida Extension](https://ask.ifas.ufl.edu/publication/HS303)
+reports that many cuttings fruit in six to nine months. Use nine months
+for Red. Treat Yellow as Selenicereus megalanthus. A [review of yellow
+pitahaya, section 4](https://www.mdpi.com/2304-8158/14/2/202)
+reports about 14 months from transplanting to bearing and compares full
+fruit development cycles of 60–70 days for red and 125 for yellow.
+The maturity days above are the remainder after subtracting one cycle.
+Post-pollination timing alone can be shorter. In nature, overlapping
+flowers and fruit allow multiple batches to develop at once.
+
+[Kerala's Farm Information Bureau](https://www.fibkerala.gov.in/sites/default/files/inline-files/KKE%20%202023%20DECEMBER.pdf#page=46)
+describes four to six cycles a year and a 25-year economic life.
+Use 20 growing seasons as a provisional lifespan. Five red and three
+yellow batches occupy 325 and 375 active days respectively. The smaller
+yellow cap reflects slower sequential production in the game. Batch
+sizes are estimates for the compact models. Keep sand, red sand,
+daylight, two blocks of clearance and no manual watering. Real pitayas
+need drainage and can benefit from irrigation. Their brief night bloom
+and dependence on cross-pollination in some varieties suggest a future
+bonus for compatible neighbors.
+
+**Implementation notes.** PitayaRules currently shares one season for
+growth and production. Expose optional production rules on seasonal crops
+so pitayas can use the same window checks, inspection and harvest limits
+as farmland crops. Keep soil and water handling separate. With eight
+models, the existing age formula returns pineapple to index 4, red pitaya
+to 5 and yellow pitaya to 4 after a pick. The resource pack shows the
+ripe fruit at index 7. Check the transition on Paper before changing the
+display logic.
