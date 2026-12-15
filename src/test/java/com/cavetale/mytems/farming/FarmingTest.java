@@ -73,18 +73,16 @@ public final class FarmingTest {
 
     @Test
     public void perennialLifetimeIsIndependentOfHarvestCount() {
-        final CropLifetime lifetime = new CropLifetime(5, 2);
+        final CropLifetime lifetime = new CropLifetime(2);
         assertTrue(lifetime.limitedPerennial());
         assertTrue(lifetime.canSurviveDormancy(1));
         assertFalse(lifetime.canSurviveDormancy(2));
-        assertTrue(lifetime.canRegrow(4));
-        assertFalse(lifetime.canRegrow(5));
         assertFalse(CropLifetime.ANNUAL.canSurviveDormancy(0));
         assertTrue(CropLifetime.PERENNIAL.canSurviveDormancy(100));
     }
 
     @Test
-    public void limitedHarvestsCountOnlyRegrowths() {
+    public void seasonalHarvestsIncludeFirstPick() {
         final Map<PlantVariety, Integer> harvests = Map.of(PlantVariety.GREEN_CABBAGE, 2,
                                                            PlantVariety.GARDEN_CUCUMBER, 5,
                                                            PlantVariety.GREEN_SQUASH, 8,
@@ -92,12 +90,11 @@ public final class FarmingTest {
         harvests.forEach((variety, count) -> {
             final FarmlandRules rules = (FarmlandRules) variety.getRules();
             assertTrue(rules.doesRegrow());
-            assertTrue(rules.lifetime().canRegrow(count - 2));
-            assertFalse(rules.lifetime().canRegrow(count - 1));
+            assertEquals(count.intValue(), rules.maxHarvests());
         });
         assertFalse(PlantRulePresets.LETTUCE.doesRegrow());
         assertTrue(PlantRulePresets.PINEAPPLE.doesRegrow());
-        assertTrue(PlantRulePresets.FALSE_PICKLE.lifetime().canRegrow(1));
+        assertTrue(PlantRulePresets.FALSE_PICKLE.maxHarvests() > 1);
     }
 
     @Test

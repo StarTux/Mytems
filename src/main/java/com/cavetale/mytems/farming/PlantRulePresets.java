@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.farming.crop.CropLifetime;
+import com.cavetale.mytems.farming.crop.CropProductionRules;
 import com.cavetale.mytems.farming.crop.DragonbloomRules;
 import com.cavetale.mytems.farming.crop.EndStoneRules;
 import com.cavetale.mytems.farming.crop.FarmlandRules;
@@ -42,172 +43,176 @@ final class PlantRulePresets {
 
     static final FarmlandRules RED_GARDEN_BEET = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 3,
-        60, 0, ANNUAL, new HarvestYield(1, 1));
+        60, new HarvestYield(1, 1));
 
     static final FarmlandRules SUGAR_BEET = new FarmlandRules(
         new GrowingSeason(HIGH_SPRING, LATE_FALL, TEMPERATE), 7,
-        180, 0, ANNUAL, new HarvestYield(1, 1));
+        180, new HarvestYield(1, 1));
 
-    static final FarmlandRules CABBAGE = new FarmlandRules(
+    static final FarmlandRules CABBAGE = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 4,
-        100, 35, new CropLifetime(1, 0), new HarvestYield(1, 1));
+        100, 35, 2, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules IMPERATOR_CARROT = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 4,
-        75, 0, ANNUAL, new HarvestYield(1, 1));
+        75, new HarvestYield(1, 1));
 
     static final FarmlandRules PURPLE_CARROT = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 4,
-        70, 0, ANNUAL, new HarvestYield(1, 1));
+        70, new HarvestYield(1, 1));
 
     static final FarmlandRules GARLIC = new FarmlandRules(
         new GrowingSeason(HIGH_FALL, HIGH_SUMMER, TEMPERATE), 7,
-        260, 0, ANNUAL, new HarvestYield(1, 1));
+        260, new HarvestYield(1, 1));
 
     static final FarmlandRules LEEK = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 7,
-        100, 0, ANNUAL, new HarvestYield(1, 1));
+        100, new HarvestYield(1, 1));
 
     static final FarmlandRules LETTUCE = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 2,
-        70, 0, ANNUAL, new HarvestYield(1, 1));
+        70, new HarvestYield(1, 1));
 
     static final FarmlandRules ONION = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, EARLY_FALL, TEMPERATE), 5,
-        110, 0, ANNUAL, new HarvestYield(1, 1));
+        110, new HarvestYield(1, 1));
 
     static final FarmlandRules PARSNIP = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 7,
-        105, 0, ANNUAL, new HarvestYield(1, 1));
+        105, new HarvestYield(1, 1));
 
-    static final FarmlandRules PINEAPPLE = new FarmlandRules(
+    static final FarmlandRules PINEAPPLE = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 3,
-        90, 30, PERENNIAL, new HarvestYield(1, 1));
+        90, 30, CropProductionRules.UNLIMITED, PERENNIAL, new HarvestYield(1, 1));
 
     static final FarmlandRules RED_POTATO = new FarmlandRules(
         new GrowingSeason(HIGH_SPRING, HIGH_SUMMER, TEMPERATE), 3,
-        70, 0, ANNUAL, new HarvestYield(6, 10));
+        70, new HarvestYield(6, 10));
 
     static final FarmlandRules RUSSET_POTATO = new FarmlandRules(
         new GrowingSeason(HIGH_SPRING, EARLY_FALL, TEMPERATE), 3,
-        120, 0, ANNUAL, new HarvestYield(6, 10));
+        120, new HarvestYield(6, 10));
 
     static final FarmlandRules SWEET_POTATO = new FarmlandRules(
         new GrowingSeason(LATE_SPRING, EARLY_FALL, HOT), 7,
-        100, 0, ANNUAL, new HarvestYield(3, 5));
+        100, new HarvestYield(3, 5));
 
     static final FarmlandRules RADISH = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 3,
-        25, 0, ANNUAL, new HarvestYield(1, 1));
+        25, new HarvestYield(1, 1));
 
     static final FarmlandRules SWEET_CORN = new FarmlandRules(
         new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 4,
-        80, 0, ANNUAL, new HarvestYield(1, 2));
+        80, new HarvestYield(1, 2));
 
     static final FarmlandRules DENT_CORN = new FarmlandRules(
         new GrowingSeason(LATE_SPRING, HIGH_FALL, HOT), 4,
-        115, 0, ANNUAL, new HarvestYield(1, 1));
+        115, new HarvestYield(1, 1));
 
     static final FarmlandRules BLUE_POPCORN = new FarmlandRules(
         new GrowingSeason(LATE_SPRING, HIGH_FALL, HOT), 4,
-        125, 0, ANNUAL, new HarvestYield(3, 4));
+        125, new HarvestYield(3, 4));
 
     static final FarmlandRules OAT = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, HIGH_SUMMER, COOL), 6,
-        88, 0, ANNUAL, new HarvestYield(1, 1));
+        88, new HarvestYield(1, 1));
 
     static final FarmlandRules WHEAT = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, LATE_SUMMER, TEMPERATE), 7,
-        95, 0, ANNUAL, new HarvestYield(1, 1));
+        95, new HarvestYield(1, 1));
 
     static final FarmlandRules PUMPKIN = new FarmlandRules(
         new GrowingSeason(LATE_SPRING, HIGH_FALL, HOT), 7,
-        100, 0, ANNUAL, new HarvestYield(4, 5));
+        100, new HarvestYield(4, 5));
 
-    static final FarmlandRules SQUASH = new FarmlandRules(
+    static final FarmlandRules SQUASH = FarmlandRules.repeating(
         new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 4,
-        55, 3, new CropLifetime(7, 0), new HarvestYield(1, 2));
+        55, 3, 8, ANNUAL, new HarvestYield(1, 2));
 
     static final FarmlandRules CANTALOUPE = new FarmlandRules(
         new GrowingSeason(EARLY_SUMMER, EARLY_FALL, HOT), 5,
-        85, 0, ANNUAL, new HarvestYield(3, 4));
+        85, new HarvestYield(3, 4));
 
     static final FarmlandRules WATERMELON = new FarmlandRules(
         new GrowingSeason(EARLY_SUMMER, EARLY_FALL, HOT), 7,
-        90, 0, ANNUAL, new HarvestYield(2, 3));
+        90, new HarvestYield(2, 3));
 
     static final FarmlandRules HONEYDEW = new FarmlandRules(
         new GrowingSeason(EARLY_SUMMER, EARLY_FALL, HOT), 7,
-        90, 0, ANNUAL, new HarvestYield(3, 4));
+        90, new HarvestYield(3, 4));
 
     static final FarmlandRules RICE = new FarmlandRules(
         new GrowingSeason(LATE_SPRING, EARLY_FALL, HOT), 2,
-        115, 0, ANNUAL, new HarvestYield(1, 1));
+        115, new HarvestYield(1, 1));
 
 
-    static final FarmlandRules CUCUMBER = new FarmlandRules(
+    static final FarmlandRules CUCUMBER = FarmlandRules.repeating(
         new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 3,
-        60, 5, new CropLifetime(4, 0), new HarvestYield(2, 3));
+        60, 5, 5, ANNUAL, new HarvestYield(2, 3));
 
-    static final FarmlandRules FALSE_PICKLE = new FarmlandRules(
+    static final FarmlandRules FALSE_PICKLE = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SPRING, LATE_SUMMER, HOT), 1,
-        24, 6, ANNUAL, new HarvestYield(2, 4));
+        24, 6, CropProductionRules.UNLIMITED, ANNUAL, new HarvestYield(2, 4));
 
     static final PitayaRules PITAYA = new PitayaRules(
         new GrowingSeason(HIGH_SPRING, LATE_SUMMER, HOT),
         84, 12, new HarvestYield(1, 3));
 
-    static final FarmlandRules GRAPE = new FarmlandRules(
+    static final FarmlandRules GRAPE = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SPRING, LATE_FALL, HOT), 3,
-        48, 12, PERENNIAL, new HarvestYield(3, 5));
+        48, 12, CropProductionRules.UNLIMITED, PERENNIAL, new HarvestYield(3, 5));
 
     static final FarmlandRules BLACKBERRY = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, TEMPERATE), 3,
-        30, 14, PERENNIAL, new HarvestYield(5, 10));
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 5, 351,
+        new CropProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, TEMPERATE), 14, 10, 6),
+        new CropLifetime(7), new HarvestYield(6, 10));
 
     static final FarmlandRules BLUEBERRY = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, COOL), 3,
-        90, 14, PERENNIAL, new HarvestYield(5, 10));
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 4, 716,
+        new CropProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, COOL), 14, 7, 6),
+        new CropLifetime(29), new HarvestYield(4, 6));
 
-    static final FarmlandRules COFFEE = new FarmlandRules(
+    static final FarmlandRules COFFEE = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 7,
-        180, 30, PERENNIAL, new HarvestYield(10, 15));
+        180, 30, CropProductionRules.UNLIMITED, PERENNIAL, new HarvestYield(10, 15));
 
-    static final FarmlandRules EGGPLANT = new FarmlandRules(
+    static final FarmlandRules EGGPLANT = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 4,
-        110, 10, new CropLifetime(4, 0), new HarvestYield(1, 1));
+        110, 10, 5, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules GOOSEBERRY = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, COOL), 3,
-        30, 14, PERENNIAL, new HarvestYield(5, 10));
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 5, 1085,
+        new CropProductionRules(new GrowingSeason(LATE_SPRING, EARLY_SUMMER, COOL), 10, 10, 4),
+        new CropLifetime(14), new HarvestYield(8, 12));
 
-    static final FarmlandRules PEPPER = new FarmlandRules(
+    static final FarmlandRules PEPPER = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 4,
-        125, 7, new CropLifetime(5, 0), new HarvestYield(3, 5));
+        125, 7, 6, ANNUAL, new HarvestYield(3, 5));
 
-    static final FarmlandRules PIRI_PEPPER = new FarmlandRules(
+    static final FarmlandRules PIRI_PEPPER = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 4,
-        165, 7, new CropLifetime(7, 0), new HarvestYield(5, 8));
+        165, 7, 8, ANNUAL, new HarvestYield(5, 8));
 
-    static final FarmlandRules BELL_PEPPER = new FarmlandRules(
+    static final FarmlandRules BELL_PEPPER = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 4,
-        115, 14, new CropLifetime(3, 0), new HarvestYield(1, 2));
+        115, 14, 4, ANNUAL, new HarvestYield(1, 2));
 
     static final FarmlandRules RASPBERRY = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, TEMPERATE), 3,
-        30, 14, PERENNIAL, new HarvestYield(5, 10));
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 4, 140,
+        new CropProductionRules(new GrowingSeason(HIGH_SUMMER, HIGH_FALL, TEMPERATE), 10, 7, 6),
+        new CropLifetime(9), new HarvestYield(6, 10));
 
-    static final FarmlandRules STRAWBERRY = new FarmlandRules(
-        new GrowingSeason(EARLY_SPRING, LATE_SUMMER, TEMPERATE), 3,
-        30, 7, PERENNIAL, new HarvestYield(3, 8));
+    static final FarmlandRules STRAWBERRY = FarmlandRules.repeating(
+        new GrowingSeason(EARLY_SPRING, EARLY_SUMMER, TEMPERATE), 3,
+        180, 7, 6, ANNUAL, new HarvestYield(3, 5));
 
-    static final FarmlandRules TEA = new FarmlandRules(
+    static final FarmlandRules TEA = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SPRING, LATE_SUMMER, TEMPERATE), 7,
-        180, 30, PERENNIAL, new HarvestYield(10, 10));
+        180, 30, CropProductionRules.UNLIMITED, PERENNIAL, new HarvestYield(10, 10));
 
-    static final FarmlandRules TOMATO = new FarmlandRules(
+    static final FarmlandRules TOMATO = FarmlandRules.repeating(
         new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 5,
-        120, 7, new CropLifetime(5, 0), new HarvestYield(1, 2));
+        120, 7, 6, ANNUAL, new HarvestYield(1, 2));
 
     static final FruitTreeRules APPLE = new FruitTreeRules(FruitTreeProfile.OAK,
         new TreeGrowthRules(new GrowingSeason(HIGH_SPRING, EARLY_FALL, TEMPERATE), 180),

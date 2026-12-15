@@ -7,12 +7,14 @@ import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.GreenThumb;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.crop.CropBlock;
+import com.cavetale.mytems.farming.crop.CropProgress;
 import com.cavetale.mytems.farming.crop.FarmlandRules;
 import com.cavetale.mytems.farming.crop.FarmlandWater;
 import com.cavetale.mytems.farming.season.SeasonCalendar;
@@ -247,8 +249,16 @@ public final class MytemsFarmingCommand {
             throw new CommandWarn("No farmland plant at " + Vec3i.of(block) + ": " + placement.type().id());
         }
         if (GrowthLock.isLocked(placement)) throw new CommandWarn("Plant growth is locked.");
-        placement.editTag(tag -> {
-                final Instant inst = Instant.now().minus(FarmlandWater.drinkInterval(rules.wateringDays()));
+        final PlacedBlock root = PlacedBlock.at(placement.root());
+        if (root == null) throw new CommandWarn("No farmland root.");
+        final Instant now = Instant.now();
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        if (season == null) throw new CommandWarn("Waiting for the farming season.");
+        final CropProgress progress = new CropProgress(rules, root.getTag());
+        final int days = progress.wateringDays(progress.phase(Climate.of(root.block()), season.season()));
+        if (days == 0) throw new CommandWarn("This plant needs no water right now.");
+        root.editTag(tag -> {
+                final Instant inst = now.minus(FarmlandWater.drinkInterval(days));
                 FarmingKeys.LAST_DRINK.setInstant(tag, inst);
                 player.sendMessage(textOfChildren(text("Last drink was set to ", YELLOW),
                                                   text("" + inst, WHITE),

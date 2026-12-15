@@ -19,6 +19,15 @@ public sealed interface CropRules extends PlantRules
         return 0;
     }
 
+    /** The first harvest includes plant growth and one production cycle. */
+    default int maturityDays() {
+        return growthDays() - regrowthDays();
+    }
+
+    default int maxHarvests() {
+        return CropProductionRules.UNLIMITED;
+    }
+
     default boolean doesRegrow() {
         return regrowthDays() > 0;
     }

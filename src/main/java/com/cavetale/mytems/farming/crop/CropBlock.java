@@ -162,7 +162,7 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
     }
 
     boolean isRipe(final PersistentDataContainer tag) {
-        return FarmingKeys.AGE.getInt(tag, 0) >= rules.growthDays();
+        return new CropProgress(rules, tag).ripe();
     }
 
     void replaceStage(final Block block, final int oldIndex, final int newIndex) {
@@ -224,17 +224,13 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
         }
         if (!canHarvest(tag, block, Instant.now())) return;
         final int oldIndex = stageIndex(tag);
-        final int regrowths = FarmingKeys.REGROWTHS.getInt(tag, 0);
-        if (rules.doesRegrow() && (!(rules instanceof SeasonalCropRules seasonal)
-                                   || seasonal.lifetime().canRegrow(regrowths))) {
-            final int newAge = rules.growthDays() - rules.regrowthDays();
-            final int newIndex = stageForAge(block, newAge);
+        final CropProgress progress = new CropProgress(rules, tag);
+        if (progress.survivesHarvest()) {
+            final int newIndex = stageForAge(block, progress.age());
             if (!stages.get(newIndex).canPlace(block)) return;
             blockRegistry().getPlacements().editTag(block, writable -> {
-                    FarmingKeys.REGROWTHS.setInt(writable, regrowths + 1);
-                    FarmingKeys.AGE.setInt(writable, newAge);
+                    new CropProgress(rules, writable).harvest();
                     FarmingKeys.GROWTH_STAGE.setInt(writable, newIndex);
-                    FarmingKeys.GROWTH_START.remove(writable);
                     return true;
                 });
             replaceStage(block, oldIndex, newIndex);
@@ -260,13 +256,21 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
         if (!(rules instanceof SeasonalCropRules seasonal)) return true;
         final Climate climate = Climate.of(block);
         final SeasonCycle.Window season = Farming.seasons().current(now);
-        return season != null && seasonal.canGrow(climate, season.season()) && (seasonal.perennial() || !skippedOffSeason(tag, climate, now));
+        return season != null && new CropProgress(rules, tag).phase(climate, season.season()) == CropPhase.RIPE
+            && !skippedOffSeason(tag, climate, now) && !skippedProductionGap(tag, climate, now);
     }
 
     boolean skippedOffSeason(final PersistentDataContainer tag, final Climate climate, final Instant now) {
         return rules instanceof SeasonalCropRules seasonal && FarmingKeys.LAST_SEASON_CHECK.has(tag)
             && Farming.seasons().endedAfter(FarmingKeys.LAST_SEASON_CHECK.getInstant(tag), now,
                                            window -> !seasonal.canGrow(climate, window));
+    }
+
+    boolean skippedProductionGap(final PersistentDataContainer tag, final Climate climate, final Instant now) {
+        return rules instanceof FarmlandRules field && field.production() != null
+            && !field.production().season().equals(field.growingSeason()) && FarmingKeys.LAST_SEASON_CHECK.has(tag)
+            && Farming.seasons().endedAfter(FarmingKeys.LAST_SEASON_CHECK.getInstant(tag), now,
+                                           window -> !field.production().season().allows(climate, window));
     }
 
     private void dropCrop(final Block block) {

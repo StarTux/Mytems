@@ -20,11 +20,14 @@ final class CropInspection {
         final PersistentDataContainer tag = blockRegistry().getPlacements().getTag(soil);
         if (tag == null) return List.of("The crop is unavailable.");
         final CropRules rules = plant.getRules();
-        final int age = FarmingKeys.AGE.getInt(tag, 0);
+        final CropProgress progress = new CropProgress(rules, tag);
         final int stage = plant.stageIndex(tag);
         final List<String> lines = new ArrayList<>();
         lines.add(plant.getVariety().getDisplayName() + " · Stage " + (stage + 1) + "/" + plant.getStages().size()
-                  + " · " + age + "/" + rules.growthDays() + " growth days");
+                  + " · " + progress.age() + "/" + rules.maturityDays() + " growth days");
+        if (rules.doesRegrow() && progress.mature()) {
+            lines.add("Production " + progress.fruitAge() + "/" + rules.regrowthDays() + " days");
+        }
         if (!(rules instanceof SeasonalCropRules seasonal)) {
             inspectNonseasonal(plant, soil, stage, plant.isRipe(tag), lines);
             return lines;
@@ -43,19 +46,18 @@ final class CropInspection {
         if (lifetime.limitedPerennial()) {
             lines.add("Off-seasons survived " + FarmingKeys.DORMANCIES.getInt(tag, 0) + "/" + lifetime.maxDormancies());
         }
-        if (rules.doesRegrow()) {
-            final int used = FarmingKeys.REGROWTHS.getInt(tag, 0);
-            if (!lifetime.canRegrow(used)) {
-                lines.add("Final harvest. Replant after picking.");
-            } else if (lifetime.maxRegrowths() != CropLifetime.UNLIMITED) {
-                lines.add("Harvests remaining " + (1 + lifetime.maxRegrowths() - used));
+        final CropPhase phase = progress.phase(climate, season.season());
+        if (rules instanceof FarmlandRules field && field.production() != null) {
+            lines.add("Local production season: " + field.production().season().describe(climate));
+            if (rules.maxHarvests() != CropProductionRules.UNLIMITED) {
+                lines.add("Harvests this season " + progress.harvests() + "/" + rules.maxHarvests());
             }
         }
-        plant.getVariety().getFruiting().inspect(tag, stage == plant.getStages().size() - 2, lines);
+        plant.getVariety().getFruiting().inspect(tag, phase == CropPhase.FRUITING, lines);
         lines.add("Local growing season: " + seasonal.growingSeason().describe(climate));
         final boolean growing = seasonal.canGrow(climate, season.season());
         lines.add(climate.getDisplayName() + " · " + season.season().getDisplayName()
-                  + (growing ? " · Growing season" : " · Dormant"));
+                  + " · " + phase);
         final Block above = soil.getRelative(0, 1, 0);
         if (rules instanceof MushroomRules mushroom) {
             final int sky = above.getLightFromSky();
@@ -65,25 +67,34 @@ final class CropInspection {
                       + (mushroom.allowsLight(sky, artificial) ? "" : " · Too bright"));
         }
         if (!growing) return lines;
+        if (phase == CropPhase.EXHAUSTED) {
+            lines.add("Finished producing for this growing season.");
+            return lines;
+        }
+        if (phase == CropPhase.MATURE) {
+            lines.add("Mature · Waiting for the production season.");
+            return lines;
+        }
         if (plant.canHarvest(tag, soil, now)) {
             lines.add(rules.doesRegrow() ? "Ready to harvest with a right-click." : "Ready to harvest with a left-click.");
             return lines;
         }
-        if (!seasonal.perennial() && plant.skippedOffSeason(tag, climate, now)) {
-            lines.add("Growth will restart on the next tick.");
+        if (phase == CropPhase.RIPE || plant.skippedOffSeason(tag, climate, now)) {
+            lines.add("Waiting for the next seasonal update.");
             return lines;
         }
         if (rules instanceof PitayaRules pitaya) {
             lines.add(pitaya.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight");
         }
         if (rules instanceof FarmlandRules field && soil.getBlockData() instanceof Farmland farmland) {
+            final int water = progress.wateringDays(phase);
             final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
-                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(FarmlandWater.drinkInterval(field.wateringDays())));
+                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(FarmlandWater.drinkInterval(water)));
             final boolean watered = farmland.getMoisture() == farmland.getMaximumMoisture();
-            lines.add((hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · "
+            lines.add((water == 0 ? "No water required" : hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · "
                       + (field.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight"));
         }
-        final int next = plant.stageForAge(soil, age + 1);
+        final int next = plant.stageForAge(soil, progress.age() + progress.fruitAge() + 1);
         if (next != stage && !plant.getStages().get(next).canPlace(soil)) lines.add("The next stage needs more room.");
         return lines;
     }

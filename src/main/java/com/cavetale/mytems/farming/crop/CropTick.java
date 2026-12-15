@@ -6,6 +6,7 @@ import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.GrowthClock;
 import com.cavetale.mytems.farming.season.SeasonCycle;
+import com.cavetale.mytems.farming.season.SeasonWindow;
 import java.time.Duration;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -43,89 +44,79 @@ public final class CropTick {
 
     private boolean update(final PersistentDataContainer tag) {
         final CropRules rules = plant.getRules();
-        if (rules instanceof SeasonalCropRules seasonal) return updateSeasonal(tag, seasonal);
-        return !plant.isRipe(tag) && advance(tag, rules.growthProblem(block) == null);
-    }
-
-    private boolean updateSeasonal(final PersistentDataContainer tag, final SeasonalCropRules rules) {
+        final CropProgress progress = new CropProgress(rules, tag);
+        if (!(rules instanceof SeasonalCropRules seasonal)) return advance(progress, null, null);
         final Climate climate = Climate.of(block);
         final SeasonCycle.Window season = Farming.seasons().current(now);
         if (season == null) return false;
-        if (!rules.canGrow(climate, season.season())) {
-            if (FarmingKeys.HIBERNATING.getBoolean(tag)) return false;
+        final boolean hibernating = FarmingKeys.HIBERNATING.getBoolean(tag);
+        if (!seasonal.canGrow(climate, season.season())) {
+            if (hibernating) return false;
             FarmingKeys.HIBERNATING.setBoolean(tag, true);
-            FarmingKeys.GROWTH_START.remove(tag);
-            if (!rules.perennial()) {
-                resetGrowth(tag);
-            }
+            progress.enterDormancy();
+            setStage(tag, plant.stageForAge(block, progress.age()));
             return true;
         }
 
-        final boolean wasHibernating = FarmingKeys.HIBERNATING.getBoolean(tag);
-        final boolean skippedOffSeason = plant.skippedOffSeason(tag, climate, now);
-        final Instant seasonStart = season.startsAt();
-        final boolean newSeason = seasonStart.toEpochMilli() != FarmingKeys.LAST_SEASON_CHECK.getLong(tag, -1);
-        if (wasHibernating || skippedOffSeason) {
-            if (rules.lifetime().limitedPerennial()) {
+        final boolean changed = season.startsAt().toEpochMilli() != FarmingKeys.LAST_SEASON_CHECK.getLong(tag, -1);
+        if (hibernating || (changed && plant.skippedOffSeason(tag, climate, now))) {
+            if (seasonal.lifetime().limitedPerennial()) {
                 FarmingKeys.DORMANCIES.setInt(tag, FarmingKeys.DORMANCIES.getInt(tag, 0) + 1);
             }
             FarmingKeys.HIBERNATING.remove(tag);
-            FarmingKeys.GROWTH_START.remove(tag);
-            if (skippedOffSeason && !rules.perennial()) resetGrowth(tag);
+            progress.enterDormancy();
+            setStage(tag, plant.stageForAge(block, progress.age()));
+        } else if (changed && progress.mature() && rules.doesRegrow()
+                   && (!progress.inProductionSeason(climate, season.season()) || plant.skippedProductionGap(tag, climate, now))) {
+            progress.clearFruit();
+            setStage(tag, plant.stageForAge(block, progress.age()));
         }
-        if (newSeason) {
-            FarmingKeys.LAST_SEASON_CHECK.setInstant(tag, seasonStart);
-        }
-
-        final boolean light = rules.growthProblem(block) == null;
+        if (changed) FarmingKeys.LAST_SEASON_CHECK.setInstant(tag, season.startsAt());
         final boolean collected = plant.getVariety().getFruiting().collect(placement, now, raining);
-        return advance(tag, light) || collected || wasHibernating || newSeason;
+        return advance(progress, climate, season.season()) || collected || changed || hibernating;
     }
 
-    private boolean advance(final PersistentDataContainer tag, final boolean suitable) {
-        final CropRules rules = plant.getRules();
-        // Credit a completed day before checking for the next drink.
-        final boolean ready = suitable && hasSupplies(tag) && GrowthClock.due(tag, now);
-        final boolean grew = ready && grow(tag);
+    private boolean advance(final CropProgress progress, final Climate climate, final SeasonWindow window) {
+        final PersistentDataContainer tag = progress.tag();
+        final CropPhase phase = progress.phase(climate, window);
+        if (!phase.active()) return stopClock(tag);
+        final boolean suitable = progress.rules().growthProblem(block) == null;
+        final int water = progress.wateringDays(phase);
+        // Credit the completed day under the old phase before deciding whether to drink.
+        final boolean ready = suitable && GrowthClock.due(tag, now) && hasSupplies(tag, phase, water);
+        final boolean grew = ready && (water == 0 || FarmlandWater.coversDay(tag, water)) && grow(progress);
+        final CropPhase next = grew ? progress.phase(climate, window) : phase;
+        if (!next.active()) return stopClock(tag) || grew;
+        final int nextWater = progress.wateringDays(next);
         final Instant through = grew ? FarmingKeys.GROWTH_START.getInstant(tag) : now;
-        final boolean drank = rules instanceof FarmlandRules field
-            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, through, now, field.wateringDays(), raining);
-        final boolean growing = suitable && hasSupplies(tag) && !plant.isRipe(tag);
-        if (growing && (!FarmingKeys.GROWTH_START.has(tag) || (!grew && (ready || drank)))) {
+        final boolean drank = nextWater > 0
+            && FarmlandWater.drink(block, (Farmland) block.getBlockData(), tag, through, now, nextWater, raining);
+        if (!suitable || !hasSupplies(tag, next, nextWater)) return stopClock(tag) || grew || drank;
+        if (!FarmingKeys.GROWTH_START.has(tag) || (!grew && (ready || drank))) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);
-            return true;
-        }
-        if (!growing && FarmingKeys.GROWTH_START.has(tag)) {
-            FarmingKeys.GROWTH_START.remove(tag);
             return true;
         }
         return grew || drank;
     }
 
-    private boolean hasSupplies(final PersistentDataContainer tag) {
-        if (plant.getRules() instanceof FarmlandRules && !FarmingKeys.HYDRATED.getBoolean(tag)) return false;
-        if (newStage < plant.getStages().size() - 2) return true;
-        return plant.getVariety().getFruiting().isSatisfied(tag);
+    private boolean stopClock(final PersistentDataContainer tag) {
+        if (!FarmingKeys.GROWTH_START.has(tag)) return false;
+        FarmingKeys.GROWTH_START.remove(tag);
+        return true;
     }
 
-    private void resetGrowth(final PersistentDataContainer tag) {
-        FarmingKeys.AGE.setInt(tag, 0);
-        setStage(tag, 0);
+    private boolean hasSupplies(final PersistentDataContainer tag, final CropPhase phase, final int water) {
+        if (water > 0 && !FarmingKeys.HYDRATED.getBoolean(tag)) return false;
+        return phase != CropPhase.FRUITING || plant.getVariety().getFruiting().isSatisfied(tag);
     }
 
-    private boolean grow(final PersistentDataContainer tag) {
-        final CropRules rules = plant.getRules();
-        final int age = FarmingKeys.AGE.getInt(tag, 0);
-        if (age >= rules.growthDays() || !FarmingKeys.GROWTH_START.has(tag)) return false;
-        if (rules instanceof FarmlandRules field && !FarmlandWater.coversDay(tag, field.wateringDays())) return false;
-        final int nextAge = Math.max(0, age) + 1;
-        final int nextStage = plant.stageForAge(block, nextAge);
-        if (nextStage != oldStage && !plant.getStages().get(nextStage).canPlace(block)) return false;
-        if (nextAge == rules.growthDays()) {
-            plant.getVariety().getFruiting().consume(tag);
-        }
+    private boolean grow(final CropProgress progress) {
+        final int nextStage = plant.stageForAge(block, progress.age() + progress.fruitAge() + 1);
+        if (nextStage != newStage && !plant.getStages().get(nextStage).canPlace(block)) return false;
+        final PersistentDataContainer tag = progress.tag();
+        progress.advance();
+        if (progress.ripe()) plant.getVariety().getFruiting().consume(tag);
         setStage(tag, nextStage);
-        FarmingKeys.AGE.setInt(tag, nextAge);
         FarmingKeys.GROWTH_START.setInstant(tag, GrowthClock.advance(tag, now));
         return true;
     }

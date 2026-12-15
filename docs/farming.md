@@ -29,8 +29,8 @@ to [PlantRulePresets](../src/main/java/com/cavetale/mytems/farming/PlantRulePres
   72 growth days and can spend existing hydration plus one stored drink.
 - Count harvest items per plant per picking. A whole root, bulb or head yields
   one item. Several tubers can share a plant. Treat crops harvested before
-  their second-year flowering as annuals. Regrowth counts additional harvests
-  within the season, independently of survival through dormancy.
+  their second-year flowering as annuals. Seasonal harvest limits include
+  the first pick. Dormancy limits count returns to growth independently.
 
 ## Roots and tubers
 
@@ -182,7 +182,7 @@ Five large fruit is an optimistic target for a short season. The best
 performer in a [Maine trial](https://extension.umaine.edu/highmoor/wp-content/uploads/sites/48/2024/08/20240814_2023-Eggplant-Report.pdf#page=3)
 produced almost five marketable fruit per plant.
 
-The maximum regrowth count excludes the first pick. All five intervals
+The harvest limit includes the first pick. All five intervals
 return the current models to the stage just
 before maturity. The longest cycle is Piri at 214 growth days including all
 pickings. That takes 71 hours and 20 minutes under ideal conditions, within
@@ -289,39 +289,42 @@ All watering intervals are design estimates. [Missouri Extension](https://extens
 describes changing water demand during corn development. A single
 four-day interval approximates the need to protect grain filling.
 
-## Berries (proposed)
+## Berries
 
 Maturity estimates for berries usually start with nursery plants, crowns
 or rooted canes. Treat the planting item as that material. Growing named
 cultivars from actual seed would introduce variability and often extra years.
 The textures represent individual berries except for the blueberry cluster.
 
-| Variety | Growth days | Water | Base window | Favorite | Days between picks | Items per pick | Dormancies |
-| --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
-| Camarosa Strawberry | 180 | 3 | Early Spring – Early Summer | Temperate | 7 | 3–5 | 0 |
-| Heritage Raspberry | 150 | 4 | High Summer – High Fall | Temperate | 10 | 6–10 | 9 |
-| Blackberry | 365 | 5 | Early Summer – Late Summer | Temperate | 14 | 6–10 | 7 |
-| Northern Blueberry | 730 | 4 | Early Summer – Late Summer | Cool | 14 | 4–6 clusters | 29 |
-| Gooseberry | 1095 | 5 | Late Spring – Early Summer | Cool | 10 | 8–12 | 14 |
+The four woody berries grow from Early Spring through Late Fall.
+Camarosa grows from Early Spring through Early Summer. The narrower
+production windows below apply once mature. Favorite climates extend
+both intervals. Water columns give days between drinks in each phase.
 
-**Limits.** Use five regrowths for Camarosa and unlimited regrowths for the
-other four. Regrowth counts persist across dormancy. A cap of five would
-remove the plant on the sixth picking of its lifetime. A cap of nine
-dormancies allows the initial window and nine returns, including establishment.
-These are approximations of stand life. A productive year in a field and
-a return from dormancy in a loaded Minecraft chunk are different measures.
+| Variety | Maturity days | Water growing | Production window | Favorite | Days per pick | Water producing | Picks per season | Items per pick | Dormancies |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Camarosa Strawberry | 173 | 3 | Early Spring – Early Summer | Temperate | 7 | 3 | 6 | 3–5 | 0 |
+| Heritage Raspberry | 140 | 4 | High Summer – High Fall | Temperate | 10 | 7 | 6 | 6–10 | 9 |
+| Blackberry | 351 | 5 | Early Summer – Late Summer | Temperate | 14 | 10 | 6 | 6–10 | 7 |
+| Northern Blueberry | 716 | 4 | Early Summer – Late Summer | Cool | 14 | 7 | 6 | 4–6 clusters | 29 |
+| Gooseberry | 1085 | 5 | Late Spring – Early Summer | Cool | 10 | 10 | 4 | 8–12 | 14 |
 
-**Two clocks.** For woody plants, use 365 growth days per year of initial
-establishment as a realism baseline. Off-season time earns no growth.
-The shared planting and growth interval favors typical harvest dates, so
-the player can miss the first harvest window. A 1095-day gooseberry
-requires 365 active hours and 219 watering intervals. Two base windows
-supply only 288–432 growth days per farming year. Even with perfect care,
-first harvest takes three or four such seasons. Consider scaling establishment
-if this proves impractical. A future separate fruiting window and per-season
-pick allowance could permit spring planting without spring raspberries.
-Current repeated yields are tuning estimates. They do not enforce field
-yields because the number of picks depends on attention and season length.
+**Limits.** The woody berry harvest caps and reduced watering after
+establishment are gameplay estimates. Gooseberries have a shorter picking
+period. A mature plant rests without drinking while waiting for production,
+holding ripe fruit or resting after its last pick. Zero production watering
+days would remove watering altogether after maturity. No current berry uses
+zero. Unpicked fruit and partial production are lost when production ends.
+Dormancy resets the picking allowance and preserves perennial maturity.
+Nine dormancies allow the planting season and nine returns, including
+establishment time.
+
+**Two clocks.** Add one picking interval to maturity for the first harvest.
+This preserves the original 180, 150, 365, 730 and 1095 day estimates under
+continuous favorable conditions. Plant growth can span seasons. The
+gooseberry still takes 365 active hours including its first batch, but
+can now establish outside its short harvest window. A late start or
+insufficient water can push first harvest into a later farming year.
 
 **Camarosa.** Model the annual production cycle of a perennial strawberry.
 In [NC State's Clayton trial](https://content.ces.ncsu.edu/strawberry-cultivar-evaluation-in-north-carolina-results-2025-2026-season),
