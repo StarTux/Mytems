@@ -100,17 +100,25 @@ final class PlantRulePresets {
         new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 3,
         25, 0, ANNUAL, new HarvestYield(1, 1));
 
-    static final FarmlandRules CORN = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 3,
-        30, 0, ANNUAL, new HarvestYield(2, 4));
+    static final FarmlandRules SWEET_CORN = new FarmlandRules(
+        new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 4,
+        80, 0, ANNUAL, new HarvestYield(1, 2));
+
+    static final FarmlandRules DENT_CORN = new FarmlandRules(
+        new GrowingSeason(LATE_SPRING, HIGH_FALL, HOT), 4,
+        115, 0, ANNUAL, new HarvestYield(1, 1));
+
+    static final FarmlandRules BLUE_POPCORN = new FarmlandRules(
+        new GrowingSeason(LATE_SPRING, HIGH_FALL, HOT), 4,
+        125, 0, ANNUAL, new HarvestYield(3, 4));
 
     static final FarmlandRules OAT = new FarmlandRules(
-        new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL), 3,
-        28, 0, ANNUAL, new HarvestYield(5, 10));
+        new GrowingSeason(EARLY_SPRING, HIGH_SUMMER, COOL), 6,
+        88, 0, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules WHEAT = new FarmlandRules(
-        new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 3,
-        28, 0, ANNUAL, new HarvestYield(5, 10));
+        new GrowingSeason(EARLY_SPRING, LATE_SUMMER, TEMPERATE), 7,
+        95, 0, ANNUAL, new HarvestYield(1, 1));
 
     static final FarmlandRules PUMPKIN = new FarmlandRules(
         new GrowingSeason(LATE_SPRING, HIGH_FALL, HOT), 7,
@@ -133,8 +141,8 @@ final class PlantRulePresets {
         90, 0, ANNUAL, new HarvestYield(3, 4));
 
     static final FarmlandRules RICE = new FarmlandRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 1,
-        30, 0, ANNUAL, new HarvestYield(10, 15));
+        new GrowingSeason(LATE_SPRING, EARLY_FALL, HOT), 2,
+        115, 0, ANNUAL, new HarvestYield(1, 1));
 
 
     static final FarmlandRules CUCUMBER = new FarmlandRules(

@@ -237,3 +237,54 @@ are design estimates. Cucumbers can turn bitter under water stress.
 Cantaloupe needs particular attention during flowering and fruit set.
 Honeydew and watermelon suit deep, infrequent watering. Reduced watering
 near maturity could improve melon flavor in a future quality system.
+
+## Grains and corn
+
+Use single-harvest annuals. The wheat, oat and rice icons look like grouped
+stalks. Count one small bundle per planted block. This unit represents
+a gameplay choice. Each corn item represents one ear. Revisit
+grain quantities when threshing, milling or cooking recipes define how
+much food a bundle produces.
+
+| Variety | Growth days | Water | Base window | Favorite | Yield |
+| --- | ---: | ---: | --- | --- | ---: |
+| Common Oat | 88 | 6 | Early Spring – High Summer | Cool | 1 |
+| Hard Wheat | 95 | 7 | Early Spring – Late Summer | Temperate | 1 |
+| Jasmine Rice | 115 | 2 | Late Spring – Early Fall | Hot | 1 |
+| Sweet Corn | 80 | 4 | Late Spring – Late Summer | Hot | 1–2 |
+| Dent Corn | 115 | 4 | Late Spring – High Fall | Hot | 1 |
+| Blue Popcorn | 125 | 4 | Late Spring – High Fall | Hot | 3–4 |
+
+**Small grains.** Treat Hard Wheat as hard red spring wheat for this pass.
+[Manitoba Agriculture](https://www.gov.mb.ca/agriculture/crops/crop-management/pubs/days-maturity.pdf)
+reports 90–100 days for spring wheat and 85–88 for oats. These are regional
+examples. [FAO](https://www.fao.org/4/s2022e/s2022e07.htm) gives a broader
+120–150 day benchmark for the barley, oats and wheat group. Prefer the
+regional figures for short spring crops. [South Dakota State](https://extension.sdstate.edu/planting-considerations-oats-south-dakota)
+recommends early sowing for cool conditions. [Wheat tillering](https://extension.umn.edu/agriculture/crop-production/small-grains/spring-wheat-growth-and-development-guide)
+makes the number of stalks variable. A separate winter wheat variety
+could eventually distinguish fall establishment, winter dormancy and
+spring growth.
+
+**Jasmine Rice.** Use Jasmine 85 as an explicit proxy. [Ghana's Ministry of
+Food and Agriculture](https://mofa.gov.gh/site/images/pdf/production_guides/RICE_Production_Guide.pdf#page=6)
+lists 110–115 days. Keep ordinary farmland. [IRRI's alternate wetting and
+drying practice](https://ghgmitigation.irri.org/mitigation-technologies/alternate-wetting-and-drying)
+provides a precedent for intermittent irrigation. A two-day interval is
+a gameplay estimate. At 58 drinks for one bundle, rice is the first crop
+to check when balancing irrigation and recipe output.
+
+**Corn.** Each harvest target has its own preset. [Minnesota Extension](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-sweet-corn)
+lists Delectable at 80 days. Pick sweet corn at the [milk stage](https://yardandgarden.extension.iastate.edu/faq/when-should-i-harvest-sweet-corn)
+and combine the primary and possible second ear in one harvest. For dent
+corn use Manitoba's 110–120 calendar days for grain corn and budget one
+full ear. [Relative maturity ratings](https://www.canr.msu.edu/beginning-farmer/uploads/files/BFRDMG_Plants_Seed.pdf#page=6)
+are unreliable as literal day counts. Model Blue Popcorn after
+[Mini Blue](https://www.rareseeds.com/collections/corn-seeds/products/corn-mini-blue-popcorn).
+Its three to four small ears mature in 100–110 days and dry on the stalk
+for a further two to four weeks. Include drying in the 125 days. Extra
+ears need not mean extra grain by weight.
+
+All watering intervals are design estimates. [Missouri Extension](https://extension.missouri.edu/programs/irrigation/row-crop-irrigation)
+describes changing water demand during corn development. A single
+four-day interval approximates the need to protect grain filling.
