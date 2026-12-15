@@ -356,3 +356,66 @@ profile](https://ccd.uky.edu/sites/default/files/2024-11/ccd-cp-006_gooseberries
 gives three years to first harvest, four to full production, four to eight
 pounds per mature bush and at least 15 productive years with good care.
 The two-window base interval is already generous for a short harvest.
+
+## Grapes, coffee and tea
+
+Use perennial farmland crops. Grow all eight from Early Spring through
+Late Fall, leaving a winter break even in the favorite climate. The
+production windows below use the same favorite as growth. For tropical
+coffee, winter rest is a game simplification. All day counts are active
+growth days. Water is the interval during establishment and production.
+
+| Variety | Maturity days | Water | Production window | Favorite | Days per pick | Picks per season | Items per pick | Dormancies |
+| --- | ---: | --- | --- | --- | ---: | ---: | ---: | ---: |
+| Concord Grape | 630 | 7 → 0 | Late Summer – High Fall | Temperate | 100 | 1 | 16–24 | 24 |
+| White Grape | 630 | 7 → 0 | High Summer – Early Fall | Temperate | 75 | 1 | 16–24 | 24 |
+| Candy Grape | 630 | 7 → 0 | Late Summer – High Fall | Temperate | 25 | 4 | 4–6 | 24 |
+| Arabica Coffee, Turbo Coffee | 1080 | 7 → 7 | Late Summer – Late Fall | Hot | 15 | 3 | 10–15 | 19 |
+| Camelia Tea, Herbal Tea, Sunset Tea | 526 | 5 → 5 | High Spring – Early Fall | Temperate | 14 | 12 | 6–10 | 29 |
+
+**Grapes.** Start with a rooted vine. [Minnesota Extension](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-grapes)
+recommends regular water for two growing seasons. Established roots usually
+suffice except in drought or freely draining soils. This motivates zero
+supplemental water after maturity. The crop still requires light.
+[Cornell](https://nygpadmin.cce.cornell.edu/pdf/newsletter_notes/pdf97_pdf.pdf#page=23)
+places Concord seed maturity around 100 days after bloom. Use that as
+a ripening estimate. [Ohio State](https://ohiograpeweb.cfaes.ohio-state.edu/sites/grapeweb/files/imce/pdf_factsheets/Variety%20Recommendation%20for%20Ohio.pdf#page=9)
+classifies Concord as late and white Himrod as very early, with 75 days
+from bloom to harvest for Himrod. Use Himrod as the White Grape proxy.
+The production window permits ripening and picking throughout. It cannot
+guarantee a particular harvest date.
+
+[Oregon State](https://extension.oregonstate.edu/catalog/ec-1639-growing-table-grapes)
+gives 15–35 pounds for a well-managed mature vine. The in-game plant
+occupies a small plot. Budget 16–24 bunches as a conservative design
+estimate. The one-pick vines remain planted after harvest.
+Candy Grape splits the same output into four batches, consuming two sugar
+each. Its eight-sugar store covers one complete season. The 25-season
+lifespan is a tuning choice informed by [vine productivity with age](https://bren.ucsb.edu/sites/default/files/2021-01/Wineries_FinalReport.pdf#page=15).
+
+**Coffee.** The [World Bank](https://documents1.worldbank.org/curated/en/742561468766194048/pdf/multi-page.pdf#page=38)
+describes first harvest after three to four years. [UC Agriculture and
+Natural Resources](https://ucanr.edu/sites/default/files/2020-07/330168.pdf#page=20)
+gives about nine months from bloom to harvest for Arabica and describes
+selective picking. Use 1095 days to the first batch. Fifteen days models
+a picking round among overlapping cherries. A separate flowering timer
+would be needed to represent the full annual development cycle.
+[Florida Extension](https://ask.ifas.ufl.edu/publication/hs306) describes
+yields in pounds of dried beans. Keep the existing 10–15 items per pick
+as an abstraction until processing defines serving sizes. Turbo Coffee
+can store three lightning charges, enough for three picks.
+
+**Tea.** [India's tea industry overview](https://cag.gov.in/uploads/download_audit_report/2011/Union_Performance_Scientific_Department_Tea_Development_10_2011_Chapter_1.pdf#page=1)
+places the first light harvest in year two and full production several
+years later. Use 540 days to the first pick. [Washington State](https://wpcdn.web.wsu.edu/extension/uploads/sites/25/2025/06/Tea-Planting-and-Establishment-1.pdf#page=2)
+advises resting plants through the colder months. A [tea field study](https://journals.sta.uwi.edu/ojs/index.php/ta/article/view/2504/0)
+compared 7, 14 and 21 days between picks. Use the middle interval.
+Count the leaf sprig icon as one picked shoot. Herbal Tea has no specified
+species, so sharing tea rules is provisional. Sunset Tea needs 60
+minutes of sampled rain for twelve picks starting with no stored rain.
+Its four-charge capacity requires replenishment during the season.
+
+The coffee and tea water intervals, yield caps and lifespans are game
+estimates. With manual watering, first harvest takes about 90 watering
+intervals for grapes, 157 for coffee and 108 for tea before rain or
+seasonal interruptions. Reassess establishment costs alongside irrigation.

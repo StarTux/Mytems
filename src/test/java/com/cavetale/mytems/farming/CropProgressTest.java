@@ -89,17 +89,24 @@ public final class CropProgressTest {
     }
 
     @Test
-    public void independentWateringCanStopAtMaturity() {
-        final GrowingSeason season = new GrowingSeason(EARLY_SPRING, LATE_FALL, COOL);
-        final FarmlandRules rules = new FarmlandRules(season, 3, 5, new CropProductionRules(season, 2, 0, 3),
-                                                     CropLifetime.PERENNIAL, new HarvestYield(1, 1));
-        final CropProgress crop = new CropProgress(rules, FarmingTestData.tag());
-        assertEquals(3, crop.wateringDays(crop.phase(COOL, EARLY_SUMMER)));
-        advance(crop, 5);
-        assertEquals(CropPhase.FRUITING, crop.phase(COOL, EARLY_SUMMER));
-        assertEquals(0, crop.wateringDays(crop.phase(COOL, EARLY_SUMMER)));
-        advance(crop, 2);
-        assertTrue(crop.ripe());
+    public void grapevinesStopDrinkingAndSurviveTheirOnlyPick() {
+        for (final PlantVariety variety : new PlantVariety[] {PlantVariety.CONCORD_GRAPE, PlantVariety.WHITE_GRAPE}) {
+            final FarmlandRules rules = (FarmlandRules) variety.getRules();
+            final CropProgress crop = new CropProgress(rules, FarmingTestData.tag());
+            assertEquals(7, crop.wateringDays(crop.phase(TEMPERATE, EARLY_SPRING)));
+            advance(crop, 630);
+            for (int year = 0; year < 2; year += 1) {
+                assertEquals(CropPhase.FRUITING, crop.phase(TEMPERATE, LATE_SUMMER));
+                assertEquals(0, crop.wateringDays(crop.phase(TEMPERATE, LATE_SUMMER)));
+                advance(crop, variety == PlantVariety.CONCORD_GRAPE ? 100 : 75);
+                assertTrue(crop.ripe());
+                assertTrue(crop.survivesHarvest());
+                crop.harvest();
+                assertEquals(CropPhase.EXHAUSTED, crop.phase(TEMPERATE, LATE_SUMMER));
+                crop.enterDormancy();
+                assertEquals(630, crop.age());
+            }
+        }
     }
 
     @Test(expected = IllegalArgumentException.class)

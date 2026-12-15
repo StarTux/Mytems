@@ -158,9 +158,20 @@ final class PlantRulePresets {
         new GrowingSeason(HIGH_SPRING, LATE_SUMMER, HOT),
         84, 12, new HarvestYield(1, 3));
 
-    static final FarmlandRules GRAPE = FarmlandRules.repeating(
-        new GrowingSeason(EARLY_SPRING, LATE_FALL, HOT), 3,
-        48, 12, CropProductionRules.UNLIMITED, PERENNIAL, new HarvestYield(3, 5));
+    static final FarmlandRules CONCORD_GRAPE = new FarmlandRules(
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 7, 630,
+        new CropProductionRules(new GrowingSeason(LATE_SUMMER, HIGH_FALL, TEMPERATE), 100, 0, 1),
+        new CropLifetime(24), new HarvestYield(16, 24));
+
+    static final FarmlandRules WHITE_GRAPE = new FarmlandRules(
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 7, 630,
+        new CropProductionRules(new GrowingSeason(HIGH_SUMMER, EARLY_FALL, TEMPERATE), 75, 0, 1),
+        new CropLifetime(24), new HarvestYield(16, 24));
+
+    static final FarmlandRules CANDY_GRAPE = new FarmlandRules(
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 7, 630,
+        new CropProductionRules(new GrowingSeason(LATE_SUMMER, HIGH_FALL, TEMPERATE), 25, 0, 4),
+        new CropLifetime(24), new HarvestYield(4, 6));
 
     static final FarmlandRules BLACKBERRY = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 5, 351,
@@ -172,9 +183,10 @@ final class PlantRulePresets {
         new CropProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, COOL), 14, 7, 6),
         new CropLifetime(29), new HarvestYield(4, 6));
 
-    static final FarmlandRules COFFEE = FarmlandRules.repeating(
-        new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 7,
-        180, 30, CropProductionRules.UNLIMITED, PERENNIAL, new HarvestYield(10, 15));
+    static final FarmlandRules COFFEE = new FarmlandRules(
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, HOT), 7, 1080,
+        new CropProductionRules(new GrowingSeason(LATE_SUMMER, LATE_FALL, HOT), 15, 7, 3),
+        new CropLifetime(19), new HarvestYield(10, 15));
 
     static final FarmlandRules EGGPLANT = FarmlandRules.repeating(
         new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 4,
@@ -206,9 +218,10 @@ final class PlantRulePresets {
         new GrowingSeason(EARLY_SPRING, EARLY_SUMMER, TEMPERATE), 3,
         180, 7, 6, ANNUAL, new HarvestYield(3, 5));
 
-    static final FarmlandRules TEA = FarmlandRules.repeating(
-        new GrowingSeason(EARLY_SPRING, LATE_SUMMER, TEMPERATE), 7,
-        180, 30, CropProductionRules.UNLIMITED, PERENNIAL, new HarvestYield(10, 10));
+    static final FarmlandRules TEA = new FarmlandRules(
+        new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 5, 526,
+        new CropProductionRules(new GrowingSeason(HIGH_SPRING, EARLY_FALL, TEMPERATE), 14, 5, 12),
+        new CropLifetime(29), new HarvestYield(6, 10));
 
     static final FarmlandRules TOMATO = FarmlandRules.repeating(
         new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 5,

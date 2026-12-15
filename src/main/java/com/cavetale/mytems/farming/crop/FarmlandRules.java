@@ -69,7 +69,11 @@ public record FarmlandRules(GrowingSeason growingSeason, int wateringDays,
         lore.plantingWindows(growingSeason);
         lore.section();
         if (doesRegrow()) {
-            lore.paragraph("Right-click the farmland to harvest. Regrowth takes " + PlantLore.growthTime(regrowthDays()) + ".");
+            if (maxHarvests() == 1) {
+                lore.paragraph("Right-click the farmland to harvest once per growing season.");
+            } else {
+                lore.paragraph("Right-click the farmland to harvest. Regrowth takes " + PlantLore.growthTime(regrowthDays()) + ".");
+            }
             if (!production.season().equals(growingSeason)) {
                 lore.paragraph("Produces in " + production.season().describe() + ".");
             }
@@ -77,7 +81,7 @@ public record FarmlandRules(GrowingSeason growingSeason, int wateringDays,
                 lore.paragraph(production.wateringDays() == 0 ? "No watering needed after maturity."
                                : "During production, water every " + PlantLore.growthTime(production.wateringDays()) + ".");
             }
-            if (maxHarvests() != CropProductionRules.UNLIMITED) {
+            if (maxHarvests() > 1 && maxHarvests() != CropProductionRules.UNLIMITED) {
                 lore.paragraph("Up to " + maxHarvests() + (perennial() ? " harvests per growing season." : " harvests per plant."));
             }
         } else {
