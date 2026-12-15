@@ -482,3 +482,58 @@ models, the existing age formula returns pineapple to index 4, red pitaya
 to 5 and yellow pitaya to 4 after a pick. The resource pack shows the
 ripe fruit at index 7. Check the transition on Paper before changing the
 display logic.
+
+## Mushrooms
+
+Treat a block as a patch. One pick collects a flush of 2–4 mushrooms,
+even though each of the four-stage models shows a single mushroom.
+All times below are growth days. Water columns give days between drinks
+during establishment and production respectively.
+
+| Patch | Growth | Production | Favorite | Establish + flush = first | Water | Picks | Max light |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Portobello | All year | All year | Temperate | 10 + 8 = 18 | 3 / 2 | 3 per planting | 7 |
+| Morel | Early Spring–Late Spring | Early Spring–Late Spring | Cool | 40 + 15 = 55 | 5 / 2 | 2 per year | 3 |
+| Fly agaric | Early Summer–Early Winter | Late Summer–Early Winter | Cool | 16 + 8 = 24 | 5 / 3 | 3 per year | 5 |
+
+**Portobello.** Treat planting as starting with a prepared, colonized
+bed. [Penn State Extension](https://extension.psu.edu/forage-and-food-crops/mushrooms/production-and-harvesting)
+reports first picking 15–21 days after casing and flushes every 7–10
+days. Allow 18 days from this starting point and eight days between flushes. [Penn State's production guide](https://extension.psu.edu/basic-procedures-for-agaricus-mushroom-growing)
+describes three or four flushes with most of the yield in the first two.
+Use three equal batches and retire the bed on the last pick. A perennial
+with a seasonal cap would stay exhausted forever under year-round rules.
+
+**Morel.** Keep the spring season. [Wisconsin DNR](https://dnr.wisconsin.gov/wnrmag/2021/Spring/Forage)
+reports March through May depending on location and favorable conditions
+after rain. A [study of cultivated Morchella sextelata](https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2023.979835/full)
+sampled primordia on day 40 and fruiting bodies on days 55, 65 and 90.
+Use day 55 as a first-pick estimate. Sampling dates cannot establish
+the number or spacing of flushes. Allow two picks 15 days apart to
+represent a short spring crop. Keep the established patch across winters.
+
+**Fly agaric.** The [Woodland Trust](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/fungi-and-lichens/fly-agaric)
+places fruiting in late summer through early winter and describes the
+partnership with tree roots. Keep early summer for establishment and
+gate fruiting separately. A nearby birch or pine could give a future
+synergy bonus. Assume an established woodland colony for now. Retain
+the existing 24 and eight days as game estimates. Allow three flushes
+each year and preserve the colony through dormancy.
+
+**Gameplay estimates.** Keep the existing soils and darkness thresholds
+for cave farming. Real woodland mushrooms can fruit in daylight. Use
+the watering can and stored drink on podzol, moss and mycelium to
+represent moisture. Sheltered patches have little access to rain.
+The intervals correspond to 100 or 60 minutes during
+establishment and 40 or 60 minutes during production. Review the morel
+in particular. Its first two picks take 70 active days (23 hours
+20 minutes) and about 23 drinks with continuous hydration. Returning
+patches need only 30 active days. Portobello yields 6–12 items in 34
+days, morel 4–8 per spring and fly agaric 6–12 per fruiting season.
+
+**Implementation.** Use the existing seasonal production, lifetime and
+water rules. Update mushroom lore and check the four-stage artwork.
+At maturity the display returns to index 1
+for portobello and index 2 for both woodland species after a pick.
+Check whether a visible mushroom while waiting for the season feels
+right, especially on fly agaric.

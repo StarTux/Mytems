@@ -33,13 +33,19 @@ final class PlantRulePresets {
     static final NetherWartRules INFERNAL_NETHER_WART = new NetherWartRules(NetherWartRules.Habitat.NETHER, 24, new HarvestYield(2, 4));
 
     static final MushroomRules PORTOBELLO_MUSHROOM = new MushroomRules(
-        new GrowingSeason(EARLY_SPRING, LATE_WINTER, TEMPERATE), 7, 18, 6, new HarvestYield(2, 4));
+        new GrowingSeason(EARLY_SPRING, LATE_WINTER, TEMPERATE), 7, 3, 10,
+        new CropProductionRules(new GrowingSeason(EARLY_SPRING, LATE_WINTER, TEMPERATE), 8, 2, 3),
+        ANNUAL, new HarvestYield(2, 4));
 
     static final MushroomRules FLY_AGARIC_MUSHROOM = new MushroomRules(
-        new GrowingSeason(EARLY_SUMMER, LATE_FALL, COOL), 5, 24, 8, new HarvestYield(2, 4));
+        new GrowingSeason(EARLY_SUMMER, EARLY_WINTER, COOL), 5, 5, 16,
+        new CropProductionRules(new GrowingSeason(LATE_SUMMER, EARLY_WINTER, COOL), 8, 3, 3),
+        PERENNIAL, new HarvestYield(2, 4));
 
     static final MushroomRules MOREL_MUSHROOM = new MushroomRules(
-        new GrowingSeason(EARLY_SPRING, LATE_SPRING, COOL), 3, 30, 10, new HarvestYield(2, 4));
+        new GrowingSeason(EARLY_SPRING, LATE_SPRING, COOL), 3, 5, 40,
+        new CropProductionRules(new GrowingSeason(EARLY_SPRING, LATE_SPRING, COOL), 15, 2, 2),
+        PERENNIAL, new HarvestYield(2, 4));
 
     static final FarmlandRules RED_GARDEN_BEET = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, HIGH_FALL, COOL), 3,

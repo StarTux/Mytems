@@ -87,8 +87,13 @@ final class CropInspection {
             final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
                 && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(PlantWater.drinkInterval(water)));
             final boolean watered = PlantWater.hasWater(soil.getBlockData(), tag);
-            lines.add((water == 0 ? "No water required" : hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · "
-                      + (seasonal.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight"));
+            final String waterStatus = water == 0 ? "No water required" : hydrated ? "Hydrated" : watered ? "Water available" : "Needs water";
+            if (rules instanceof MushroomRules) {
+                lines.add(waterStatus);
+            } else {
+                lines.add(waterStatus + " · "
+                          + (seasonal.allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? "Enough daylight" : "Needs more daylight"));
+            }
         }
         final int next = plant.stageForAge(soil, progress.age() + progress.fruitAge() + 1);
         if (next != stage && !plant.getStages().get(next).canPlace(soil)) lines.add("The next stage needs more room.");

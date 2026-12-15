@@ -31,6 +31,47 @@ public final class CropProgressTest {
     }
 
     @Test
+    public void portobelloBedEndsAfterThreeFlushes() {
+        final CropProgress crop = new CropProgress(PlantRulePresets.PORTOBELLO_MUSHROOM, FarmingTestData.tag());
+        assertEquals(3, crop.wateringDays(crop.phase(TEMPERATE, HIGH_WINTER)));
+        advance(crop, 10);
+        for (int pick = 1; pick <= 3; pick += 1) {
+            assertEquals(2, crop.wateringDays(crop.phase(TEMPERATE, HIGH_WINTER)));
+            advance(crop, 8);
+            assertTrue(crop.ripe());
+            assertEquals(pick < 3, crop.survivesHarvest());
+            if (pick < 3) crop.harvest();
+        }
+    }
+
+    @Test
+    public void morelsReturnEachSpring() {
+        final CropProgress crop = new CropProgress(PlantRulePresets.MOREL_MUSHROOM, FarmingTestData.tag());
+        advance(crop, 40);
+        for (int pick = 0; pick < 2; pick += 1) {
+            advance(crop, 15);
+            assertTrue(crop.ripe());
+            assertTrue(crop.survivesHarvest());
+            crop.harvest();
+        }
+        assertEquals(CropPhase.EXHAUSTED, crop.phase(TEMPERATE, HIGH_SPRING));
+        crop.enterDormancy();
+        assertEquals(CropPhase.FRUITING, crop.phase(TEMPERATE, EARLY_SPRING));
+    }
+
+    @Test
+    public void flyAgaricWaitsForLateSummer() {
+        final CropProgress crop = new CropProgress(PlantRulePresets.FLY_AGARIC_MUSHROOM, FarmingTestData.tag());
+        assertEquals(5, crop.wateringDays(crop.phase(TEMPERATE, EARLY_SUMMER)));
+        advance(crop, 16);
+        assertEquals(CropPhase.MATURE, crop.phase(TEMPERATE, HIGH_SUMMER));
+        assertEquals(CropPhase.FRUITING, crop.phase(COOL, HIGH_SUMMER));
+        assertEquals(3, crop.wateringDays(crop.phase(TEMPERATE, LATE_SUMMER)));
+        assertEquals(CropPhase.FRUITING, crop.phase(TEMPERATE, EARLY_WINTER));
+        assertEquals(CropPhase.DORMANT, crop.phase(TEMPERATE, HIGH_WINTER));
+    }
+
+    @Test
     public void tomatoKeepsMaturityUntilFinalPick() {
         final CropProgress crop = new CropProgress(PlantRulePresets.TOMATO, FarmingTestData.tag());
         advance(crop, 113);
