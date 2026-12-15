@@ -537,3 +537,59 @@ At maturity the display returns to index 1
 for portobello and index 2 for both woodland species after a pick.
 Check whether a visible mushroom while waiting for the season feels
 right, especially on fly agaric.
+
+## Underwater crops
+
+Keep the existing sprout, base, middle and tip models. A planted column
+starts at height one. Left-clicking removes the selected segment and
+everything above it, keeping at least the base. Each removed segment
+yields one item. The old two and three days are **per segment**, so
+Nori filled in six growth days and Wakame in eighteen. Neither previously
+had a season or a production limit.
+
+| Crop | Growth | Favorite | Height | First segment | Each further segment | Full column | New segments per year |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Nori | High Fall–Early Spring | Temperate | 4 | 50 | 12 | 74 | 12 |
+| Wakame | Late Fall–High Spring | Cool | 7 | 20 | 20 | 120 | 6 |
+
+**Nori.** Use Japanese cultivated laver as the reference. The
+[FAO Porphyra profile](https://www.fao.org/fishery/docs/DOCUMENT/aquaculture/CulturedSpecies/file/en/en_nori.htm)
+reports 50 days at sea before the first cut of P. yezoensis, then
+10–15 days between cuts and 10–12 harvests annually.
+[Japan's agriculture ministry on Saga nori](https://www.maff.go.jp/j/pr/aff/2104/producer02.html)
+describes November through March picking across two sets of nets.
+Treat the column as a farm plot that stores up to three cuts. A
+single segment represents a cut. Allow 12 segments across the season,
+including the first. Only the first new segment of the season takes
+50 days, even if the player cuts back to the base repeatedly. Four
+full collections take 182 active days (60 hours 40 minutes) if picked
+promptly. A full column takes 36 days to refill after the first cut.
+
+**Wakame.** The [FAO account of Korean farms](https://www.fao.org/4/ag165e/AG165E05.htm)
+describes winter and spring harvests from December through May.
+A [Yuriage field trial, pp. 79–80](https://www.jstage.jst.go.jp/article/algalscitechnol/18/1/18_77/_pdf/-char/en)
+started cultivation on December 1, 2019 and harvested from March 24
+through May 1, 2020 after a delay. Multiple farm visits do not show
+that a single frond regrew seven times. Use about four months to fill
+a column. The six segments divide one crop into equal shares. Early
+trimming trades size for immediate access to some yield. The 20-day
+first segment is a gameplay estimate for a small cutting. A full
+crop takes 40 active hours and fits within the 24-hour catch-up cap
+only in multiple visits if left unloaded.
+
+**Seasonal behavior.** Replace the climate allowlists with GrowingSeason
+and retain Overworld source water, daylight, sand (including red sand),
+gravel and clay. No manual watering, salinity check, nets or ropes.
+The favorite climates and exact windows are game choices. Even the
+shortest six-window interval supplies 864 potential growth days.
+Without a limit a continuously trimmed Wakame could produce 43 items
+in that interval, over seven full columns.
+
+Count successful additions above the base, independent of how often
+a player trims. At the limit stop adding segments, keeping the column
+harvestable. At dormancy return to the sprout without drops, reset
+the count and restart establishment next season. The persistent base
+represents a renewed plot. Use the existing missed-season checks and
+growth lock. Show remaining production in admin inspection. Cuts
+retain completed growth days toward the next segment and restart the
+current day. A full column cannot bank idle time.

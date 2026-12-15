@@ -18,6 +18,7 @@ import com.cavetale.mytems.farming.season.GrowingSeason;
 import com.cavetale.mytems.farming.season.Season;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
+import com.cavetale.mytems.farming.segment.SeaweedRules;
 import com.cavetale.mytems.farming.tree.FruitTree;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import com.cavetale.mytems.farming.tree.TreeGrowthRules;
@@ -304,6 +305,7 @@ public final class FarmingTest {
             final PlantBehavior plant = farming.getPlant(variety);
             assertTrue(variety.name(), plant != null && plants.add(plant));
             assertEquals(variety.name(), variety.getRules() instanceof SeasonalCropRules
+                         || variety.getRules() instanceof SeaweedRules
                          || variety.getRules() instanceof FruitTreeRules, plant.needsSeason());
         }
     }

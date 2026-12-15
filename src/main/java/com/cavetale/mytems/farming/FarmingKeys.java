@@ -28,6 +28,7 @@ public enum FarmingKeys {
     NO_WATER_RESERVE,
     LAST_SEASON_CHECK,
     SEAWEED_LIMIT,
+    SEAWEED_PRODUCED,
     ;
 
     private final NamespacedKey namespacedKey = NamespacedKey.fromString("mytems:" + name().toLowerCase(Locale.ROOT));
