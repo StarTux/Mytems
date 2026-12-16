@@ -802,3 +802,132 @@ Leaf shedding overrides both intervals. Apples, cherries, plums and kiwi
 shed gradually in Late Fall and remain bare from Early through Late
 Winter. Evergreens have no shedding schedule. Check both local intervals
 in inspection, particularly when a climate bonus reaches a shedding window.
+
+## Hass avocado and kiwifruit
+
+| Variety | Growth | Fruit | Favorite | Structural days | Bearing days |
+| --- | --- | --- | --- | ---: | ---: |
+| Hass Avocado | High Spring–Early Fall | Late Winter–High Summer | Hot | 270 | 1,095 |
+| Gold Kiwi | High Spring–High Fall | Early Fall | Temperate | 120 | 1,095 |
+| Kiwi | High Spring–High Fall | High Fall | Temperate | 120 | 1,095 |
+
+**Hass.** [UC Agriculture and Natural Resources](https://ucanr.edu/sites/default/files/2016-09/166373.pdf#page=5)
+places the first crop of most grafted trees in year three and peak
+production around years eight to ten. [UC Riverside](https://avocado.ucr.edu/avocado-faqs)
+gives a typical February through June or July picking period for Hass.
+Some locations can hold fruit much later. The fruit softens after picking.
+Use the moment it can be picked as the in-game event. In Hot climates
+the bonus yields January–August. Represent the [seasonal shoot flushes](https://lovattresearch.ucr.edu/sites/default/files/2026-08/lovatt_fertilizer_applied_proper_time_increase_yield_fruit_size_2023.pdf#page=2)
+with one warm growing interval. Earlier fruit production on a mature
+tree represents fruit already developing from the previous bloom.
+
+The [California Avocado Commission](https://californiaavocado.com/how-to/how-to-grow-your-own-avocado-tree/)
+reports that 200–300 fruit are possible on a tree aged five to seven.
+At 20 open sites and immediate picking the six-window game season gives
+roughly 86–130 items in expectation. Capacity, player activity and tree
+health limit actual production. Keep one item per pick. Compatible
+neighbors and ripening after picking are possible future mechanics.
+
+**Kiwi.** Model the generic green fruit after Hayward. [Oregon State](https://extension.oregonstate.edu/catalog/pnw-507-growing-kiwifruit-guide-kiwiberries-fuzzy-kiwifruit-pacific-northwest-producers)
+describes the first crop in year three on trained vines and late October
+to early November harvest maturity for Hayward in Oregon. Use October
+because shedding removes the vines in November. The common bearing age
+for both colors is an estimate. Let the arbor reach its structural target
+early and keep the existing hanging segments. The first 120 days alone
+previously sufficed for bearing.
+
+[Zespri's New Zealand harvest guide](https://industry.zespri.com/media/1xrhawr1/j003326-harvesting-guides-2024-updates_contractor_digital.pdf#page=28)
+places Gold3 before Hayward. Use the order only. [Auburn's work on
+AU Golden Sunshine](https://etd.auburn.edu/bitstream/handle/10415/7207/AUETD%20Submission%20thesis%20J.%20Kelley.pdf?isAllowed=y&sequence=2#page=17)
+gives a Northern Hemisphere example in late August to early September.
+Neither gold cultivar is specified by the item. Choose September.
+In Temperate climates Gold runs August–October and green September–October.
+Only empty mature vine segments can bear. With five open sites, the
+15% hourly chance gives about 7–11 fruit per base window under continuous
+ideal conditions. A future pollination bonus should consider compatible
+male vines. Two fruiting colors alone do not establish compatibility.
+
+## Bananas and plantain
+
+Treat Cavendish and Plantain as perennial clumps. Both reach structural
+size at day 120 and bearing at day 365. The fantasy Blueshell Banana
+keeps its original summer growth, 120-day bearing age and kill requirement.
+All three still produce in Early–Late Summer, extended to Late Spring–
+Early Fall in Hot climates. A displayed bunch drops 3–5 individual items
+even where the artwork depicts several fruit.
+
+[University of Hawaiʻi](https://www.ctahr.hawaii.edu/bbtd/downloads/HIBananaPMSP.pdf#page=7)
+reports a first harvest after 12–15 months. [Florida Extension](https://ask.ifas.ufl.edu/publication/MG040)
+gives 10–24 months depending on conditions and planting material.
+[A University of Washington review](https://epar.evans.uw.edu/wp-content/uploads/2024/08/Evans_UW_Request_239_West_Africa_Bananas_and_Plantains_01_08_14_final_1.pdf#page=7)
+reports about 8–12 months for bananas and plantains in West Africa.
+Twelve months is a shared estimate. The apparent trunk consists of leaf
+sheaths. [Hawaiʻi's harvest guidance](https://cms.ctahr.hawaii.edu/ckm/Home/Crops/Fruits-and-Nuts/Banana/Banana-General-Information)
+describes cutting it back after harvest. Let the persistent model stand
+for replacement shoots from the same underground plant.
+
+Keep summer production as a yield compromise. With four free sites, the
+14% hourly roll and four items per success on average give roughly 81–121
+items over three windows or 134–202 over five. A full year at that rate
+could produce about 376–417 items. These estimates require prompt picking
+and continuous loading. Up to three bunches can hang at once. If annual
+production controls are introduced, revisit year-round tropical harvest
+and successive generations of shoots.
+
+## Coconut palms and cocoa
+
+| Variety | Structural days | Bearing days | Fruit season | Active real days to bearing |
+| --- | ---: | ---: | --- | ---: |
+| Dwarf Coconut | 365 | 1,460 | Tropical | 20.3 |
+| Giant Coconut | 365 | 3,285 | Tropical | 45.6 |
+| Forastero Cocoa | 365 | 1,095 | High Fall–Early Spring | 15.2 |
+| Criollo Cocoa | 365 | 1,825 | High Fall–Early Spring | 25.3 |
+
+**Shared tropical growth.** These four trees, Cavendish and Plantain
+grow year-round in Hot climates. Elsewhere allow Early Spring through
+Early Winter (ten windows). The two-window pause in the coldest part
+of the year is a game compromise using the normal climate bonus. No
+hard climate restriction or leaf shedding. Palms use the same interval
+for fruit. A year-round interval gives 2,016–2,232 possible growth days
+per month. Trees can still lose time to poor health, unavailable chunks
+or more than 24 hours between visits.
+
+**Coconuts.** The [FAO Pacific coconut guide](https://www.fao.org/4/x5425e/x5425e08.htm)
+places first flowering near three years for dwarf and eight for tall
+palms. Add one year for mature nuts. These examples represent the two
+sizes in the pack. [Florida Extension](https://gardeningsolutions.ifas.ufl.edu/plants/trees-and-shrubs/palms-and-cycads/coconut-palm/)
+describes overlapping fruit throughout the year and 50–200 nuts annually
+at full production. With four free sites, immediate picking and continuous
+loading the game gives about 94–104 nuts in a Hot year. Both sizes use
+the same rules for hanging nuts near the trunk. Giant currently offers
+no guaranteed yield advantage for its additional 25 active days. Review
+whether its larger appearance alone is enough incentive. Immature drinking
+nuts and fully mature nuts could be separate products later.
+
+**Cocoa.** The [International Cocoa Organization](https://www.icco.org/faq/)
+reports first crops after three to five years. A [historical Cornell
+account](https://publications.dyson.cornell.edu/research/researchpdf/rb/1983/Cornell-Dyson-rb8333.pdf#page=62)
+reports earlier production for Forastero and slower, lower-yielding Criollo.
+Use the ends of the ICCO range to distinguish the two. These broad
+groups contain varied planting material. A five-year wait for Criollo
+is a design choice. Consider quality or recipe value as a future reward.
+
+Use the main October–March crop in Côte d’Ivoire from the ICCO calendar
+as a shared example. Hot climates extend it to September–April. The
+smaller May–August crop is omitted. Keep actual cocoa pods on wood.
+[Florida Extension](https://edis.ifas.ufl.edu/publication/HS307/pdf#page=3)
+describes an understory tree with up to 50 pods annually and five to six
+months of development per pod. A shaded tree with healthy daylit foliage
+can still hold one pod at zero full-sun leaves. Keep the existing capacity
+rule while assessing shade. A tree with ten open sites and continuous
+picking could average 58–86 pods over the six base windows. More open
+sites or a Hot climate increase that figure. Monitor output before adding
+a separate fruit rate or annual ceiling. Count one pod as one game item.
+
+**Care across this batch.** Keep three days per drink through day 14
+(about five drinks), then require healthy roots and foliage. Tropical
+trees' real moisture needs are abstracted after establishment. Structural
+targets, hourly attempts, light-based capacity and pruning budgets remain
+unchanged. All first-bearing estimates are minimum healthy age thresholds.
+The next eligible hour, open sites and chance still determine the first
+actual harvest.

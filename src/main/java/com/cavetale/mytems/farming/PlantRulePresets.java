@@ -251,16 +251,23 @@ final class PlantRulePresets {
         new FruitProductionRules(new GrowingSeason(HIGH_FALL, HIGH_FALL, TEMPERATE), 8));
 
     static final FruitTreeRules AVOCADO = new FruitTreeRules(FruitTreeProfile.AVOCADO,
-        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 270),
-        new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 8));
+        new TreeGrowthRules(new GrowingSeason(HIGH_SPRING, EARLY_FALL, HOT), 270, 1095),
+        new FruitProductionRules(new GrowingSeason(LATE_WINTER, HIGH_SUMMER, HOT), 8));
 
-    static final FruitTreeRules KIWI = new FruitTreeRules(FruitTreeProfile.ARBOR,
-        new TreeGrowthRules(new GrowingSeason(HIGH_SPRING, EARLY_FALL, TEMPERATE), 120, 120, LeafShedding.DECIDUOUS),
-        new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, EARLY_FALL, TEMPERATE), 8));
+    static final TreeGrowthRules KIWI_ARBOR = new TreeGrowthRules(
+        new GrowingSeason(HIGH_SPRING, HIGH_FALL, TEMPERATE), 120, 1095, LeafShedding.DECIDUOUS);
+    static final FruitTreeRules KIWI = new FruitTreeRules(FruitTreeProfile.ARBOR, KIWI_ARBOR,
+        new FruitProductionRules(new GrowingSeason(HIGH_FALL, HIGH_FALL, TEMPERATE), 8));
+    static final FruitTreeRules GOLD_KIWI = new FruitTreeRules(FruitTreeProfile.ARBOR, KIWI_ARBOR,
+        new FruitProductionRules(new GrowingSeason(EARLY_FALL, EARLY_FALL, TEMPERATE), 8));
 
+    static final GrowingSeason TROPICAL = new GrowingSeason(EARLY_SPRING, EARLY_WINTER, HOT);
+    static final GrowingSeason BANANA_SEASON = new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT);
     static final FruitTreeRules BANANA = new FruitTreeRules(FruitTreeProfile.BANANA,
-        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 120),
-        new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 8, 3));
+        new TreeGrowthRules(TROPICAL, 120, 365),
+        new FruitProductionRules(BANANA_SEASON, 8, 3));
+    static final FruitTreeRules BLUESHELL_BANANA = new FruitTreeRules(FruitTreeProfile.BANANA,
+        new TreeGrowthRules(BANANA_SEASON, 120), BANANA.fruit());
 
     static final TreeGrowthRules SWEET_CHERRY_TREE = new TreeGrowthRules(
         new GrowingSeason(HIGH_SPRING, HIGH_FALL, TEMPERATE), 180, 1460, LeafShedding.DECIDUOUS);
@@ -273,11 +280,11 @@ final class PlantRulePresets {
         new FruitProductionRules(new GrowingSeason(HIGH_SUMMER, LATE_SUMMER, COOL), 8));
 
     static final FruitTreeRules DWARF_COCONUT = new FruitTreeRules(FruitTreeProfile.DWARF_PALM,
-        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 365),
-        new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 8));
+        new TreeGrowthRules(TROPICAL, 365, 1460),
+        new FruitProductionRules(TROPICAL, 8));
 
     static final FruitTreeRules GIANT_COCONUT = new FruitTreeRules(FruitTreeProfile.GIANT_PALM,
-        DWARF_COCONUT.tree(), DWARF_COCONUT.fruit());
+        new TreeGrowthRules(TROPICAL, 365, 3285), DWARF_COCONUT.fruit());
 
     static final FruitTreeRules LEMON = new FruitTreeRules(FruitTreeProfile.CITRUS,
         new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 180, 1095),
@@ -295,9 +302,11 @@ final class PlantRulePresets {
         new TreeGrowthRules(new GrowingSeason(HIGH_SPRING, HIGH_FALL, TEMPERATE), 180, 1095, LeafShedding.DECIDUOUS),
         new FruitProductionRules(new GrowingSeason(HIGH_SUMMER, LATE_SUMMER, TEMPERATE), 8));
 
-    static final FruitTreeRules COCOA = new FruitTreeRules(FruitTreeProfile.COCOA,
-        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 365),
-        new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 8));
+    static final FruitTreeRules FORASTERO_COCOA = new FruitTreeRules(FruitTreeProfile.COCOA,
+        new TreeGrowthRules(TROPICAL, 365, 1095),
+        new FruitProductionRules(new GrowingSeason(HIGH_FALL, EARLY_SPRING, HOT), 8));
+    static final FruitTreeRules CRIOLLO_COCOA = new FruitTreeRules(FruitTreeProfile.COCOA,
+        new TreeGrowthRules(TROPICAL, 365, 1825), FORASTERO_COCOA.fruit());
 
     private PlantRulePresets() { }
 }

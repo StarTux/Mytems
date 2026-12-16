@@ -5,6 +5,7 @@ import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmingTestData;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.season.GrowingSeason;
+import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import java.lang.reflect.Proxy;
@@ -107,6 +108,45 @@ public final class TreeLifecycleTest {
         assertTrue(olive.canRipen(TEMPERATE, EARLY_WINTER));
         assertFalse(olive.canRipen(TEMPERATE, HIGH_WINTER));
         assertTrue(olive.canRipen(HOT, HIGH_WINTER));
+    }
+
+    @Test
+    public void orchardFruitWindowsRespectSeasonBoundaries() {
+        final FruitTreeRules hass = (FruitTreeRules) PlantVariety.HASS_AVOCADO.getRules();
+        assertTrue(hass.canRipen(TEMPERATE, LATE_WINTER));
+        assertFalse(hass.tree().canGrow(TEMPERATE, LATE_WINTER));
+        assertFalse(hass.canRipen(TEMPERATE, LATE_SUMMER));
+        assertTrue(hass.canRipen(HOT, LATE_SUMMER));
+        final FruitTreeRules gold = (FruitTreeRules) PlantVariety.GOLD_KIWI.getRules();
+        final FruitTreeRules green = (FruitTreeRules) PlantVariety.KIWI.getRules();
+        assertTrue(gold.canRipen(COOL, EARLY_FALL));
+        assertFalse(green.canRipen(COOL, EARLY_FALL));
+        assertTrue(green.canRipen(COOL, HIGH_FALL));
+        assertTrue(green.canRipen(TEMPERATE, EARLY_FALL));
+        assertFalse(green.canRipen(TEMPERATE, LATE_FALL));
+    }
+
+    @Test
+    public void tropicalGrowthAndHarvestHaveSeparateWindows() {
+        final FruitTreeRules dwarf = (FruitTreeRules) PlantVariety.DWARF_COCONUT.getRules();
+        final FruitTreeRules giant = (FruitTreeRules) PlantVariety.GIANT_COCONUT.getRules();
+        assertTrue(dwarf.tree().bearingAgeDays() < giant.tree().bearingAgeDays());
+        for (final SeasonWindow season : SeasonWindow.values()) {
+            assertTrue(dwarf.tree().canGrow(HOT, season));
+            assertTrue(giant.canRipen(HOT, season));
+        }
+        assertFalse(dwarf.canRipen(TEMPERATE, HIGH_WINTER));
+        final FruitTreeRules criollo = (FruitTreeRules) PlantVariety.CRIOLLO_COCOA.getRules();
+        final FruitTreeRules forastero = (FruitTreeRules) PlantVariety.FORASTERO_COCOA.getRules();
+        assertTrue(criollo.tree().bearingAgeDays() > forastero.tree().bearingAgeDays());
+        assertTrue(criollo.canRipen(TEMPERATE, HIGH_WINTER));
+        assertFalse(forastero.canRipen(HOT, HIGH_SUMMER));
+        final FruitTreeRules banana = (FruitTreeRules) PlantVariety.CAVENDISH_BANANA.getRules();
+        final FruitTreeRules blueshell = (FruitTreeRules) PlantVariety.BLUESHELL_BANANA.getRules();
+        assertTrue(banana.tree().canGrow(HOT, HIGH_WINTER));
+        assertFalse(banana.canRipen(HOT, HIGH_WINTER));
+        assertEquals(120, blueshell.tree().bearingAgeDays());
+        assertFalse(blueshell.tree().canGrow(HOT, HIGH_WINTER));
     }
 
     @Test
