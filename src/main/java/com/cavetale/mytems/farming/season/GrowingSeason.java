@@ -3,6 +3,8 @@ package com.cavetale.mytems.farming.season;
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import java.time.Instant;
+import java.util.EnumSet;
+import java.util.StringJoiner;
 import java.util.function.Predicate;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -11,9 +13,7 @@ import org.bukkit.block.Block;
 public record GrowingSeason(SeasonWindow start, SeasonWindow end, Climate favoriteClimate) {
     public boolean allows(final Climate climate, final SeasonWindow window) {
         if (climate == favoriteClimate && (window == start.previous() || window == end.next())) return true;
-        return start.ordinal() <= end.ordinal()
-            ? window.ordinal() >= start.ordinal() && window.ordinal() <= end.ordinal()
-            : window.ordinal() >= start.ordinal() || window.ordinal() <= end.ordinal();
+        return window.isBetween(start, end);
     }
 
     public String describe() {
@@ -24,13 +24,22 @@ public record GrowingSeason(SeasonWindow start, SeasonWindow end, Climate favori
         return describe(climate, window -> true);
     }
 
-    /** A climate bonus cannot extend into a mandatory dormancy window. */
+    /** Describe the actual local windows, including interruptions by leaf shedding. */
     public String describe(final Climate climate, final Predicate<SeasonWindow> available) {
-        if (climate != favoriteClimate || end.next() == start) return describe();
-        final SeasonWindow first = available.test(start.previous()) ? start.previous() : start;
-        final SeasonWindow last = available.test(end.next()) ? end.next() : end;
-        if (first == last && first != start) return "Year-round";
-        return describe(first, last);
+        final EnumSet<SeasonWindow> windows = EnumSet.noneOf(SeasonWindow.class);
+        for (final SeasonWindow window : SeasonWindow.values()) {
+            if (allows(climate, window) && available.test(window)) windows.add(window);
+        }
+        if (windows.isEmpty()) return "None";
+        if (windows.size() == SeasonWindow.values().length) return "Year-round";
+        final StringJoiner result = new StringJoiner(", ");
+        for (final SeasonWindow first : windows) {
+            if (windows.contains(first.previous())) continue;
+            SeasonWindow last = first;
+            while (windows.contains(last.next())) last = last.next();
+            result.add(describe(first, last));
+        }
+        return result.toString();
     }
 
     private static String describe(final SeasonWindow first, final SeasonWindow last) {

@@ -614,9 +614,8 @@ existing apples pickable until their leaves fall.
 
 **Seasons.** Grow from High Spring through High Fall everywhere. Start
 one window earlier in Temperate. The favorite climate also extends
-fruit production, subject to the same cutoff. Late Fall and winter
-override all tree growth and fruit production, including for evergreens
-that keep their foliage. In Temperate, Honeycrisp and Red Delicious
+fruit production, subject to the same cutoff. The deciduous shedding schedule blocks apple
+growth and fruit production in Late Fall and winter. In Temperate, Honeycrisp and Red Delicious
 both produce from Late Summer through High Fall (6–9 real days).
 Granny Smith produces from Early Fall through High Fall (4–6 days).
 All other climates use the base dates.
@@ -746,12 +745,10 @@ orchard expansion, with bloom overlap checked for the intended partner.
 
 ## Mediterranean evergreens
 
-Bearing ages are implemented. The fruit windows below are **proposed**.
-The existing warm-season growth and fruit intervals remain in the code
-pending a decision about winter production. Keep Hot as the favorite
-climate and retain the current structural targets.
+Warm-season growth and ripening follow separate intervals. All three
+keep their leaves year-round and favor Hot climates.
 
-| Variety | Structural days | Bearing days | Proposed fruit season | With Hot bonus |
+| Variety | Structural days | Bearing days | Fruit season | With Hot bonus |
 | --- | ---: | ---: | --- | --- |
 | Eureka Lemon | 180 | 1,095 | Late Winter–Early Summer | High Winter–High Summer |
 | Navel Orange | 180 | 1,460 | Late Fall–High Winter | High Fall–Late Winter |
@@ -791,18 +788,17 @@ An orange outside Hot therefore needs at least three growing seasons.
 Olive has four base windows (576–864 days). Keep watering through day 14,
 then rely on roots, daylight and physical space. Keep the existing capacity
 of six items at 40 full-sun leaves. With continuous loading, immediate
-picking and 20 available sites, the proposed three-window base allows
+picking and 20 available sites, a three-window base allows
 about 43–65 items in expectation and five windows about 72–108.
 Actual production is limited by player presence and available sites.
 
-**Framework decision.** FruitTree.advance currently stops all trees in
-Late Fall and winter. Even outside those windows it calls TreeFruit.produce
-only from advanceWood. Allowing an evergreen to keep its leaves alone
-cannot enable a winter harvest. Consider evaluating fruit independently
-of wood growth on an already mature, healthy evergreen. Keep planting,
-aging, roots and wood on their growth interval. Require a complete survey,
-current health, free sites, the local ripening interval, capacity and an
-unlocked root. Reuse the survey when both activities are due. Preserve
-the hourly timer, forced testing and no replay of missed fruit rolls.
-Retain the shedding override for deciduous trees. Update inspection and
-season tests so a resting tree can still be described as bearing fruit.
+**Seasonal behavior.** Planting, age, roots and wood follow the growth
+interval. A mature tree can bear fruit during its ripening interval even
+when wood growth is paused. Both activities share a survey when due
+together. Fruit still requires a complete healthy tree, an unlocked root,
+a free site and spare capacity. Missed hourly rolls never accumulate.
+
+Leaf shedding overrides both intervals. Apples, cherries, plums and kiwi
+shed gradually in Late Fall and remain bare from Early through Late
+Winter. Evergreens have no shedding schedule. Check both local intervals
+in inspection, particularly when a climate bonus reaches a shedding window.

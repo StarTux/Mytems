@@ -121,17 +121,16 @@ public final class FarmingTest {
     }
 
     @Test
-    public void treeSeasonsRespectLeafSheddingAndFruitRequiresGrowth() {
+    public void treeSeasonsRespectLeafShedding() {
         for (final PlantVariety variety : PlantVariety.values()) {
             if (!(variety.getRules() instanceof FruitTreeRules rules)) continue;
             for (final Climate climate : Climate.values()) {
                 for (final SeasonWindow window : SeasonWindow.values()) {
-                    final boolean grows = rules.tree().canGrow(climate, window);
-                    if (window.getSeason() == Season.WINTER || window == SeasonWindow.LATE_FALL) {
-                        assertFalse(variety.name(), grows);
-                        continue;
-                    }
-                    if (rules.fruit().ripening().allows(climate, window)) assertTrue(variety.name(), grows);
+                    final boolean shedding = rules.tree().shedding() != null && rules.tree().shedding().active(window);
+                    assertEquals(variety.name(), !shedding && rules.tree().growingSeason().allows(climate, window),
+                                 rules.tree().canGrow(climate, window));
+                    assertEquals(variety.name(), !shedding && rules.fruit().ripening().allows(climate, window),
+                                 rules.canRipen(climate, window));
                 }
             }
         }

@@ -4,11 +4,15 @@ import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.season.GrowingSeason;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 
-public record TreeGrowthRules(GrowingSeason growingSeason, int structuralGrowthDays, int bearingAgeDays) {
+public record TreeGrowthRules(GrowingSeason growingSeason, int structuralGrowthDays, int bearingAgeDays, LeafShedding shedding) {
     public static final int FIRST_LOG_DAY = 14;
 
     public TreeGrowthRules(final GrowingSeason growingSeason, final int days) {
-        this(growingSeason, days, days);
+        this(growingSeason, days, days, null);
+    }
+
+    public TreeGrowthRules(final GrowingSeason growingSeason, final int structuralGrowthDays, final int bearingAgeDays) {
+        this(growingSeason, structuralGrowthDays, bearingAgeDays, null);
     }
 
     public TreeGrowthRules {
@@ -17,8 +21,12 @@ public record TreeGrowthRules(GrowingSeason growingSeason, int structuralGrowthD
         }
     }
 
+    public boolean leafySeason(final SeasonWindow season) {
+        return shedding == null || !shedding.active(season);
+    }
+
     public boolean canGrow(final Climate climate, final SeasonWindow season) {
-        return FruitTree.leafySeason(season) && growingSeason.allows(climate, season);
+        return leafySeason(season) && growingSeason.allows(climate, season);
     }
 
     int targetLogs(final int age, final int logs) {

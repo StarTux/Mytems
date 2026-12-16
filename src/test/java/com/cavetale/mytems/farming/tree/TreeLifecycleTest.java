@@ -4,6 +4,7 @@ import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmingTestData;
 import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.season.GrowingSeason;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import java.lang.reflect.Proxy;
@@ -40,15 +41,72 @@ public final class TreeLifecycleTest {
         final FruitTreeRules honeycrisp = (FruitTreeRules) PlantVariety.HONEYCRISP_APPLE.getRules();
         final FruitTreeRules red = (FruitTreeRules) PlantVariety.RED_DELICIOUS_APPLE.getRules();
         final FruitTreeRules granny = (FruitTreeRules) PlantVariety.GRANNY_SMITH_APPLE.getRules();
-        assertEquals("Early Fall", honeycrisp.fruit().ripening().describe(COOL, FruitTree::leafySeason));
-        assertEquals("Early Fall – High Fall", red.fruit().ripening().describe(COOL, FruitTree::leafySeason));
-        assertEquals("High Fall", granny.fruit().ripening().describe(COOL, FruitTree::leafySeason));
-        assertEquals("Late Summer – High Fall", honeycrisp.fruit().ripening().describe(TEMPERATE, FruitTree::leafySeason));
-        assertEquals("Late Summer – High Fall", red.fruit().ripening().describe(TEMPERATE, FruitTree::leafySeason));
-        assertEquals("Early Fall – High Fall", granny.fruit().ripening().describe(TEMPERATE, FruitTree::leafySeason));
+        assertEquals("Early Fall", honeycrisp.fruit().ripening().describe(COOL, honeycrisp.tree()::leafySeason));
+        assertEquals("Early Fall – High Fall", red.fruit().ripening().describe(COOL, red.tree()::leafySeason));
+        assertEquals("High Fall", granny.fruit().ripening().describe(COOL, granny.tree()::leafySeason));
+        assertEquals("Late Summer – High Fall", honeycrisp.fruit().ripening().describe(TEMPERATE, honeycrisp.tree()::leafySeason));
+        assertEquals("Late Summer – High Fall", red.fruit().ripening().describe(TEMPERATE, red.tree()::leafySeason));
+        assertEquals("Early Fall – High Fall", granny.fruit().ripening().describe(TEMPERATE, granny.tree()::leafySeason));
         assertTrue(granny.tree().canGrow(TEMPERATE, EARLY_SPRING));
         assertTrue(granny.tree().canGrow(TEMPERATE, HIGH_FALL));
         assertFalse(granny.tree().canGrow(TEMPERATE, LATE_FALL));
+    }
+
+    @Test
+    public void sheddingHasGradualAndBarePhases() {
+        final LeafShedding shedding = LeafShedding.DECIDUOUS;
+        assertFalse(shedding.active(HIGH_FALL));
+        assertTrue(shedding.active(LATE_FALL));
+        assertFalse(shedding.isBare(LATE_FALL));
+        assertTrue(shedding.isBare(EARLY_WINTER));
+        assertTrue(shedding.isBare(LATE_WINTER));
+        assertFalse(shedding.active(EARLY_SPRING));
+        final LeafShedding custom = new LeafShedding(HIGH_WINTER, LATE_WINTER, HIGH_SPRING);
+        assertTrue(custom.active(HIGH_WINTER));
+        assertFalse(custom.isBare(HIGH_WINTER));
+        assertTrue(custom.isBare(EARLY_SPRING));
+        assertTrue(custom.active(HIGH_SPRING));
+        assertFalse(custom.active(LATE_SPRING));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void barePhaseMustBeInsideSheddingSeason() {
+        new LeafShedding(LATE_FALL, EARLY_SUMMER, LATE_WINTER);
+    }
+
+    @Test
+    public void summerSheddingInterruptsBothSeasons() {
+        final GrowingSeason season = new GrowingSeason(HIGH_SPRING, HIGH_FALL, HOT);
+        final LeafShedding shedding = new LeafShedding(EARLY_SUMMER, HIGH_SUMMER, LATE_SUMMER);
+        final TreeGrowthRules tree = new TreeGrowthRules(season, 180, 365, shedding);
+        final FruitTreeRules rules = new FruitTreeRules(FruitTreeProfile.OAK, tree, new FruitProductionRules(season, 8));
+        assertFalse(tree.canGrow(HOT, EARLY_SUMMER));
+        assertFalse(rules.canRipen(HOT, HIGH_SUMMER));
+        assertTrue(tree.canGrow(HOT, LATE_FALL));
+        assertTrue(rules.canRipen(HOT, LATE_FALL));
+        assertEquals("Early Spring – Late Spring, Early Fall – Late Fall", season.describe(HOT, tree::leafySeason));
+    }
+
+    @Test
+    public void mediterraneanFruitRipensWhileWoodRests() {
+        final FruitTreeRules lemon = (FruitTreeRules) PlantVariety.EUREKA_LEMON.getRules();
+        final FruitTreeRules orange = (FruitTreeRules) PlantVariety.NAVEL_ORANGE.getRules();
+        final FruitTreeRules olive = (FruitTreeRules) PlantVariety.PICUAL_OLIVE.getRules();
+        assertFalse(orange.tree().canGrow(HOT, HIGH_WINTER));
+        assertTrue(orange.canRipen(TEMPERATE, LATE_FALL));
+        assertTrue(orange.canRipen(TEMPERATE, HIGH_WINTER));
+        assertFalse(orange.canRipen(TEMPERATE, LATE_WINTER));
+        assertTrue(orange.canRipen(HOT, LATE_WINTER));
+        assertTrue(orange.tree().canGrow(HOT, HIGH_SUMMER));
+        assertFalse(orange.canRipen(HOT, HIGH_SUMMER));
+        assertTrue(lemon.canRipen(TEMPERATE, LATE_WINTER));
+        assertTrue(lemon.canRipen(TEMPERATE, EARLY_SUMMER));
+        assertFalse(lemon.canRipen(TEMPERATE, HIGH_SUMMER));
+        assertTrue(lemon.canRipen(HOT, HIGH_WINTER));
+        assertTrue(olive.canRipen(TEMPERATE, HIGH_FALL));
+        assertTrue(olive.canRipen(TEMPERATE, EARLY_WINTER));
+        assertFalse(olive.canRipen(TEMPERATE, HIGH_WINTER));
+        assertTrue(olive.canRipen(HOT, HIGH_WINTER));
     }
 
     @Test

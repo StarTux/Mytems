@@ -27,6 +27,13 @@ public enum SeasonWindow {
     private final Season season;
     private final String displayName = toCamelCase(" ", this);
 
+    /** Inclusive interval which may cross the year boundary. */
+    public boolean isBetween(final SeasonWindow first, final SeasonWindow last) {
+        return first.ordinal() <= last.ordinal()
+            ? ordinal() >= first.ordinal() && ordinal() <= last.ordinal()
+            : ordinal() >= first.ordinal() || ordinal() <= last.ordinal();
+    }
+
     public SeasonWindow next() {
         return WINDOWS[(ordinal() + 1) % WINDOWS.length];
     }

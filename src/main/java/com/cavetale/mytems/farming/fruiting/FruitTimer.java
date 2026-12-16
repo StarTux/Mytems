@@ -16,8 +16,12 @@ public final class FruitTimer {
     }
 
     /** The caller saves the tag after the attempt, including unsuccessful rolls. */
+    public static boolean due(final PersistentDataContainer tag, final Instant now) {
+        return !now.isBefore(FarmingKeys.NEXT_FRUIT_ATTEMPT.getInstant(tag));
+    }
+
     public static boolean tryAttempt(final PersistentDataContainer tag, final Instant now, final boolean forced) {
-        if (!forced && now.isBefore(FarmingKeys.NEXT_FRUIT_ATTEMPT.getInstant(tag))) return false;
+        if (!forced && !due(tag, now)) return false;
         reset(tag, now);
         return true;
     }

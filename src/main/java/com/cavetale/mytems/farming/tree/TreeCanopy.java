@@ -1,10 +1,8 @@
 package com.cavetale.mytems.farming.tree;
 
 import com.cavetale.core.struct.Vec3i;
-import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.season.SeasonCycle;
-import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import java.time.Duration;
@@ -38,10 +36,9 @@ final class TreeCanopy {
     private static final int FALL_LEAVES_PER_TICK = 8;
     private static final NamespacedKey LAST_LEAF_DROP = key("last_leaf_drop");
 
-    void advanceLeafDrop(final Part root, final PersistentDataContainer tag, final Instant now, final boolean forced) {
-        final SeasonCycle.Window season = Farming.seasons().current(now);
+    void advanceLeafDrop(final Part root, final PersistentDataContainer tag, final Instant now, final boolean forced,
+                         final SeasonCycle.Window season, final boolean gradual) {
         final Instant lastDrop = Instant.ofEpochMilli(tag.getOrDefault(LAST_LEAF_DROP, PersistentDataType.LONG, 0L));
-        final boolean gradual = season.season() == SeasonWindow.LATE_FALL;
         final boolean enteringDormancy = !FarmingKeys.HIBERNATING.getBoolean(tag);
         if (!forced && !lastDrop.isBefore(season.startsAt()) && (gradual || !enteringDormancy)
             && now.isBefore(lastDrop.plus(LEAF_DROP_INTERVAL))) return;

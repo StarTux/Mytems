@@ -7,7 +7,6 @@ import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.crop.PlantWater;
 import com.cavetale.mytems.farming.season.SeasonCycle;
-import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import com.cavetale.mytems.farming.tree.FruitTreeProfile.Shape;
@@ -58,11 +57,21 @@ final class TreeInspection {
             return lines;
         }
         final Climate climate = Climate.of(soil);
-        lines.add("Local growing season: " + rules.tree().growingSeason().describe(climate, FruitTree::leafySeason));
-        lines.add("Fruit season: " + rules.fruit().ripening().describe(climate, FruitTree::leafySeason));
+        lines.add("Local growing season: " + rules.tree().growingSeason().describe(climate, rules.tree()::leafySeason));
+        lines.add("Fruit season: " + rules.fruit().ripening().describe(climate, rules.tree()::leafySeason));
         final boolean inSeason = rules.tree().canGrow(climate, current.season());
+        final boolean fruitSeason = rules.canRipen(climate, current.season());
+        final LeafShedding shedding = rules.tree().shedding();
+        final String activity;
+        if (shedding != null && shedding.active(current.season())) {
+            activity = shedding.isBare(current.season()) ? "Bare" : "Shedding leaves";
+        } else if (inSeason) {
+            activity = fruitSeason ? "Growth and fruit season" : "Growing season";
+        } else {
+            activity = fruitSeason ? "Fruit season" : "Dormant";
+        }
         lines.add(climate.getDisplayName() + " · " + current.season().getDisplayName()
-                  + (inSeason ? " · Growing season" : " · Dormant"));
+                  + " · " + activity);
         if (age < FIRST_LOG_DAY) {
             final Block above = soil.getRelative(BlockFace.UP);
             final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
@@ -87,7 +96,7 @@ final class TreeInspection {
             } else if (state.roots.size() < state.requiredRoots()) {
                 lines.add("Needs more roots (" + state.roots.size() + "/" + state.requiredRoots() + ").");
             }
-            if (!detailed && state.daylitLeaves < state.requiredLeaves()) {
+            if (!detailed && rules.tree().leafySeason(current.season()) && state.daylitLeaves < state.requiredLeaves()) {
                 lines.add("Needs more daylit leaves (" + state.daylitLeaves + "/" + state.requiredLeaves() + ").");
             }
             final TreeSite site = TreeSite.of(root, profile);
@@ -97,15 +106,13 @@ final class TreeInspection {
             }
             if (profile.shape() == Shape.ARBOR) lines.add(state.vines.size() + " hanging vine segments");
             if (age >= rules.tree().bearingAgeDays()) {
-                final SeasonWindow season = current.season();
                 final int capacity = rules.fruit().capacity(state.sunlitLeaves);
                 final String count = state.fruit + "/" + capacity + (profile.shape() == Shape.BANANA ? " bunches" : " fruit");
-                final boolean canFruit = inSeason && state.healthy() && state.fruit < capacity
-                    && rules.fruit().ripening().allows(climate, season);
+                final boolean canFruit = fruitSeason && state.healthy() && state.fruit < capacity;
                 final int sites = fruit.availableSites(site, state);
                 if (!detailed) {
                     lines.add(count);
-                    if (inSeason && state.healthy() && state.fruit < capacity) {
+                    if (state.healthy() && state.fruit < capacity) {
                         if (!canFruit) lines.add("Outside the fruiting season.");
                         else if (sites == 0) lines.add("No room for new fruit.");
                     }

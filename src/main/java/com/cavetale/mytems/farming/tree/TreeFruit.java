@@ -2,10 +2,8 @@ package com.cavetale.mytems.farming.tree;
 
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantVariety;
-import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import com.cavetale.mytems.farming.tree.FruitTreeProfile.Shape;
@@ -42,9 +40,8 @@ final class TreeFruit {
     private final TreeRenderers displays;
     private final TreeDestruction destruction;
 
-    void produce(final TreeSite site, final TreeSurvey state, final PersistentDataContainer tag, final SeasonWindow season) {
-        if (!variety.getFruiting().isSatisfied(tag) || state.fruit >= rules.capacity(state.sunlitLeaves)
-            || !rules.ripening().allows(Climate.of(site.soil()), season)) return;
+    void produce(final TreeSite site, final TreeSurvey state, final PersistentDataContainer tag) {
+        if (!variety.getFruiting().isSatisfied(tag) || state.fruit >= rules.capacity(state.sunlitLeaves)) return;
         final List<FruitSite> sites = fruitSites(site, state);
         if (ThreadLocalRandom.current().nextInt(100) >= fruitChance(sites.size())) return;
         final int amount = profile.shape() == Shape.BANANA ? ThreadLocalRandom.current().nextInt(3, 6) : 1;
