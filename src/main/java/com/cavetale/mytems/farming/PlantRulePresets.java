@@ -261,9 +261,15 @@ final class PlantRulePresets {
         new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 120),
         new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 8, 3));
 
-    static final FruitTreeRules CHERRY = new FruitTreeRules(FruitTreeProfile.CHERRY,
-        new TreeGrowthRules(new GrowingSeason(HIGH_SPRING, LATE_SUMMER, TEMPERATE), 180),
-        new FruitProductionRules(new GrowingSeason(HIGH_SPRING, LATE_SUMMER, TEMPERATE), 8));
+    static final TreeGrowthRules SWEET_CHERRY_TREE = new TreeGrowthRules(
+        new GrowingSeason(HIGH_SPRING, HIGH_FALL, TEMPERATE), 180, 1460);
+    static final FruitTreeRules QUEEN_ANNE_CHERRY = new FruitTreeRules(FruitTreeProfile.CHERRY, SWEET_CHERRY_TREE,
+        new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, EARLY_SUMMER, TEMPERATE), 8));
+    static final FruitTreeRules BLACK_CHERRY = new FruitTreeRules(FruitTreeProfile.CHERRY, SWEET_CHERRY_TREE,
+        new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, HIGH_SUMMER, TEMPERATE), 8));
+    static final FruitTreeRules MORELLO_CHERRY = new FruitTreeRules(FruitTreeProfile.CHERRY,
+        new TreeGrowthRules(new GrowingSeason(HIGH_SPRING, HIGH_FALL, COOL), 180, 1095),
+        new FruitProductionRules(new GrowingSeason(HIGH_SUMMER, LATE_SUMMER, COOL), 8));
 
     static final FruitTreeRules DWARF_COCONUT = new FruitTreeRules(FruitTreeProfile.DWARF_PALM,
         new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 365),
@@ -273,20 +279,20 @@ final class PlantRulePresets {
         DWARF_COCONUT.tree(), DWARF_COCONUT.fruit());
 
     static final FruitTreeRules LEMON = new FruitTreeRules(FruitTreeProfile.CITRUS,
-        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 180),
+        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 180, 1095),
         new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 8));
 
     static final FruitTreeRules OLIVE = new FruitTreeRules(FruitTreeProfile.OLIVE,
-        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, EARLY_FALL, HOT), 270),
+        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, EARLY_FALL, HOT), 270, 1095),
         new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, EARLY_FALL, HOT), 8));
 
     static final FruitTreeRules ORANGE = new FruitTreeRules(FruitTreeProfile.CITRUS,
-        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 180),
+        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 180, 1460),
         new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 8));
 
     static final FruitTreeRules PLUM = new FruitTreeRules(FruitTreeProfile.PLUM,
-        new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, TEMPERATE), 180),
-        new FruitProductionRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, TEMPERATE), 8));
+        new TreeGrowthRules(new GrowingSeason(HIGH_SPRING, HIGH_FALL, TEMPERATE), 180, 1095),
+        new FruitProductionRules(new GrowingSeason(HIGH_SUMMER, LATE_SUMMER, TEMPERATE), 8));
 
     static final FruitTreeRules COCOA = new FruitTreeRules(FruitTreeProfile.COCOA,
         new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 365),

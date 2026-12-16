@@ -667,3 +667,142 @@ Delicious has a throughput advantage outside Temperate climates. Measure it on P
 before adding annual limits or adjusting the chance. Keep trees alive
 indefinitely for now. If age matters later, retire fruit production
 while preserving the structure players have grown.
+
+## Cherries and Simca plum
+
+Keep the existing cherry and plum profiles. Both originally reached full
+structure and bearing age at day 180. All three cherries originally
+fruited from High Spring through Late Summer, and plum throughout summer.
+Keep the structural target, separate bearing age and narrow the fruit
+windows. Use High Spring–High Fall for planting and growth on all four.
+The favorite climate adds Early Spring. Leaf shedding blocks Late Fall.
+Use the same favorite for growth and fruit.
+
+| Variety | Favorite | Bearing days | Base fruit season | Favorite fruit season |
+| --- | --- | ---: | --- | --- |
+| Queen Anne Cherry | Temperate | 1,460 | Early Summer | Late Spring–High Summer |
+| Black Cherry | Temperate | 1,460 | Early Summer–High Summer | Late Spring–Late Summer |
+| Morello Cherry | Cool | 1,095 | High Summer–Late Summer | Early Summer–Early Fall |
+| Simca Plum | Temperate | 1,095 | High Summer–Late Summer | Early Summer–Early Fall |
+
+**Identity and picking dates.** Interpret Black Cherry as a dark sweet
+orchard cherry using Bing as a proxy. The paired cherries in the pack
+and shared orchard profile favor this reading. The name alone could
+also mean [wild black cherry, Prunus serotina](https://research.fs.usda.gov/silvics/black-cherry),
+a forest species with a different life history. Keep all item names.
+
+[UC Davis Foundation Plant Services](https://fps.ucdavis.edu/treedetails.cfm?v=1034)
+lists Queen Ann among the names for Napoleon (Royal Ann) and puts
+ripening alongside Bing. [Washington State University](https://extension.wsu.edu/pnw-gardeners-handbook/chapter-8-home-orchards/)
+places Royal Ann roughly a week earlier and Bing around the June–July
+boundary. Let them overlap in Early Summer. The extra High Summer window
+for Black models the uncertainty around that boundary. It doubles the
+base opportunity for production, so compare both on Paper.
+
+[The RHS Morello profile](https://www.rhs.org.uk/plants/63690/prunus-cerasus-morello-c/details)
+describes a self-fertile acid cherry picked from late July into early
+August, capable of cropping in partial shade. Cool is a gameplay choice.
+Keep the existing daylight and full-sun mechanics. A future option is
+to give Morello some credit for daylit leaves below skylight 15.
+
+Treat Simca as [Simka, also called Sim-Ka Rose](https://fps.ucdavis.edu/treedetails.cfm?v=3454).
+The UC Davis record describes a dark-skinned, self-compatible plum
+ripening July 15–August 1 at its California origin, holding on the tree
+until mid-August. The item art fits. Regional harvest dates are guides
+to the windows, not a simultaneous trial of all four cultivars.
+
+**First fruit and time budget.** As for apples, count from planting
+nursery stock. [Illinois Extension](https://extension.illinois.edu/fruit-trees/management)
+reports 4–7 years to bearing for standard sweet cherries, 3–5 for plums
+and 2–3 for several named sour cherries. [Iowa State Extension](https://yardandgarden.extension.iastate.edu/faq/how-soon-will-newly-planted-fruit-tree-begin-bear-fruit)
+gives 3–5 years for tart cherries and plums. Choose four years for sweet
+cherries and three for Morello and Simca. Keep the existing day 14 log
+transition and three-day watering until then (about five drinks).
+Root and leaf health take over.
+
+At 72 growth days per real day these ages take about 20.3 and 15.2
+active days. Even a perfect Early Spring start in the favorite climate
+has at most six windows through Late Summer (1,296 growth days). Sweet
+cherries therefore miss their first year's crop, even with no stalls.
+A Morello or Simca in its favorite climate can still reach bearing age
+during its first fruit season if planted early enough. The 24-hour
+catch-up limit makes regular loading important. Healthy age carries
+across winters. No need for a separate year counter.
+
+**Yield and future work.** Keep one item per successful attempt. The
+cherry items already depict pairs. With one extra site of hanging
+capacity per eight full-sun leaves, 40 leaves allow six items at once.
+At 20 continuously available sites with prompt picking and full loading,
+one to four windows give roughly 14–22, 29–43, 43–65 or 58–86 expected
+items respectively. No annual cap or age retirement yet. Illinois lists
+15–20 useful years for standard sweet cherry and plum. The named sour
+cherries in its shorter-lived group are different cultivars from Morello.
+
+A pollination system would need cultivar compatibility. [Missouri
+Extension](https://extension.missouri.edu/publications/g6001) specifically
+lists Bing and Royal Ann as incompatible. Avoid making them a required
+pair. Consider a compatible sweet cherry such as Stella for a future
+orchard expansion, with bloom overlap checked for the intended partner.
+
+## Mediterranean evergreens
+
+Bearing ages are implemented. The fruit windows below are **proposed**.
+The existing warm-season growth and fruit intervals remain in the code
+pending a decision about winter production. Keep Hot as the favorite
+climate and retain the current structural targets.
+
+| Variety | Structural days | Bearing days | Proposed fruit season | With Hot bonus |
+| --- | ---: | ---: | --- | --- |
+| Eureka Lemon | 180 | 1,095 | Late Winter–Early Summer | High Winter–High Summer |
+| Navel Orange | 180 | 1,460 | Late Fall–High Winter | High Fall–Late Winter |
+| Picual Olive | 270 | 1,095 | High Fall–Early Winter | Early Fall–High Winter |
+
+**Eureka Lemon.** [UC Riverside's Eureka accession](https://citrusvariety.ucr.edu/crc3005)
+bears throughout the year with a main crop in late winter, spring and
+early summer. Represent that peak with the existing hourly rolls. An
+occasional fruit outside the peak is a future possibility. The variety
+bears early and often carries fruit near the ends of its branches.
+
+**Navel Orange.** Use [Washington Navel at UC Riverside](https://citrusvariety.ucr.edu/crc1241B)
+as the reference for the generic Navel item. It ripens November through
+January there and can hold ripe fruit on the tree for months. It is
+seedless and produces no viable pollen. Treat the planting item as
+nursery stock and leave it out of future pollen donor lists.
+
+**Bearing age.** [UC Santa Clara](https://www.ucanr.edu/site/uc-master-gardeners-santa-clara-county/growing-great-citrus)
+describes light production for the first three to four years.
+[Clemson Extension](https://hgic.clemson.edu/factsheet/in-ground-citrus-production/)
+reports five years for young grafted oranges in its growing region.
+Use three years for precocious Eureka and four for Navel. These are
+design estimates for the start of regular production, not exact first
+flowering dates.
+
+**Picual Olive.** [Spain's agriculture ministry chart, page 2](https://www.mapa.gob.es/app/MaterialVegetal/Docs/maduracion_olivo.pdf#page=2)
+places Picual color change and ripening from October into December.
+The green item art can represent an early picking. [Florida Extension](https://gardeningsolutions.ifas.ufl.edu/plants/edibles/fruits/olives/)
+suggests first olives after three years and notes the importance of new
+growth for future fruiting. Use that species estimate for Picual. Avoid
+requiring an extra log per crop since lifetime wood growth is limited.
+
+**Time and yield.** At 72 active days per real day, bearing requires
+15 days 5 hours for lemon and olive, 20 days 6 hours 40 minutes for orange.
+The current base summer provides only 432–648 days per year for citrus.
+An orange outside Hot therefore needs at least three growing seasons.
+Olive has four base windows (576–864 days). Keep watering through day 14,
+then rely on roots, daylight and physical space. Keep the existing capacity
+of six items at 40 full-sun leaves. With continuous loading, immediate
+picking and 20 available sites, the proposed three-window base allows
+about 43–65 items in expectation and five windows about 72–108.
+Actual production is limited by player presence and available sites.
+
+**Framework decision.** FruitTree.advance currently stops all trees in
+Late Fall and winter. Even outside those windows it calls TreeFruit.produce
+only from advanceWood. Allowing an evergreen to keep its leaves alone
+cannot enable a winter harvest. Consider evaluating fruit independently
+of wood growth on an already mature, healthy evergreen. Keep planting,
+aging, roots and wood on their growth interval. Require a complete survey,
+current health, free sites, the local ripening interval, capacity and an
+unlocked root. Reuse the survey when both activities are due. Preserve
+the hourly timer, forced testing and no replay of missed fruit rolls.
+Retain the shedding override for deciduous trees. Update inspection and
+season tests so a resting tree can still be described as bearing fruit.
