@@ -5,6 +5,11 @@ This dry-farm snapshot accompanies the [crop research](farming.md) and
 can reach a first pick, how much attention it takes and which differences
 players might find hard to understand. It assigns no monetary value to items.
 
+**Changed since this snapshot.** Camarosa Strawberry was simulated as an
+annual growing from Early Spring. It now grows from High Fall and survives
+three dormancies. Its CSV row, the first-pick counts and the planting
+counts below still describe the old rules.
+
 ## The second watering pass
 
 One daily watering pass left most crops without a first pick. A second

@@ -300,13 +300,13 @@ cultivars from actual seed would introduce variability and often extra years.
 The textures represent individual berries except for the blueberry cluster.
 
 The four woody berries grow from Early Spring through Late Fall.
-Camarosa grows from Early Spring through Early Summer. The narrower
+Camarosa grows from High Fall through Early Summer. The narrower
 production windows below apply once mature. Favorite climates extend
 both intervals. Water columns give days between drinks in each phase.
 
 | Variety | Maturity days | Water growing | Production window | Favorite | Days per pick | Water producing | Picks per season | Items per pick | Dormancies |
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Camarosa Strawberry | 173 | 3 | Early Spring – Early Summer | Temperate | 7 | 3 | 6 | 3–5 | 0 |
+| Camarosa Strawberry | 173 | 3 | Early Spring – Early Summer | Temperate | 7 | 3 | 6 | 3–5 | 3 |
 | Heritage Raspberry | 140 | 4 | High Summer – High Fall | Temperate | 10 | 7 | 6 | 6–10 | 9 |
 | Blackberry | 351 | 5 | Early Summer – Late Summer | Temperate | 14 | 10 | 6 | 6–10 | 7 |
 | Northern Blueberry | 716 | 4 | Early Summer – Late Summer | Cool | 14 | 7 | 6 | 4–6 clusters | 29 |
@@ -329,13 +329,24 @@ gooseberry still takes 365 active hours including its first batch, but
 can now establish outside its short harvest window. A late start or
 insufficient water can push first harvest into a later farming year.
 
-**Camarosa.** Model the annual production cycle of a perennial strawberry.
+**Camarosa.** Strawberries are perennials. Growers in warm regions commonly
+treat Camarosa as an annual, planting in fall and replacing it after the
+spring harvest. Keep that schedule and let the plant live on like a garden bed.
 In [NC State's Clayton trial](https://content.ces.ncsu.edu/strawberry-cultivar-evaluation-in-north-carolina-results-2025-2026-season),
 planting on October 7 preceded the trial's April 9 harvest start by 184
 days. Camarosa yielded 526 g per plant. Six weekly batches of three to five
 berries give 18–30 fruit over 35 days. This estimates fruit count from the
-scale of the crop. Keep the timing near spring harvest. Counting the whole
-fall-to-spring period as active growth compresses overwintering.
+scale of the crop. Grow through winter and gate fruit to spring, so the 180 days
+can span the same part of the year as the trial. Counting all of it as
+active growth still compresses overwintering.
+
+June-bearing beds last three to five years according to
+[Minnesota](https://extension.umn.edu/strawberry-farming/choosing-strawberry-production-system)
+and [Maine](https://extension.umaine.edu/publications/2067e/). These figures
+cover renovated beds, not Camarosa in particular. Three dormancies allow four
+growing seasons including establishment. Plants that mature in their second
+season fruit in three springs. Off-season starts in High Summer, or lasts
+through Late Summer alone in Temperate. Yield stays constant with age.
 
 **Heritage and blackberry.** A [bramble crown outlives its canes](https://extension.unh.edu/resource/growing-fruits-raspberries-and-other-bramble-crops-fact-sheet).
 [Colorado State](https://extension.colostate.edu/resource/growing-raspberries-in-colorado-gardens/)

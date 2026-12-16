@@ -228,9 +228,10 @@ final class PlantRulePresets {
         new CropProductionRules(new GrowingSeason(HIGH_SUMMER, HIGH_FALL, TEMPERATE), 10, 7, 6),
         new CropLifetime(9), new HarvestYield(6, 10));
 
-    static final FarmlandRules STRAWBERRY = FarmlandRules.repeating(
-        new GrowingSeason(EARLY_SPRING, EARLY_SUMMER, TEMPERATE), 3,
-        180, 7, 6, ANNUAL, new HarvestYield(3, 5));
+    static final FarmlandRules STRAWBERRY = new FarmlandRules(
+        new GrowingSeason(HIGH_FALL, EARLY_SUMMER, TEMPERATE), 3, 173,
+        new CropProductionRules(new GrowingSeason(EARLY_SPRING, EARLY_SUMMER, TEMPERATE), 7, 3, 6),
+        new CropLifetime(3), new HarvestYield(3, 5));
 
     static final FarmlandRules TEA = new FarmlandRules(
         new GrowingSeason(EARLY_SPRING, LATE_FALL, TEMPERATE), 5, 526,

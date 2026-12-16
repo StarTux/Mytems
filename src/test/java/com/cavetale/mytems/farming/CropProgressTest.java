@@ -113,6 +113,33 @@ public final class CropProgressTest {
     }
 
     @Test
+    public void strawberriesOverwinterAndFruitInSpring() {
+        final FarmlandRules rules = PlantRulePresets.STRAWBERRY;
+        final CropProgress crop = new CropProgress(rules, FarmingTestData.tag());
+        assertEquals(CropPhase.GROWING, crop.phase(COOL, HIGH_FALL));
+        assertEquals(CropPhase.GROWING, crop.phase(COOL, HIGH_WINTER));
+        assertEquals(CropPhase.DORMANT, crop.phase(COOL, HIGH_SUMMER));
+        // Even the favorite climate needs an off-season to age the plant and reset its picks.
+        assertEquals(CropPhase.DORMANT, crop.phase(TEMPERATE, LATE_SUMMER));
+        advance(crop, 173);
+        assertEquals(CropPhase.MATURE, crop.phase(COOL, HIGH_WINTER));
+        assertEquals(0, crop.wateringDays(crop.phase(COOL, HIGH_WINTER)));
+        for (int i = 0; i < 6; i += 1) {
+            assertEquals(CropPhase.FRUITING, crop.phase(COOL, EARLY_SPRING));
+            advance(crop, 7);
+            assertTrue(crop.survivesHarvest());
+            crop.harvest();
+        }
+        assertEquals(CropPhase.EXHAUSTED, crop.phase(COOL, EARLY_SUMMER));
+        crop.enterDormancy();
+        assertEquals(173, crop.age());
+        assertEquals(CropPhase.MATURE, crop.phase(COOL, HIGH_FALL));
+        assertEquals(CropPhase.FRUITING, crop.phase(COOL, EARLY_SPRING));
+        assertTrue(rules.lifetime().canSurviveDormancy(2));
+        assertFalse(rules.lifetime().canSurviveDormancy(3));
+    }
+
+    @Test
     public void endOfProductionDiscardsUnpickedFruitAndPartialDays() {
         final CropProgress crop = new CropProgress(PlantRulePresets.BLACKBERRY, FarmingTestData.tag());
         advance(crop, 365);
