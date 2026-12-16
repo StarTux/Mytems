@@ -10,8 +10,8 @@ displaying and facilitating gear effects and set bonuses.
 
 ## Farming
 
-See [Crop research](docs/farming.md) for the horticultural sources and
-reasoning behind planting windows, watering intervals and harvests.
+Seeds, harvests and the Green Thumb are defined here. Their behavior
+lives in the Farming plugin. Without it plants are locked in place.
 
 ## Dependency Hierarchy
 

@@ -1,6 +1,5 @@
 package com.cavetale.mytems.block;
 
-import com.cavetale.mytems.farming.FarmingTestData;
 import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.time.Instant;
@@ -129,7 +128,7 @@ public final class UnhandledBlockTest {
 
     private Block load(final int x, final String id, final int parent) {
         final Block block = block(x);
-        final PersistentDataContainer tag = FarmingTestData.tag();
+        final PersistentDataContainer tag = tag();
         if (parent != 0) {
             tag.set(NamespacedKey.fromString("mytems:parent"), PersistentDataType.INTEGER_ARRAY, new int[] {parent, 0, 0});
         }
@@ -169,6 +168,15 @@ public final class UnhandledBlockTest {
             case "getX" -> x;
             case "getZ" -> 0;
             case "isLoaded" -> true;
+            default -> throw new AssertionError(method);
+            });
+    }
+
+    private static PersistentDataContainer tag() {
+        final Map<Object, Object> values = new HashMap<>();
+        return stub(PersistentDataContainer.class, (method, args) -> switch (method) {
+            case "get" -> values.get(args[0]);
+            case "set" -> values.put(args[0], args[2]);
             default -> throw new AssertionError(method);
             });
     }

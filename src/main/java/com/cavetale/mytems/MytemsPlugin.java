@@ -8,7 +8,6 @@ import com.cavetale.mytems.block.BlockBreakListener;
 import com.cavetale.mytems.block.BlockDamageListener;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.block.chair.Chairs;
-import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.item.photo.Photo;
 import com.cavetale.mytems.loot.LootTableListener;
 import com.cavetale.mytems.session.Session;
@@ -23,7 +22,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.logging.Level;
-import lombok.AccessLevel;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -64,7 +62,6 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
     private List<CustomMytemSlot> customMytemSlots = new ArrayList<>();
     private boolean fixAllPlayerInventoriesScheduled = false;
     private final BlockRegistry blockRegistry = new BlockRegistry();
-    @Getter(AccessLevel.NONE) private final Farming farming = new Farming(this);
 
     @Override
     public void onLoad() {
@@ -82,7 +79,6 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
         damageListener.enable();
         new TradeListener().enable();
         enableItems();
-        farming.enable();
         fixAllPlayerInventoriesLater();
         sessions.enable();
         Gui.enable();
