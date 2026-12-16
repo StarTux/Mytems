@@ -1,6 +1,6 @@
 package com.cavetale.mytems.farming;
 
-import com.cavetale.mytems.MytemsPlugin;
+import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.farming.crop.CropBlock;
 import com.cavetale.mytems.farming.crop.CropRules;
@@ -17,19 +17,28 @@ import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.Map;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
-import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
+import org.bukkit.plugin.java.JavaPlugin;
+import static com.cavetale.mytems.MytemsPlugin.registerMytem;
+import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
+@RequiredArgsConstructor
 public final class Farming {
+    private static Farming instance;
+    @Getter private final JavaPlugin plugin;
     private final Map<PlantVariety, PlantBehavior> plants = new EnumMap<>(PlantVariety.class);
     private SeasonSync seasonSync;
 
     public void enable() {
-        final MytemsPlugin plugin = mytemsPlugin();
+        instance = this;
         seasonSync = new SeasonSync(plugin);
         seasonSync.enable();
-        registerBlocks(plugin.getBlockRegistry());
+        registerItems();
+        registerBlocks(blockRegistry());
+        new FarmingCommand(plugin).enable();
         Bukkit.getPluginManager().registerEvents(new PlantSegments(), plugin);
         for (final PlantVariety variety : plants.keySet()) {
             if (variety.getFruiting() instanceof Listener listener) {
@@ -38,25 +47,36 @@ public final class Farming {
         }
     }
 
+    private void registerItems() {
+        registerMytem(plugin, new GreenThumb(Mytems.GREEN_THUMB));
+        for (final PlantVariety variety : PlantVariety.values()) {
+            registerMytem(plugin, new PlantingItem(variety.getPlantingItem()));
+        }
+    }
+
     void registerBlocks(final BlockRegistry registry) {
         for (PlantVariety variety : PlantVariety.values()) {
             final PlantBehavior behavior = switch (variety.getRules()) {
-            case CropRules rules -> new CropBlock(registry, variety, rules);
-            case SeaweedRules rules -> new Seaweed(registry, variety, rules);
-            case GlowBerryRules rules -> new GlowBerryVine(registry, variety, rules);
-            case FruitTreeRules rules -> new FruitTree(registry, variety, rules);
+            case CropRules rules -> new CropBlock(plugin, registry, variety, rules);
+            case SeaweedRules rules -> new Seaweed(plugin, registry, variety, rules);
+            case GlowBerryRules rules -> new GlowBerryVine(plugin, registry, variety, rules);
+            case FruitTreeRules rules -> new FruitTree(plugin, registry, variety, rules);
             default -> throw new IllegalArgumentException("Missing plant behavior for " + variety);
             };
             plants.put(variety, behavior);
         }
     }
 
+    public static Farming farming() {
+        return instance;
+    }
+
     public static SeasonCycle seasons() {
-        return mytemsPlugin().getFarming().seasonSync.getCycle();
+        return instance.seasonSync.getCycle();
     }
 
     public static SeasonCycle.Window setSeason(final SeasonWindow window, final Instant now) {
-        return mytemsPlugin().getFarming().seasonSync.set(window, now);
+        return instance.seasonSync.set(window, now);
     }
 
     public PlantBehavior getPlant(final PlantVariety variety) {

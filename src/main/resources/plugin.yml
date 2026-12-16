@@ -26,11 +26,21 @@ commands:
     permission: mytems.openshulker
     usage: /openshulker
 
+  farming:
+    aliases: []
+    description: Farming admin commands
+    permission: farming.farming
+    usage: /farming
+
 
 permissions:
 
   mytems.mytems:
     description: Use /mytems
+    default: op
+
+  farming.farming:
+    description: Use /farming
     default: op
 
   mytems.openshulker:

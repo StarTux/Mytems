@@ -27,6 +27,7 @@ import org.bukkit.block.data.type.Light;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.plugin.Plugin;
 import static com.cavetale.mytems.farming.FarmingKeys.*;
 import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 
@@ -36,11 +37,11 @@ public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower 
     private final GlowBerryRules rules;
     private final BlockType type;
 
-    public GlowBerryVine(final BlockRegistry registry, final PlantVariety variety, final GlowBerryRules rules) {
+    public GlowBerryVine(final Plugin owner, final BlockRegistry registry, final PlantVariety variety, final GlowBerryRules rules) {
         this.placements = registry.getPlacements();
         this.variety = variety;
         this.rules = rules;
-        this.type = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
+        this.type = registry.register(owner, variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
     }
 
     @Override

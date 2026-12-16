@@ -1,4 +1,4 @@
-package com.cavetale.mytems.farming;
+package com.cavetale.mytems.item;
 
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
@@ -11,8 +11,12 @@ import static com.cavetale.mytems.util.Items.tooltip;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
 
+/**
+ * An item with a name and no behavior of its own. Another plugin can
+ * register a replacement which adds lore and interactions.
+ */
 @RequiredArgsConstructor @Getter
-public final class HarvestItem implements Mytem {
+public final class PlainItem implements Mytem {
     private final Mytems key;
     private ItemStack prototype;
     private Component displayName;

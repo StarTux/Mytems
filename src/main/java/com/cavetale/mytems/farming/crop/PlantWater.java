@@ -31,10 +31,9 @@ public final class PlantWater {
     private PlantWater() { }
 
     /** The watering can handles native farmland separately. */
-    public static boolean waterCrop(final Block soil) {
-        final PlacedBlock root = PlacedBlock.at(soil);
-        if (root == null || !(root.type().behavior() instanceof CropBlock crop)
-            || !(crop.getRules() instanceof SeasonalCropRules rules) || !rules.needsWater()
+    static boolean waterCrop(final PlacedBlock root, final CropRules cropRules) {
+        final Block soil = root.block();
+        if (!(cropRules instanceof SeasonalCropRules rules) || !rules.needsWater()
             || !rules.accepts(soil.getType()) || !soil.equals(root.root())) return false;
         final PersistentDataContainer tag = root.getTag();
         if (FarmingKeys.LOCKED.getBoolean(tag) || FarmingKeys.WATERED.getBoolean(tag)) return false;

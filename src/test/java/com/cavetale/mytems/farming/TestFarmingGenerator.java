@@ -79,7 +79,7 @@ public final class TestFarmingGenerator {
             cropFiles.add(cropFile);
             String cropName = cropFile.getName();
             cropName = cropName.substring(0, cropName.length() - 4);
-            mytemsLines.add(cropName.toUpperCase() + "(HarvestItem.class, STICK, 0x" + Integer.toHexString(nextChar()) + ", MytemsCategory.FOOD),");
+            mytemsLines.add(cropName.toUpperCase() + "(PlainItem.class, STICK, 0x" + Integer.toHexString(nextChar()) + ", MytemsCategory.FOOD),");
             // Find the seeds
             File seedFile = new File(itemFolder, plantTypeSmall + "_seeds.png");
             if (!seedFile.exists()) seedFile = new File(itemFolder, plantTypeSmall + "_spores.png");
@@ -87,7 +87,7 @@ public final class TestFarmingGenerator {
             seedFiles.add(seedFile);
             String seedName = seedFile.getName();
             seedName = seedName.substring(0, seedName.length() - 4);
-            mytemsLines.add(seedName.toUpperCase() + "(PlantingItem.class, STICK, 0x" + Integer.toHexString(nextChar()) + ", MytemsCategory.SEEDS),");
+            mytemsLines.add(seedName.toUpperCase() + "(PlainItem.class, STICK, 0x" + Integer.toHexString(nextChar()) + ", MytemsCategory.SEEDS),");
             // Finish plant
             varietyLines.add(plantType + "(CropGroup." + cropGroup + ", Mytems." + cropName.toUpperCase() + ", Mytems." + seedName.toUpperCase() + ", null),");
         }

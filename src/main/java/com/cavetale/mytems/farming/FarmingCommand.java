@@ -1,17 +1,12 @@
-package com.cavetale.mytems;
+package com.cavetale.mytems.farming;
 
+import com.cavetale.core.command.AbstractCommand;
 import com.cavetale.core.command.CommandArgCompleter;
-import com.cavetale.core.command.CommandNode;
 import com.cavetale.core.command.CommandWarn;
 import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.struct.Vec3i;
 import com.cavetale.mytems.block.BlockPlacements;
 import com.cavetale.mytems.block.PlacedBlock;
-import com.cavetale.mytems.farming.Climate;
-import com.cavetale.mytems.farming.Farming;
-import com.cavetale.mytems.farming.FarmingKeys;
-import com.cavetale.mytems.farming.GrowthLock;
-import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.crop.CropBlock;
 import com.cavetale.mytems.farming.crop.CropProgress;
 import com.cavetale.mytems.farming.crop.PlantWater;
@@ -26,7 +21,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
@@ -36,40 +30,42 @@ import org.bukkit.block.Block;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.RayTraceResult;
-import static com.cavetale.mytems.MytemsPlugin.plugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
 
-@RequiredArgsConstructor
-public final class MytemsFarmingCommand {
-    private final CommandNode farmingNode;
+public final class FarmingCommand extends AbstractCommand<JavaPlugin> {
+    FarmingCommand(final JavaPlugin plugin) {
+        super(plugin, "farming");
+    }
 
-    public void enable() {
-        farmingNode.addChild("lockgrowth").denyTabCompletion().description("Toggle decorative mode for the targeted plant")
+    @Override
+    protected void onEnable() {
+        rootNode.addChild("lockgrowth").denyTabCompletion().description("Toggle decorative mode for the targeted plant")
             .playerCaller(this::lockGrowth);
-        farmingNode.addChild("inspect").denyTabCompletion().description("Inspect the crop or tree you are looking at")
+        rootNode.addChild("inspect").denyTabCompletion().description("Inspect the crop or tree you are looking at")
             .playerCaller(this::inspect);
-        farmingNode.addChild("cheatgrowth").arguments("[days] [radius]")
+        rootNode.addChild("cheatgrowth").arguments("[days] [radius]")
             .description("Advance a targeted plant or all plants within a radius of you")
             .playerCaller(this::cheatGrowth);
-        farmingNode.addChild("cheatwater").denyTabCompletion()
+        rootNode.addChild("cheatwater").denyTabCompletion()
             .description("Speed up plant drinking")
             .playerCaller(this::cheatWater);
-        farmingNode.addChild("getseason").denyTabCompletion()
+        rootNode.addChild("getseason").denyTabCompletion()
             .description("Show the current farming season and when it changes")
             .senderCaller(this::getSeason);
-        farmingNode.addChild("calendar").arguments("[next]")
+        rootNode.addChild("calendar").arguments("[next]")
             .completers(CommandArgCompleter.list("next"))
             .description("Show the planned farming year for this month or next month")
             .senderCaller(this::calendar);
         final List<String> windows = new ArrayList<>();
         for (final SeasonWindow window : SeasonWindow.values()) windows.add(window.name().toLowerCase(Locale.ROOT));
         windows.add("auto");
-        farmingNode.addChild("setseason").arguments("<window|auto>")
+        rootNode.addChild("setseason").arguments("<window|auto>")
             .completers(CommandArgCompleter.list(windows))
             .description("Override the season until the next window or resume the calendar")
             .senderCaller(this::setSeason);
@@ -89,7 +85,7 @@ public final class MytemsFarmingCommand {
                                text(" · " + timeLeft + " remaining", YELLOW),
                                text(" · " + scheduled.next().getDisplayName() + " next", GRAY)));
         if (current.season() != scheduled) {
-            sender.sendMessage(text("Test override · Scheduled " + scheduled.getDisplayName() + " · /mytems farming setseason auto", GOLD));
+            sender.sendMessage(text("Test override · Scheduled " + scheduled.getDisplayName() + " · /farming setseason auto", GOLD));
         }
     }
 
@@ -208,7 +204,7 @@ public final class MytemsFarmingCommand {
                     cancel();
                 }
             }
-        }.runTaskTimer(plugin(), 1L, 2L);
+        }.runTaskTimer(plugin, 1L, 2L);
         return true;
     }
 

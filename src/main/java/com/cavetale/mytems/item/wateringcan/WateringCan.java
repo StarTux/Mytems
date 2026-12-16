@@ -4,7 +4,7 @@ import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
 import com.cavetale.core.event.block.PlayerChangeBlockEvent;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
-import com.cavetale.mytems.farming.crop.PlantWater;
+import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.util.BlockColor;
 import com.cavetale.mytems.util.Json;
 import com.cavetale.mytems.util.Text;
@@ -126,6 +126,11 @@ public final class WateringCan implements Mytem {
         }
     }
 
+    private static boolean waterPlacement(final Block block) {
+        final PlacedBlock placement = PlacedBlock.at(block);
+        return placement != null && placement.type().behavior().onWater(placement);
+    }
+
     private boolean water(Player player, Block block, ItemStack item, boolean direct) {
         if (!PlayerBlockAbilityQuery.Action.BUILD.query(player, block)) return false;
         if (block.getBlockData() instanceof CaveVinesPlant caveVines) {
@@ -152,7 +157,7 @@ public final class WateringCan implements Mytem {
             final Location location = block.getLocation().add(0.5, 1.0, 0.5);
             block.getWorld().spawnParticle(SPLASH, location, 38, 0.2, 0.2, 0.2, 0.0);
             return true;
-        } else if (PlantWater.waterCrop(block)) {
+        } else if (waterPlacement(block)) {
             final Location location = block.getLocation().add(0.5, 1.0, 0.5);
             block.getWorld().spawnParticle(SPLASH, location, 38, 0.2, 0.2, 0.2, 0.0);
             return true;

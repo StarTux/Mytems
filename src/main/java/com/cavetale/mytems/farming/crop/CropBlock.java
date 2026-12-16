@@ -34,6 +34,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.plugin.Plugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 
 /** A soil block and the marked space reserved for its crop. */
@@ -44,14 +45,14 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
     private final List<CropStage> stages;
     private final BlockType blockType;
 
-    public CropBlock(final BlockRegistry registry, final PlantVariety variety, final CropRules rules) {
+    public CropBlock(final Plugin owner, final BlockRegistry registry, final PlantVariety variety, final CropRules rules) {
         this.variety = variety;
         this.rules = rules;
         final List<PlantModel> models = variety.getCropModels();
         this.stages = IntStream.range(0, models.size())
             .mapToObj(index -> new CropStage(models.get(index), variety.getHarvestItem(), rules.emittedLight(index)))
             .toList();
-        blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
+        blockType = registry.register(owner, variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
     }
 
     @Override
@@ -216,6 +217,11 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
     @Override
     public void onUnhandledRightClick(final PlayerInteractEvent event, final PlacedBlock placement) {
         if (event.getHand() == EquipmentSlot.HAND && rules.doesRegrow()) interact(event, placement);
+    }
+
+    @Override
+    public boolean onWater(final PlacedBlock placement) {
+        return PlantWater.waterCrop(placement, rules);
     }
 
     private void interact(final PlayerInteractEvent event, final PlacedBlock placement) {

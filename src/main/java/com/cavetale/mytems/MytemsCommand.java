@@ -199,8 +199,6 @@ public final class MytemsCommand extends AbstractCommand<MytemsPlugin> {
             .description("Open item combiner")
             .completers(CommandArgCompleter.ONLINE_PLAYERS)
             .senderCaller(this::upgradableCombiner);
-        final CommandNode farmingNode = rootNode.addChild("farming").description("Farming commands");
-        new MytemsFarmingCommand(farmingNode).enable();
         // Block
         final CommandNode blockNode = rootNode.addChild("block")
             .description("Block commands");

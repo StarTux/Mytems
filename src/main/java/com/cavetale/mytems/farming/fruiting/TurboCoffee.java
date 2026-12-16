@@ -14,8 +14,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.weather.LightningStrikeEvent;
 import org.bukkit.persistence.PersistentDataContainer;
-import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
+import static com.cavetale.mytems.farming.Farming.farming;
 import static com.cavetale.mytems.farming.FarmingKeys.LIGHTNING_CHARGE;
 import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 
@@ -30,7 +30,7 @@ public final class TurboCoffee implements FruitingRequirement, Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private void onLightningStrike(final LightningStrikeEvent event) {
         if (event.getLightning().isEffect()) return;
-        final CropBlock crop = mytemsPlugin().getFarming().getCrop(PlantVariety.TURBO_COFFEE);
+        final CropBlock crop = farming().getCrop(PlantVariety.TURBO_COFFEE);
         final Location strike = event.getLightning().getLocation();
         for (Block block : blockRegistry().getPlacements().nearbyRoots(crop, strike, RADIUS)) {
             final PlacedBlock root = PlacedBlock.at(block);

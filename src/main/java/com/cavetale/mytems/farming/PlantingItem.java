@@ -16,8 +16,8 @@ import org.bukkit.event.Event;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import static com.cavetale.core.util.CamelCase.toCamelCase;
-import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
+import static com.cavetale.mytems.farming.Farming.farming;
 import static com.cavetale.mytems.util.Items.tooltip;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
@@ -56,7 +56,7 @@ public final class PlantingItem implements Mytem {
         if (event.useItemInHand() == Event.Result.DENY || event.useInteractedBlock() == Event.Result.DENY) return;
         event.setUseItemInHand(Event.Result.DENY);
         final Block clicked = event.getClickedBlock();
-        final PlantBehavior plant = mytemsPlugin().getFarming().getPlant(variety);
+        final PlantBehavior plant = farming().getPlant(variety);
         if (clicked == null || event.getBlockFace() != plant.plantingFace()) return;
         if (blockRegistry().getPlacements().isMarked(clicked) || !PlayerBlockAbilityQuery.Action.BUILD.query(player, clicked)) return;
         final String error = plant.plant(player, clicked, Instant.now());

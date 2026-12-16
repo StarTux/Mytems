@@ -40,6 +40,11 @@ public interface BlockBehavior {
     default void onEntityExplode(EntityExplodeEvent event, PlacedBlock placement) { }
     default void onCustomBlockDamage(Player player, PlacedBlock placement, ItemStack item, int ticks) { }
 
+    /** Return true after using up one charge of a watering can. The player may build here. */
+    default boolean onWater(PlacedBlock placement) {
+        return false;
+    }
+
     /** Opt in to scheduled ticks for root blocks of this type. */
     interface Ticking extends BlockBehavior {
         /** Return the minimum delay before another scheduled tick, or zero for every rotation. */

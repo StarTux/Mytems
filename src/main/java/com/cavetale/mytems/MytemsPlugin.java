@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
 import java.util.logging.Level;
+import lombok.AccessLevel;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -63,7 +64,7 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
     private List<CustomMytemSlot> customMytemSlots = new ArrayList<>();
     private boolean fixAllPlayerInventoriesScheduled = false;
     private final BlockRegistry blockRegistry = new BlockRegistry();
-    private final Farming farming = new Farming();
+    @Getter(AccessLevel.NONE) private final Farming farming = new Farming(this);
 
     @Override
     public void onLoad() {

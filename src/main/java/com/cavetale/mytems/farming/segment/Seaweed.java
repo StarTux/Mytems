@@ -28,6 +28,7 @@ import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.plugin.Plugin;
 import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 
 public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
@@ -37,11 +38,11 @@ public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
     private final SeaweedRules rules;
     private final BlockType type;
 
-    public Seaweed(final BlockRegistry registry, final PlantVariety variety, final SeaweedRules rules) {
+    public Seaweed(final Plugin owner, final BlockRegistry registry, final PlantVariety variety, final SeaweedRules rules) {
         this.placements = registry.getPlacements();
         this.variety = variety;
         this.rules = rules;
-        this.type = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
+        this.type = registry.register(owner, variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
     }
 
     private static boolean substrate(final Block block) {

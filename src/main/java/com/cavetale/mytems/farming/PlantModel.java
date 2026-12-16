@@ -4,7 +4,6 @@ import java.util.Locale;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.NamespacedKey;
-import static com.cavetale.mytems.MytemsPlugin.namespacedKey;
 
 /** Resource-pack models used by plant renderers. */
 @Getter
@@ -461,6 +460,6 @@ public enum PlantModel {
     }
 
     public NamespacedKey getNamespacedKey() {
-        return namespacedKey(getAssetKey());
+        return NamespacedKey.fromString("mytems:" + getAssetKey());
     }
 }

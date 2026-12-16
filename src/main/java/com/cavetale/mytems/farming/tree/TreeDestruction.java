@@ -13,7 +13,7 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Block;
 import org.bukkit.persistence.PersistentDataType;
-import static com.cavetale.mytems.MytemsPlugin.plugin;
+import static com.cavetale.mytems.farming.Farming.farming;
 import static com.cavetale.mytems.farming.tree.FruitTree.placements;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.key;
 import static com.cavetale.mytems.farming.tree.FruitTreeParts.loaded;
@@ -55,7 +55,7 @@ final class TreeDestruction {
                 else pending.add(markForBreak(part, noDrops));
             }
             if (!pending.isEmpty()) {
-                Bukkit.getScheduler().runTaskLater(plugin(), () -> pending.forEach(this::finishBreak), delay);
+                Bukkit.getScheduler().runTaskLater(farming().getPlugin(), () -> pending.forEach(this::finishBreak), delay);
             }
             layer = next;
             delay += BREAK_LAYER_TICKS;
@@ -72,7 +72,7 @@ final class TreeDestruction {
     void onLoad(final PlacedBlock placement) {
         // Resume interrupted breaks after the chunk registry has finished loading.
         if (placement.getTag().has(PENDING_BREAK)) {
-            Bukkit.getScheduler().runTask(plugin(), () -> finishBreak(placement));
+            Bukkit.getScheduler().runTask(farming().getPlugin(), () -> finishBreak(placement));
         }
     }
 

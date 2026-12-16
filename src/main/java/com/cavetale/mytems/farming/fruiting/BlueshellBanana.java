@@ -19,8 +19,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.persistence.PersistentDataContainer;
-import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
+import static com.cavetale.mytems.farming.Farming.farming;
 import static com.cavetale.mytems.farming.FarmingKeys.BLUESHELL_POINTS;
 import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 
@@ -33,7 +33,7 @@ public final class BlueshellBanana implements FruitingRequirement, Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     private void onEntityDeath(final EntityDeathEvent event) {
         if (!(event.getEntity() instanceof Enemy) || event.getEntity().getKiller() == null) return;
-        final FruitTree tree = mytemsPlugin().getFarming().getFruitTree(PlantVariety.BLUESHELL_BANANA);
+        final FruitTree tree = farming().getFruitTree(PlantVariety.BLUESHELL_BANANA);
         final Location death = event.getEntity().getLocation();
         final List<Block> roots = blockRegistry().getPlacements().nearbyRoots(tree, death, RADIUS);
         roots.removeIf(root -> !canReceive(tree, root));

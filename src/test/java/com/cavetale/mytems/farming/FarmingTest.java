@@ -23,6 +23,7 @@ import com.cavetale.mytems.farming.tree.FruitTree;
 import com.cavetale.mytems.farming.tree.FruitTreeRules;
 import com.cavetale.mytems.farming.tree.TreeGrowthRules;
 import io.papermc.paper.world.MoonPhase;
+import com.cavetale.mytems.item.PlainItem;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -159,7 +160,7 @@ public final class FarmingTest {
 
     @Test
     public void onlyWarpalBerriesRegrowOnEndStone() {
-        final Farming farming = new Farming();
+        final Farming farming = new Farming(null);
         farming.registerBlocks(new BlockRegistry());
         final CropBlock bush = farming.getCrop(PlantVariety.WARPAL_BERRY);
         final CropRules rules = bush.getRules();
@@ -177,7 +178,7 @@ public final class FarmingTest {
 
     @Test
     public void spicyFigGrowsOnNyliumAndRegrowsFromItsThirdStage() {
-        final Farming farming = new Farming();
+        final Farming farming = new Farming(null);
         farming.registerBlocks(new BlockRegistry());
         final CropBlock fig = farming.getCrop(PlantVariety.SPICY_FIG);
         final CropRules rules = fig.getRules();
@@ -300,7 +301,7 @@ public final class FarmingTest {
 
     @Test
     public void eachVarietyHasItsOwnBehavior() {
-        final Farming farming = new Farming();
+        final Farming farming = new Farming(null);
         farming.registerBlocks(new BlockRegistry());
         final Set<PlantBehavior> plants = new HashSet<>();
         for (final PlantVariety variety : PlantVariety.values()) {
@@ -314,7 +315,7 @@ public final class FarmingTest {
 
     @Test
     public void eachImplementedTreeVarietyRegistersItsOwnTree() {
-        final Farming farming = new Farming();
+        final Farming farming = new Farming(null);
         farming.registerBlocks(new BlockRegistry());
         final Set<FruitTree> trees = new HashSet<>();
         for (PlantVariety variety : PlantVariety.values()) {
@@ -347,6 +348,9 @@ public final class FarmingTest {
         for (PlantVariety variety : PlantVariety.values()) {
             groups.add(variety.getCropGroup());
             assertSame(variety, PlantVariety.ofPlantingItem(variety.getPlantingItem()));
+            // Items must work without this package. Farming adds the behavior.
+            assertSame(PlainItem.class, variety.getPlantingItem().mytemClass);
+            assertSame(PlainItem.class, variety.getHarvestItem().mytemClass);
         }
         assertEquals(EnumSet.allOf(CropGroup.class), groups);
         final FruitTreeRules rules = (FruitTreeRules) PlantVariety.HONEYCRISP_APPLE.getRules();

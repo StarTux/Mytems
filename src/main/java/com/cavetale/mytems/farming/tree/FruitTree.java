@@ -35,6 +35,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.persistence.PersistentDataContainer;
+import org.bukkit.plugin.Plugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.farming.crop.CropTick.MINIMUM_SKY_LIGHT;
 import static com.cavetale.mytems.farming.tree.TreeGrowthRules.FIRST_LOG_DAY;
@@ -58,10 +59,10 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
     private final TreeSapling sapling;
     private final TreeInspection inspection;
 
-    public FruitTree(final BlockRegistry registry, final PlantVariety variety, final FruitTreeRules rules) {
+    public FruitTree(final Plugin owner, final BlockRegistry registry, final PlantVariety variety, final FruitTreeRules rules) {
         this.rules = rules;
         this.profile = rules.profile();
-        final BlockType blockType = registry.register(variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
+        final BlockType blockType = registry.register(owner, variety.getHarvestItem().getId(), this, BlockType.EditPolicy.PROTECT_EXCEPT_BREAK);
         parts = new FruitTreeParts(registry.getPlacements(), blockType);
         displays = new TreeRenderers(parts, profile, variety);
         destruction = new TreeDestruction(parts, profile, displays);
