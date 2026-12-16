@@ -3,18 +3,11 @@ package com.cavetale.mytems.farming.inspection;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.fruiting.FruitingRequirement;
 import java.time.Duration;
-import java.util.List;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 
 public final class PlantOverviewTest {
-    private static List<String> plain(final List<Component> lines) {
-        return lines.stream().map(PlainTextComponentSerializer.plainText()::serialize).toList();
-    }
-
     @Test
     public void timesAreRounded() {
         assertEquals("a few minutes", PlantOverview.approximate(Duration.ofMinutes(1)));
