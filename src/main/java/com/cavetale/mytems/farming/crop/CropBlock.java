@@ -13,6 +13,8 @@ import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantModel;
 import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
+import com.cavetale.mytems.farming.inspection.PlantOverview;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import java.time.Duration;
 import java.time.Instant;
@@ -58,8 +60,13 @@ public final class CropBlock implements PlantBehavior, BlockBehavior.Rendered {
     }
 
     @Override
-    public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
-        return CropInspection.inspect(this, part.root(), now);
+    public PlantOverview overview(final PlacedBlock part, final Instant now) {
+        return CropInspection.overview(this, part.root(), now);
+    }
+
+    @Override
+    public PlantDebug debug(final PlacedBlock part, final Instant now) {
+        return CropInspection.debug(this, part.root(), now);
     }
 
     @Override

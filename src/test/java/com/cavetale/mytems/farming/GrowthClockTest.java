@@ -125,6 +125,22 @@ public final class GrowthClockTest {
         assertEquals("Water available", PlantWater.describe(sand, tag, 3, START.plus(PlantWater.drinkInterval(3))));
     }
 
+    @Test
+    public void dryTimeIncludesTheReserve() {
+        final PersistentDataContainer tag = FarmingTestData.tag();
+        final BlockData sand = sand();
+        assertEquals(Duration.ZERO, PlantWater.timeUntilDry(sand, tag, 3, START));
+        WATERED.setBoolean(tag, true);
+        assertEquals(Duration.ofMinutes(60), PlantWater.timeUntilDry(sand, tag, 3, START));
+        PlantWater.drink(null, sand, tag, START, START, 3, false);
+        final Instant later = START.plus(Duration.ofMinutes(45));
+        assertEquals(Duration.ofMinutes(15), PlantWater.timeUntilDry(sand, tag, 3, later));
+        WATERED.setBoolean(tag, true);
+        assertEquals(Duration.ofMinutes(75), PlantWater.timeUntilDry(sand, tag, 3, later));
+        WATERED.remove(tag);
+        assertEquals(Duration.ZERO, PlantWater.timeUntilDry(sand, tag, 3, START.plus(Duration.ofHours(2))));
+    }
+
     private static BlockData sand() {
         return (BlockData) Proxy.newProxyInstance(GrowthClockTest.class.getClassLoader(), new Class<?>[] {BlockData.class},
             (proxy, method, args) -> { throw new AssertionError(method); });

@@ -10,13 +10,13 @@ import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import com.cavetale.mytems.farming.FarmingKeys;
-import com.cavetale.mytems.farming.GreenThumb;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.crop.CropBlock;
 import com.cavetale.mytems.farming.crop.CropProgress;
 import com.cavetale.mytems.farming.crop.SeasonalCropRules;
 import com.cavetale.mytems.farming.crop.PlantWater;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
 import com.cavetale.mytems.farming.season.SeasonCalendar;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import net.kyori.adventure.text.Component;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -149,8 +150,10 @@ public final class MytemsFarmingCommand {
 
     private void inspect(final Player player) {
         final PlacedBlock part = targetPlant(player);
-        final List<String> lines = GreenThumb.inspect(part, Instant.now(), true);
-        for (final String line : lines) player.sendMessage(text(line, GREEN));
+        final PlantDebug debug = ((PlantBehavior) part.type().behavior()).debug(part, Instant.now());
+        final Block root = part.root();
+        if (root != null && GrowthLock.isLocked(root)) debug.note("Growth locked. Breaking this plant drops nothing.");
+        for (final Component line : debug.lines()) player.sendMessage(line);
     }
 
     private boolean cheatGrowth(final Player player, final String[] args) {

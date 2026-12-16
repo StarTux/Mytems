@@ -3,7 +3,7 @@ package com.cavetale.mytems.farming.fruiting;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.PlantLore;
-import java.util.List;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -14,6 +14,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.farming.FarmingKeys.SUGAR;
+import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 import static net.kyori.adventure.text.Component.text;
 
 public final class CandyGrape implements FruitingRequirement {
@@ -54,9 +55,13 @@ public final class CandyGrape implements FruitingRequirement {
     }
 
     @Override
-    public void inspect(final PersistentDataContainer tag, final boolean fruiting, final List<String> lines) {
-        lines.add("Sugar " + sugar(tag) + "/" + CAPACITY + " · " + COST + " per harvest");
-        if (fruiting && !isSatisfied(tag)) lines.add("Needs sugar to fruit. Right-click the farmland with sugar.");
+    public String craving() {
+        return "Hungry for something sweet";
+    }
+
+    @Override
+    public void debug(final PersistentDataContainer tag, final PlantDebug debug) {
+        debug.row(field("Sugar", sugar(tag) + "/" + CAPACITY), field("Per harvest", COST));
     }
 
     @Override

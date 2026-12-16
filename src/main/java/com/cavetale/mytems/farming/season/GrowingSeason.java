@@ -16,6 +16,18 @@ public record GrowingSeason(SeasonWindow start, SeasonWindow end, Climate favori
         return window.isBetween(start, end);
     }
 
+    /** The next local window after the current one, or null if there is none. */
+    public SeasonWindow next(final Climate climate, final SeasonWindow current, final Predicate<SeasonWindow> available) {
+        for (SeasonWindow window = current.next(); window != current; window = window.next()) {
+            if (allows(climate, window) && available.test(window)) return window;
+        }
+        return null;
+    }
+
+    public SeasonWindow next(final Climate climate, final SeasonWindow current) {
+        return next(climate, current, window -> true);
+    }
+
     public String describe() {
         return describe(start, end);
     }

@@ -10,6 +10,10 @@ public sealed interface SeasonalCropRules extends CropRules permits FarmlandRule
     GrowingSeason growingSeason();
     boolean allowsLight(int sky, int block);
 
+    default String lightProblem() {
+        return "Needs more daylight.";
+    }
+
     default CropProductionRules production() {
         return null;
     }
@@ -55,6 +59,6 @@ public sealed interface SeasonalCropRules extends CropRules permits FarmlandRule
     @Override
     default String growthProblem(final Block soil) {
         final Block above = soil.getRelative(0, 1, 0);
-        return allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? null : "Unsuitable light.";
+        return allowsLight(above.getLightFromSky(), above.getLightFromBlocks()) ? null : lightProblem();
     }
 }

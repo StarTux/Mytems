@@ -11,9 +11,10 @@ import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantModel;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.fruiting.FruitTimer;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
+import com.cavetale.mytems.farming.inspection.PlantOverview;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -27,6 +28,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.farming.FarmingKeys.*;
+import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 
 public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower {
     private final BlockPlacements placements;
@@ -245,23 +247,34 @@ public final class GlowBerryVine implements PlantBehavior, PlantSegments.Grower 
     }
 
     @Override
-    public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
+    public PlantOverview overview(final PlacedBlock part, final Instant now) {
+        final PlantOverview overview = new PlantOverview(variety);
         final Block support = part.root();
-        if (support == null) return List.of("The vine support is unavailable.");
+        if (support == null) return overview.problem("The support is out of reach");
+        final PersistentDataContainer tag = placements.getTag(support);
+        final int size = GROWTH_STAGE.getInt(tag, 0);
+        if (BERRY_DEPTH.getInt(tag, 0) > 0) return overview.ready();
+        if (brightest(support, size) > rules.maxLight()) return overview.problem("Too much light");
+        if (size == 1 && !canExtend(support, size, tag)) return overview.problem("Needs dark, empty space below");
+        return overview;
+    }
+
+    @Override
+    public PlantDebug debug(final PlacedBlock part, final Instant now) {
+        final PlantDebug debug = new PlantDebug(variety.getDisplayName());
+        final Block support = part.root();
+        if (support == null) return debug.note("The vine support is unavailable.");
         final PersistentDataContainer tag = placements.getTag(support);
         final int size = GROWTH_STAGE.getInt(tag, 0);
         final int light = brightest(support, size);
-        final String status;
-        if (BERRY_DEPTH.getInt(tag, 0) > 0) {
-            status = "Right-click the glowing berry to resume growth.";
-        } else if (light > rules.maxLight()) {
-            status = "Too bright · Shield the vine from nearby light.";
-        } else if (size == 1) {
-            status = canExtend(support, size, tag) ? "Growing" : "Needs dark, empty space below.";
-        } else {
-            status = rules.fruitChance(size) + "% hourly fruit chance";
-        }
-        return List.of(variety.getDisplayName() + " · Length " + size + "/" + rules.length(),
-                       "Brightest light " + light + " · Maximum " + rules.maxLight(), status);
+        final int berry = BERRY_DEPTH.getInt(tag, 0);
+        debug.row(field("Length", size + "/" + rules.length()), field("Planting limit", VINE_LIMIT.getInt(tag, 0)),
+                  field("Can extend", canExtend(support, size, tag)));
+        debug.row(field("Brightest light", light), field("Maximum", rules.maxLight()));
+        debug.row(field("Berry depth", berry == 0 ? "none" : berry), field("Hourly fruit chance", rules.fruitChance(size) + "%"));
+        if (berry > 0) debug.note("Waiting for the berry to be picked.");
+        else if (light > rules.maxLight()) debug.note("Too bright.");
+        else if (size == 1 && !canExtend(support, size, tag)) debug.note("Needs dark, empty space below.");
+        return debug;
     }
 }

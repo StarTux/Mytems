@@ -13,6 +13,8 @@ import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.fruiting.FruitTimer;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
+import com.cavetale.mytems.farming.inspection.PlantOverview;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import com.cavetale.mytems.farming.season.SeasonWindow;
 import com.cavetale.mytems.farming.segment.PlantSegments;
@@ -267,8 +269,13 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
     }
 
     @Override
-    public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
-        return inspection.inspect(part, now, detailed);
+    public PlantOverview overview(final PlacedBlock part, final Instant now) {
+        return inspection.overview(part, now);
+    }
+
+    @Override
+    public PlantDebug debug(final PlacedBlock part, final Instant now) {
+        return inspection.debug(part, now);
     }
 
     static boolean isFree(final Block block) {

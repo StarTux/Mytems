@@ -3,8 +3,8 @@ package com.cavetale.mytems.farming;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.block.PlacedBlock;
+import com.cavetale.mytems.farming.inspection.PlantOverview;
 import java.time.Instant;
-import java.util.List;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
@@ -57,26 +57,19 @@ public final class GreenThumb implements Mytem {
     }
 
     public static void showInspection(final Player player, final PlacedBlock part, final Cancellable event) {
-        final List<String> lines = part == null ? List.of() : inspect(part, Instant.now(), false);
-        if (lines.isEmpty()) {
+        if (part == null || !(part.type().behavior() instanceof PlantBehavior plant)) {
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.MASTER, 0.6f, 0.7f);
             return;
         }
         event.setCancelled(true);
         player.playSound(player.getLocation(), Sound.ITEM_BONE_MEAL_USE, SoundCategory.MASTER, 0.7f, 1.2f);
-        for (final String line : lines) {
-            player.sendMessage(text(line, GREEN));
-        }
-    }
-
-    public static List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
-        if (!(part.type().behavior() instanceof PlantBehavior plant)) return List.of();
-        final List<String> lines = plant.inspect(part, now, detailed);
-        if (lines.isEmpty()) return lines;
+        final PlantOverview overview = plant.overview(part, Instant.now());
         final Block root = part.root();
-        if (root != null && GrowthLock.isLocked(root)) {
-            return List.of(lines.getFirst(), "Growth locked · Breaking this plant drops nothing.");
+        final boolean locked = root != null && GrowthLock.isLocked(root);
+        player.sendMessage("");
+        for (final Component line : locked ? overview.lockedLines() : overview.lines()) {
+            player.sendMessage(line);
         }
-        return lines;
+        player.sendMessage("");
     }
 }

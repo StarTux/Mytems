@@ -250,6 +250,8 @@ public final class FarmingTest {
         final FarmlandRules rules = (FarmlandRules) PlantVariety.HEIRLOOM_TOMATO.getRules();
         assertEquals("Late Spring – Late Summer", rules.growingSeason().describe());
         assertEquals("High Spring – Early Fall", rules.growingSeason().describe(Climate.HOT));
+        assertEquals(SeasonWindow.LATE_SPRING, rules.growingSeason().next(Climate.COOL, SeasonWindow.EARLY_WINTER));
+        assertEquals(SeasonWindow.HIGH_SPRING, rules.growingSeason().next(Climate.HOT, SeasonWindow.EARLY_WINTER));
         assertTrue(rules.canGrow(Climate.COOL, SeasonWindow.LATE_SPRING));
         assertFalse(rules.canGrow(Climate.COOL, SeasonWindow.HIGH_SPRING));
         assertTrue(rules.canGrow(Climate.HOT, SeasonWindow.HIGH_SPRING));

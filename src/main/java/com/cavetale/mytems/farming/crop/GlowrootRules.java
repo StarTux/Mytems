@@ -31,8 +31,8 @@ public record GlowrootRules(int growthDays, int minBlockLight, HarvestYield yiel
     @Override
     public String growthProblem(final Block soil) {
         final Block above = soil.getRelative(0, 1, 0);
-        if (above.getLightFromSky() > 0) return "Block all skylight to grow.";
-        return above.getLightFromBlocks() >= minBlockLight ? null : "Needs block light of at least " + minBlockLight + ".";
+        if (above.getLightFromSky() > 0) return "Too much skylight.";
+        return above.getLightFromBlocks() >= minBlockLight ? null : "Needs more light from nearby blocks.";
     }
 
     @Override

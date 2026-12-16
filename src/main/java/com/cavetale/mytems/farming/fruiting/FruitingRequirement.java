@@ -2,8 +2,8 @@ package com.cavetale.mytems.farming.fruiting;
 
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.PlantLore;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
 import java.time.Instant;
-import java.util.List;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 
@@ -23,7 +23,12 @@ public interface FruitingRequirement {
 
     default void feed(final PlayerInteractEvent event, final PlacedBlock root) { }
 
-    default void inspect(final PersistentDataContainer tag, final boolean fruiting, final List<String> lines) { }
+    /** A hint for players while the plant is fruiting and not satisfied. */
+    default String craving() {
+        return null;
+    }
+
+    default void debug(final PersistentDataContainer tag, final PlantDebug debug) { }
 
     default void addLore(final PlantLore lore) { }
 }

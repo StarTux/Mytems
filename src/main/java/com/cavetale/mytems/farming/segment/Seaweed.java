@@ -12,11 +12,12 @@ import com.cavetale.mytems.farming.GrowthClock;
 import com.cavetale.mytems.farming.GrowthLock;
 import com.cavetale.mytems.farming.PlantBehavior;
 import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
+import com.cavetale.mytems.farming.inspection.PlantOverview;
 import com.cavetale.mytems.farming.season.SeasonCycle;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -27,6 +28,7 @@ import org.bukkit.block.data.Levelled;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.persistence.PersistentDataContainer;
+import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 
 public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
     private static final int MIN_SKYLIGHT = 5;
@@ -103,13 +105,24 @@ public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
         return size;
     }
 
-    private String stalled(final Block soil, final int size, final SeaweedProgress progress) {
-        if (progress.produced() >= rules.maxSegments()) return "Finished producing for this growing season";
-        if (size >= rules.height()) return "Fully grown";
-        if (size >= FarmingKeys.SEAWEED_LIMIT.getInt(progress.tag(), 0)) return "Protected area above";
+    @RequiredArgsConstructor
+    private enum Stall {
+        FINISHED("Finished producing for this growing season"),
+        FULL("Fully grown"),
+        PROTECTED("Protected area above"),
+        WATER("Needs a free water source above"),
+        LIGHT("Needs more daylight");
+
+        private final String description;
+    }
+
+    private Stall stalled(final Block soil, final int size, final SeaweedProgress progress) {
+        if (progress.produced() >= rules.maxSegments()) return Stall.FINISHED;
+        if (size >= rules.height()) return Stall.FULL;
+        if (size >= FarmingKeys.SEAWEED_LIMIT.getInt(progress.tag(), 0)) return Stall.PROTECTED;
         final Block next = soil.getRelative(0, size + 1, 0);
-        if (!source(next) || placements.isMarked(next)) return "Needs a free water source above";
-        if (soil.getRelative(0, size, 0).getLightFromSky() < MIN_SKYLIGHT) return "Needs more daylight";
+        if (!source(next) || placements.isMarked(next)) return Stall.WATER;
+        if (soil.getRelative(0, size, 0).getLightFromSky() < MIN_SKYLIGHT) return Stall.LIGHT;
         return null;
     }
 
@@ -254,30 +267,51 @@ public final class Seaweed implements PlantBehavior, PlantSegments.Grower {
     }
 
     @Override
-    public List<String> inspect(final PlacedBlock part, final Instant now, final boolean detailed) {
+    public PlantOverview overview(final PlacedBlock part, final Instant now) {
+        final PlantOverview overview = new PlantOverview(variety);
         final Block soil = part.root();
-        if (soil == null || !substrate(soil)) return List.of("The seabed is unavailable.");
+        if (soil == null || !substrate(soil)) return overview.problem("The seabed is out of reach");
         final int size = height(soil);
-        if (size == 0) return List.of("The base needs source water.");
-        final Climate climate = Climate.of(soil);
+        if (size == 0) return overview.problem("Needs source water");
         final SeasonCycle.Window season = Farming.seasons().current(now);
-        if (season == null) return List.of("Waiting for the authoritative farming season.");
-        final SeaweedProgress progress = new SeaweedProgress(rules, placements.getTag(soil));
-        final List<String> lines = new ArrayList<>();
-        lines.add(variety.getDisplayName() + " · Height " + size + "/" + rules.height());
-        lines.add(climate.getDisplayName() + " · Local growing season: " + rules.growingSeason().describe(climate));
+        if (season == null) return overview.idle("Waiting for the season");
+        final Climate climate = Climate.of(soil);
         if (!rules.growingSeason().allows(climate, season.season())) {
-            lines.add("Dormant");
-        } else if (progress.skippedOffSeason(Farming.seasons(), climate, now)) {
-            lines.add("Waiting for the next seasonal update.");
-        } else {
-            lines.add((size - 1) + " harvestable · Skylight " + soil.getRelative(0, size, 0).getLightFromSky()
-                      + " (needs " + MIN_SKYLIGHT + ")");
-            if (detailed) lines.add((rules.maxSegments() - progress.produced()) + " more segments can grow this season.");
-            final String reason = stalled(soil, size, progress);
-            lines.add(reason != null ? reason : "Growing · " + FarmingKeys.AGE.getInt(progress.tag(), 0)
-                      + "/" + progress.daysNeeded() + " growth days toward next segment");
+            return overview.resting(rules.growingSeason().next(climate, season.season()));
         }
-        return lines;
+        final SeaweedProgress progress = new SeaweedProgress(rules, placements.getTag(soil));
+        if (progress.skippedOffSeason(Farming.seasons(), climate, now)) return overview.idle("Adjusting to the season");
+        final boolean harvestable = size > 1;
+        final Stall stall = stalled(soil, size, progress);
+        if (stall == null) return harvestable ? overview.note("Tall enough to cut") : overview;
+        return switch (stall) {
+        case FINISHED -> harvestable ? overview.ready().note("Done growing for this season") : overview.idle("Done growing for this season");
+        case FULL, PROTECTED -> harvestable ? overview.ready() : overview.problem(stall.description);
+        case WATER, LIGHT -> overview.problem(stall.description);
+        };
+    }
+
+    @Override
+    public PlantDebug debug(final PlacedBlock part, final Instant now) {
+        final PlantDebug debug = new PlantDebug(variety.getDisplayName());
+        final Block soil = part.root();
+        if (soil == null || !substrate(soil)) return debug.note("The seabed is unavailable.");
+        final int size = height(soil);
+        if (size == 0) return debug.note("The base needs source water.");
+        final SeaweedProgress progress = new SeaweedProgress(rules, placements.getTag(soil));
+        debug.row(field("Height", size + "/" + rules.height()), field("Planting limit", FarmingKeys.SEAWEED_LIMIT.getInt(progress.tag(), 0)),
+                  field("Harvestable", size - 1));
+        debug.row(field("Days toward next segment", FarmingKeys.AGE.getInt(progress.tag(), 0) + "/" + progress.daysNeeded()),
+                  field("Produced this season", progress.produced() + "/" + rules.maxSegments()));
+        debug.row(field("Skylight", soil.getRelative(0, size, 0).getLightFromSky()), field("Minimum", MIN_SKYLIGHT));
+        final SeasonCycle.Window season = Farming.seasons().current(now);
+        if (season == null) return debug.note("Waiting for the authoritative farming season.");
+        final Climate climate = Climate.of(soil);
+        debug.row(field("Climate", climate.getDisplayName()), field("Season", season.season().getDisplayName()));
+        debug.row(field("Local growing season", rules.growingSeason().describe(climate)));
+        if (!rules.growingSeason().allows(climate, season.season())) return debug.note("Dormant");
+        if (progress.skippedOffSeason(Farming.seasons(), climate, now)) return debug.note("Waiting for the next seasonal update.");
+        final Stall stall = stalled(soil, size, progress);
+        return stall == null ? debug : debug.note(stall.description);
     }
 }

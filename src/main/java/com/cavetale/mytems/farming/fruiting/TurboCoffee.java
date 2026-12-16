@@ -5,7 +5,7 @@ import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.PlantLore;
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.crop.CropBlock;
-import java.util.List;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
@@ -17,6 +17,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.farming.FarmingKeys.LIGHTNING_CHARGE;
+import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 
 public final class TurboCoffee implements FruitingRequirement, Listener {
     public static final int RADIUS = 8;
@@ -55,9 +56,13 @@ public final class TurboCoffee implements FruitingRequirement, Listener {
     }
 
     @Override
-    public void inspect(final PersistentDataContainer tag, final boolean fruiting, final List<String> lines) {
-        lines.add("Lightning charge " + charge(tag) + "/" + CAPACITY + " · 1 per harvest");
-        if (fruiting && !isSatisfied(tag)) lines.add("Needs a lightning strike within " + RADIUS + " blocks to fruit.");
+    public String craving() {
+        return "Longing for a thunderstorm";
+    }
+
+    @Override
+    public void debug(final PersistentDataContainer tag, final PlantDebug debug) {
+        debug.row(field("Lightning charge", charge(tag) + "/" + CAPACITY), field("Per harvest", 1), field("Radius", RADIUS));
     }
 
     @Override

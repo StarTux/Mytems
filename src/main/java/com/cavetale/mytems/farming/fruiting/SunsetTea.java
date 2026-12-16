@@ -2,11 +2,12 @@ package com.cavetale.mytems.farming.fruiting;
 
 import com.cavetale.mytems.block.PlacedBlock;
 import com.cavetale.mytems.farming.PlantLore;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.List;
 import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.farming.FarmingKeys.RAIN_MILLIS;
+import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 
 public final class SunsetTea implements FruitingRequirement {
     public static final Duration PER_HARVEST = Duration.ofMinutes(5);
@@ -46,13 +47,17 @@ public final class SunsetTea implements FruitingRequirement {
     }
 
     @Override
-    public void inspect(final PersistentDataContainer tag, final boolean fruiting, final List<String> lines) {
-        lines.add("Rain charges " + stored(tag) / PER_HARVEST.toMillis() + "/" + CAPACITY + " · 1 per harvest");
+    public String craving() {
+        return "Dreaming of rain";
+    }
+
+    @Override
+    public void debug(final PersistentDataContainer tag, final PlantDebug debug) {
+        debug.row(field("Rain charges", stored(tag) / PER_HARVEST.toMillis() + "/" + CAPACITY), field("Per harvest", 1));
         if (stored(tag) < MAX_MILLIS) {
-            lines.add("Rain toward next charge " + (stored(tag) % PER_HARVEST.toMillis()) / 1000
-                      + "/" + PER_HARVEST.toSeconds() + " seconds");
+            debug.row(field("Rain toward next charge", (stored(tag) % PER_HARVEST.toMillis()) / 1000
+                            + "/" + PER_HARVEST.toSeconds() + " seconds"));
         }
-        if (fruiting && !isSatisfied(tag)) lines.add("Needs rain to produce tea leaves.");
     }
 
     @Override

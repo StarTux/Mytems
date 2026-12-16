@@ -488,7 +488,7 @@ bonus for compatible neighbors.
 
 **Water storage.** Farmland uses native moisture. Planted sand holds one
 drink in the crop root's `WATERED` tag. The watering can and local rain
-can fill it. Green Thumb reports water availability. Only a successful
+can fill it. Green Thumb shows roughly when the plant runs dry. Only a successful
 watering-can use produces splash feedback. There are no recurring effects.
 
 **Models.** With eight

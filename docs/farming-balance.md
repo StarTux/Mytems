@@ -33,8 +33,9 @@ and leaves can fall far behind.
 their Temperate season. Water both once, then refill only one after it
 drinks. Inspect both before leaving and on return. A player should be
 able to distinguish a hydrated crop with an empty reserve from one
-with a full reserve. Green Thumb reports “Soil dry” or “Water in reserve”
-after “Hydrated”. The difference is particularly hard to see without it
+with a full reserve. Green Thumb shows roughly when the plant runs dry,
+including the reserve, and adds “Room for more water” while the reserve
+is empty. The difference is particularly hard to see without it
 on mushroom and pitaya substrates. Check that players act on this before
 changing growth speeds or adding irrigation.
 

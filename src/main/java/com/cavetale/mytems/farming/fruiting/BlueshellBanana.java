@@ -3,6 +3,7 @@ package com.cavetale.mytems.farming.fruiting;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.PlantLore;
 import com.cavetale.mytems.farming.PlantVariety;
+import com.cavetale.mytems.farming.inspection.PlantDebug;
 import com.cavetale.mytems.farming.tree.FruitTree;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -21,6 +22,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.MytemsPlugin.mytemsPlugin;
 import static com.cavetale.mytems.block.BlockRegistry.blockRegistry;
 import static com.cavetale.mytems.farming.FarmingKeys.BLUESHELL_POINTS;
+import static com.cavetale.mytems.farming.inspection.PlantDebug.field;
 
 public final class BlueshellBanana implements FruitingRequirement, Listener {
     public static final int RADIUS = 8;
@@ -69,9 +71,13 @@ public final class BlueshellBanana implements FruitingRequirement, Listener {
     }
 
     @Override
-    public void inspect(final PersistentDataContainer tag, final boolean fruiting, final List<String> lines) {
-        lines.add(points(tag) + "/" + CAPACITY + " kill points · " + COST + " per bunch");
-        if (fruiting && !isSatisfied(tag)) lines.add("Kill hostile mobs within " + RADIUS + " blocks of the root.");
+    public String craving() {
+        return "Thirsting for battle";
+    }
+
+    @Override
+    public void debug(final PersistentDataContainer tag, final PlantDebug debug) {
+        debug.row(field("Kill points", points(tag) + "/" + CAPACITY), field("Per bunch", COST), field("Radius", RADIUS));
     }
 
     @Override

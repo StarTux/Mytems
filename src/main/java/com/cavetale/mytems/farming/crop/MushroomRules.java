@@ -36,6 +36,11 @@ public record MushroomRules(GrowingSeason growingSeason, int maxLight, int water
     }
 
     @Override
+    public String lightProblem() {
+        return "Too much light.";
+    }
+
+    @Override
     public void addLore(final PlantLore lore) {
         lore.paragraph("Plant on podzol, mycelium or moss. Keep sky and block light at "
                        + maxLight + " or below.");

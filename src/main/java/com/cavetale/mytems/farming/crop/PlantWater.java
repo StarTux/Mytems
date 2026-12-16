@@ -56,10 +56,21 @@ public final class PlantWater {
     public static String describe(final BlockData data, final PersistentDataContainer tag, final int wateringDays, final Instant now) {
         if (wateringDays == 0) return "No water required";
         final boolean stored = hasWater(data, tag);
-        final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
-            && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(drinkInterval(wateringDays)));
-        if (hydrated) return stored ? "Hydrated · Water in reserve" : "Hydrated · Soil dry";
+        if (!hydration(tag, wateringDays, now).isZero()) return stored ? "Hydrated · Water in reserve" : "Hydrated · Soil dry";
         return stored ? "Water available" : "Needs water";
+    }
+
+    /** Time left on the current drink. */
+    private static Duration hydration(final PersistentDataContainer tag, final int wateringDays, final Instant now) {
+        if (!FarmingKeys.HYDRATED.getBoolean(tag)) return Duration.ZERO;
+        final Instant expires = FarmingKeys.LAST_DRINK.getInstant(tag).plus(drinkInterval(wateringDays));
+        return now.isBefore(expires) ? Duration.between(now, expires) : Duration.ZERO;
+    }
+
+    /** Time until the plant goes thirsty, including the drink stored in the soil. Zero means it needs water now. */
+    public static Duration timeUntilDry(final BlockData data, final PersistentDataContainer tag, final int wateringDays, final Instant now) {
+        final Duration hydration = hydration(tag, wateringDays, now);
+        return hasWater(data, tag) ? hydration.plus(drinkInterval(wateringDays)) : hydration;
     }
 
     private static void setWater(final Block block, final BlockData data, final PersistentDataContainer tag, final boolean wet) {
