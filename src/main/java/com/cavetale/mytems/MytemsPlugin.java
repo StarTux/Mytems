@@ -94,17 +94,8 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
                            GlyphPolicy.PUBLIC, it, toCamelCase(" ", it.category),
                            it.pixelWidth);
         }
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            fixPlayerInventory(player);
-        }
-        for (World world : Bukkit.getWorlds()) {
-            for (Entity entity : world.getEntities()) {
-                fixEntity(entity);
-            }
-            for (Chunk chunk : world.getLoadedChunks()) {
-                fixChunkBlocks(chunk);
-            }
-        }
+        // Wait for other plugins to register their items. Players are already scheduled.
+        Bukkit.getScheduler().runTask(this, this::fixLoadedWorlds);
         if (ServerCategory.current().isSurvival()) {
             Bukkit.getPluginManager().registerEvents(new LootTableListener(this), this);
         }
@@ -159,6 +150,17 @@ public final class MytemsPlugin extends JavaPlugin implements ItemFinder {
                 fixAllPlayerInventoriesScheduled = false;
                 fixAllPlayerInventories();
             }, 0L);
+    }
+
+    private void fixLoadedWorlds() {
+        for (World world : Bukkit.getWorlds()) {
+            for (Entity entity : world.getEntities()) {
+                fixEntity(entity);
+            }
+            for (Chunk chunk : world.getLoadedChunks()) {
+                fixChunkBlocks(chunk);
+            }
+        }
     }
 
     public void fixAllPlayerInventories() {

@@ -10,12 +10,14 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.event.EventHandler;
@@ -30,12 +32,19 @@ import static com.cavetale.mytems.MytemsPlugin.plugin;
 
 @RequiredArgsConstructor
 public final class BlockPlacements implements Listener {
+    private static final NamespacedKey PARENT = NamespacedKey.fromString("mytems:parent");
+    private static final NamespacedKey ORIGIN = NamespacedKey.fromString("mytems:origin");
+
     private final BlockRegistry registry;
     private final Map<ChunkKey, Map<Block, PlacedBlock>> chunks = new HashMap<>();
     private final BlockTicker ticker = new BlockTicker(this::isCurrent);
     @Getter private final BlockRenderers renderers = new BlockRenderers(this);
+    private final Set<String> reportedIds = new HashSet<>();
+    private boolean enabled;
+    private boolean updateScheduled;
 
     void enable() {
+        enabled = true;
         Bukkit.getPluginManager().registerEvents(this, plugin());
         for (World world : Bukkit.getWorlds()) {
             for (Chunk chunk : world.getLoadedChunks()) {
@@ -47,6 +56,7 @@ public final class BlockPlacements implements Listener {
     }
 
     void disable() {
+        enabled = false;
         ticker.disable();
         renderers.disable();
         for (ChunkKey key : List.copyOf(chunks.keySet())) unload(key);
@@ -135,16 +145,15 @@ public final class BlockPlacements implements Listener {
         BlockMarker.getTag(block, part, tag -> {
                 if (part) {
                     final Vec3i offset = Vec3i.of(parent).subtract(Vec3i.of(block));
-                    tag.set(plugin().namespacedKey("parent"), PersistentDataType.INTEGER_ARRAY, offset.toArray());
+                    tag.set(PARENT, PersistentDataType.INTEGER_ARRAY, offset.toArray());
                 } else {
-                    tag.remove(plugin().namespacedKey("parent"));
+                    tag.remove(PARENT);
                 }
-                tag.remove(plugin().namespacedKey("origin"));
+                tag.remove(ORIGIN);
                 return true;
             });
         BlockMarker.setId(block, type.id());
-        final PlacedBlock placement = new PlacedBlock(this, block, type, BlockMarker.getTag(block));
-        chunks.computeIfAbsent(ChunkKey.of(block), ignored -> new HashMap<>()).put(block, placement);
+        final PlacedBlock placement = put(block, type, BlockMarker.getTag(block));
         if (!part && type.behavior() instanceof BlockBehavior.Rendered) renderers.prepare(placement);
         if (!part) ticker.track(placement);
         type.behavior().onPlaced(placement);
@@ -164,8 +173,8 @@ public final class BlockPlacements implements Listener {
     }
 
     static Block findParent(final Block block, final PersistentDataContainer tag) {
-        final int[] parent = tag.get(plugin().namespacedKey("parent"), PersistentDataType.INTEGER_ARRAY);
-        final int[] link = parent != null ? parent : tag.get(plugin().namespacedKey("origin"), PersistentDataType.INTEGER_ARRAY);
+        final int[] parent = tag.get(PARENT, PersistentDataType.INTEGER_ARRAY);
+        final int[] link = parent != null ? parent : tag.get(ORIGIN, PersistentDataType.INTEGER_ARRAY);
         if (link == null) return block;
         if (link.length != 3) return null;
         final Vec3i vector = Vec3i.of(link);
@@ -211,25 +220,100 @@ public final class BlockPlacements implements Listener {
     }
 
     private void onChunkLoad(final Chunk chunk) {
+        load(BlockMarker.getAllBlockIds(chunk), BlockMarker::getTag);
+    }
+
+    void load(final Map<Block, String> ids, final Function<Block, PersistentDataContainer> tags) {
         // Publish the whole chunk before resolving links or invoking callbacks.
-        final ChunkKey key = ChunkKey.of(chunk);
         final List<PlacedBlock> added = new ArrayList<>();
-        for (Map.Entry<Block, String> entry : BlockMarker.getAllBlockIds(chunk).entrySet()) {
-            final BlockType type = registry.getType(entry.getValue());
+        for (Map.Entry<Block, String> entry : ids.entrySet()) {
             final Block block = entry.getKey();
-            if (type == null || findAt(block) != null) continue;
-            final PlacedBlock placement = new PlacedBlock(this, block, type, BlockMarker.getTag(block));
-            chunks.computeIfAbsent(key, ignored -> new HashMap<>()).put(block, placement);
-            added.add(placement);
+            if (findAt(block) != null) continue;
+            final BlockType type = registry.typeOf(entry.getValue());
+            added.add(put(block, type, tags.apply(block)));
+            // The owner may be about to register while the server starts.
+            if (!type.isHandled() && !reportedIds.contains(type.id())) scheduleUpdate();
         }
-        for (PlacedBlock placement : added) {
-            if (!isCurrent(placement)) continue;
-            final BlockBehavior behavior = placement.type().behavior();
-            if (placement.block().equals(findParent(placement.block(), placement.getTag()))) {
-                if (behavior instanceof BlockBehavior.Rendered) renderers.prepare(placement);
-                ticker.track(placement);
-            }
-            behavior.onLoad(placement);
+        for (PlacedBlock placement : added) activate(placement);
+    }
+
+    private PlacedBlock put(final Block block, final BlockType type, final PersistentDataContainer tag) {
+        final PlacedBlock placement = new PlacedBlock(this, block, type, tag);
+        chunks.computeIfAbsent(ChunkKey.of(block), ignored -> new HashMap<>()).put(block, placement);
+        return placement;
+    }
+
+    private void activate(final PlacedBlock placement) {
+        if (!isCurrent(placement)) return;
+        final BlockBehavior behavior = placement.type().behavior();
+        if (placement.block().equals(findParent(placement.block(), placement.getTag()))) {
+            if (behavior instanceof BlockBehavior.Rendered) renderers.prepare(placement);
+            ticker.track(placement);
+        }
+        behavior.onLoad(placement);
+    }
+
+    /** Behaviors often register in their constructor. Wait until they are complete and can receive callbacks. */
+    void scheduleUpdate() {
+        if (!enabled || updateScheduled) return;
+        updateScheduled = true;
+        Bukkit.getScheduler().runTask(plugin(), () -> {
+                updateScheduled = false;
+                if (!enabled) return;
+                adoptRegistered();
+                reportUnhandled();
+            });
+    }
+
+    /** Hand locked placements over to types registered since their chunk was loaded. */
+    void adoptRegistered() {
+        // Publish every placement first because parts can span several chunks.
+        final List<PlacedBlock> adopted = new ArrayList<>();
+        for (final PlacedBlock placement : unhandled()) {
+            final BlockType type = registry.getType(placement.type().id());
+            if (type != null) adopted.add(put(placement.block(), type, placement.getTag()));
+        }
+        for (final PlacedBlock placement : adopted) activate(placement);
+        for (final PlacedBlock placement : adopted) renderers.load(placement);
+    }
+
+    /** Lock the placements of types which are no longer registered. */
+    void release(final Set<BlockType> types) {
+        final List<PlacedBlock> released = all(placement -> types.contains(placement.type()));
+        for (final PlacedBlock placement : released) {
+            ticker.untrack(placement.block());
+            placement.type().behavior().onUnload(placement);
+        }
+        for (final PlacedBlock placement : released) {
+            if (isCurrent(placement)) put(placement.block(), registry.typeOf(placement.type().id()), placement.getTag());
+        }
+    }
+
+    /** Drop a placement whose marker is already gone. */
+    void forget(final PlacedBlock placement) {
+        if (!isCurrent(placement)) return;
+        final ChunkKey key = ChunkKey.of(placement.block());
+        final Map<Block, PlacedBlock> entries = chunks.get(key);
+        entries.remove(placement.block());
+        if (entries.isEmpty()) chunks.remove(key);
+    }
+
+    private List<PlacedBlock> unhandled() {
+        return all(placement -> !placement.type().isHandled());
+    }
+
+    private List<PlacedBlock> all(final Predicate<PlacedBlock> filter) {
+        return chunks.values().stream().flatMap(entries -> entries.values().stream()).filter(filter).toList();
+    }
+
+    /** Leftover markers of removed features would otherwise be unbreakable without explanation. */
+    private void reportUnhandled() {
+        for (final PlacedBlock placement : unhandled()) {
+            final String id = placement.type().id();
+            if (!reportedIds.add(id)) continue;
+            final Block block = placement.block();
+            plugin().getLogger().warning("Locking blocks of unregistered type '" + id + "', first seen in "
+                                         + block.getWorld().getName() + " at " + Vec3i.of(block));
         }
     }
 

@@ -149,12 +149,21 @@ public final class BlockRenderers implements Listener {
 
     private void discoverLegacy(final Chunk chunk) {
         if (!chunk.isLoaded() || !chunk.isEntitiesLoaded()) return;
-        placements.forEachPlacement(chunk, placement -> {
-                if (placement.type().behavior() instanceof BlockBehavior.Rendered rendered
-                    && (rendered instanceof BlockBehavior.RenderedParts || placement.block().equals(placement.root()))) {
-                    rendered.onRenderersLoad(placement);
-                }
-            });
+        placements.forEachPlacement(chunk, BlockRenderers::reconcile);
+    }
+
+    /** Catch up with a placement whose type was registered after its chunk was loaded. */
+    void load(final PlacedBlock placement) {
+        if (!(placement.type().behavior() instanceof BlockBehavior.Rendered)) return;
+        if (placements.findAt(placement.block()) != placement || !placement.block().getChunk().isEntitiesLoaded()) return;
+        reconcile(placement);
+    }
+
+    private static void reconcile(final PlacedBlock placement) {
+        if (placement.type().behavior() instanceof BlockBehavior.Rendered rendered
+            && (rendered instanceof BlockBehavior.RenderedParts || placement.block().equals(placement.root()))) {
+            rendered.onRenderersLoad(placement);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

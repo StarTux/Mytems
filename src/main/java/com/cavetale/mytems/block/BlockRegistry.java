@@ -1,8 +1,11 @@
 package com.cavetale.mytems.block;
 
+import com.cavetale.core.event.block.PlayerBlockAbilityQuery;
+import com.cavetale.worldmarker.block.BlockMarker;
 import com.destroystokyo.paper.event.block.BlockDestroyEvent;
 import io.papermc.paper.event.block.DragonEggFormEvent;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +45,9 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.world.StructureGrowEvent;
+import org.bukkit.plugin.Plugin;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
 
 /**
@@ -50,6 +55,8 @@ import static com.cavetale.mytems.MytemsPlugin.plugin;
  */
 public final class BlockRegistry implements Listener {
     private final Map<String, BlockType> types = new HashMap<>();
+    private final Map<String, BlockType> unhandledTypes = new HashMap<>();
+    private final Map<String, Plugin> owners = new HashMap<>();
     @Getter private final BlockPlacements placements = new BlockPlacements(this);
 
     public void enable() {
@@ -60,6 +67,8 @@ public final class BlockRegistry implements Listener {
     public void disable() {
         placements.disable();
         types.clear();
+        unhandledTypes.clear();
+        owners.clear();
     }
 
     public static BlockRegistry blockRegistry() {
@@ -71,11 +80,62 @@ public final class BlockRegistry implements Listener {
         if (types.putIfAbsent(id, type) != null) {
             throw new IllegalArgumentException("Block type already registered: " + id);
         }
+        placements.scheduleUpdate();
         return type;
     }
 
+    /**
+     * Register a type owned by another plugin. Blocks in loaded chunks are handed
+     * over on the next tick, and locked again once the plugin is disabled.
+     */
+    public BlockType register(final Plugin owner, final String id, final BlockBehavior behavior,
+                              final BlockType.EditPolicy editPolicy) {
+        final BlockType type = register(id, behavior, editPolicy);
+        owners.put(id, owner);
+        return type;
+    }
+
+    void unregisterAll(final Plugin owner) {
+        final Set<BlockType> removed = new HashSet<>();
+        for (final String id : List.copyOf(owners.keySet())) {
+            if (owners.get(id) != owner) continue;
+            owners.remove(id);
+            removed.add(types.remove(id));
+        }
+        if (!removed.isEmpty()) placements.release(removed);
+    }
+
+    /** Return the registered type or null. */
     BlockType getType(final String id) {
         return types.get(id);
+    }
+
+    /** Return the registered type or a locked placeholder. */
+    BlockType typeOf(final String id) {
+        final BlockType type = types.get(id);
+        return type != null ? type : unhandledTypes.computeIfAbsent(id, UnhandledBlock::type);
+    }
+
+    // The behavior must still be usable, so this runs before the plugin's own onDisable.
+    @EventHandler(priority = EventPriority.LOWEST)
+    private void onPluginDisable(final PluginDisableEvent event) {
+        if (event.getPlugin() != plugin()) unregisterAll(event.getPlugin());
+    }
+
+    /** Custom tools ask for permission instead of calling the vanilla events. */
+    @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
+    private void onPlayerBlockAbility(final PlayerBlockAbilityQuery query) {
+        if (query.getAction() != PlayerBlockAbilityQuery.Action.BUILD) return;
+        final PlacedBlock placement = findCurrent(query.getBlock());
+        if (placement != null && !placement.type().isHandled()) query.setCancelled(true);
+    }
+
+    /** Drop a locked placement if its marker was cleared by an admin. */
+    private PlacedBlock findCurrent(final Block block) {
+        final PlacedBlock placement = placements.findAt(block);
+        if (placement == null || placement.type().isHandled() || BlockMarker.hasId(block, placement.type().id())) return placement;
+        placements.forget(placement);
+        return null;
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -99,7 +159,7 @@ public final class BlockRegistry implements Listener {
     @EventHandler(priority = EventPriority.LOW)
     private void onBlockBreak(final BlockBreakEvent event) {
         if (event.isCancelled()) return;
-        final PlacedBlock placement = placements.findAt(event.getBlock());
+        final PlacedBlock placement = findCurrent(event.getBlock());
         if (placement == null) return;
         placement.type().behavior().onBlockBreak(event, placement);
         if (placement.type().editPolicy() == BlockType.EditPolicy.PROTECT) {
@@ -268,7 +328,7 @@ public final class BlockRegistry implements Listener {
 
     private void handle(final Block block, final Cancellable edit,
                         final BiConsumer<BlockBehavior, PlacedBlock> callback) {
-        final PlacedBlock placement = placements.findAt(block);
+        final PlacedBlock placement = findCurrent(block);
         if (placement == null) return;
         if (edit != null && placement.type().editPolicy() != BlockType.EditPolicy.ALLOW) {
             edit.setCancelled(true);

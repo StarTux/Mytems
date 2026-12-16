@@ -12,6 +12,11 @@ public record BlockType(String id, BlockBehavior behavior, EditPolicy editPolicy
         requireNonNull(editPolicy, "editPolicy");
     }
 
+    /** False while the plugin owning this type is absent. */
+    public boolean isHandled() {
+        return !(behavior instanceof UnhandledBlock);
+    }
+
     /** Policy for the vanilla edits handled by the registry. */
     public enum EditPolicy {
         ALLOW,
