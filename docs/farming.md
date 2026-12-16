@@ -6,6 +6,9 @@ crop differs from its real counterpart. For current settings, follow the mapping
 from [PlantVariety](../src/main/java/com/cavetale/mytems/farming/PlantVariety.java)
 to [PlantRulePresets](../src/main/java/com/cavetale/mytems/farming/PlantRulePresets.java).
 
+See the [balance review](farming-balance.md) for seasonal availability,
+watering effort and simulated daily visits.
+
 ## Translating gardening advice into rules
 
 - Count from planting to the first usable harvest. Prefer direct-sowing figures
