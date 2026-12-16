@@ -126,9 +126,10 @@ public final class FarmingTest {
             if (!(variety.getRules() instanceof FruitTreeRules rules)) continue;
             for (final Climate climate : Climate.values()) {
                 for (final SeasonWindow window : SeasonWindow.values()) {
-                    final boolean grows = rules.tree().growingSeason().allows(climate, window);
+                    final boolean grows = rules.tree().canGrow(climate, window);
                     if (window.getSeason() == Season.WINTER || window == SeasonWindow.LATE_FALL) {
                         assertFalse(variety.name(), grows);
+                        continue;
                     }
                     if (rules.fruit().ripening().allows(climate, window)) assertTrue(variety.name(), grows);
                 }
@@ -328,7 +329,7 @@ public final class FarmingTest {
 
     @Test(expected = IllegalArgumentException.class)
     public void maturityMustFollowTheFirstLog() {
-        new TreeGrowthRules(PlantRulePresets.APPLE.tree().growingSeason(), TreeGrowthRules.FIRST_LOG_DAY);
+        new TreeGrowthRules(PlantRulePresets.APPLE_TREE.growingSeason(), TreeGrowthRules.FIRST_LOG_DAY);
     }
 
     @Test
@@ -348,7 +349,8 @@ public final class FarmingTest {
         }
         assertEquals(EnumSet.allOf(CropGroup.class), groups);
         final FruitTreeRules rules = (FruitTreeRules) PlantVariety.HONEYCRISP_APPLE.getRules();
-        assertEquals(180, rules.tree().maturationDays());
+        assertEquals(180, rules.tree().structuralGrowthDays());
+        assertEquals(1095, rules.tree().bearingAgeDays());
         assertSame(PlantVariety.DENT_CORN, PlantVariety.ofPlantingItem(Mytems.DENT_CORN_SEEDS));
         assertEquals(PlantModel.DENT_CORN_2, PlantVariety.DENT_CORN.getCropModels().get(2));
     }

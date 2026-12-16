@@ -78,7 +78,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
     @Override
     public String plant(final Player player, final Block soil, final Instant now) {
         if (soil.getType() != Material.FARMLAND || placements().isMarked(soil)) return "Plant on empty farmland.";
-        final String problem = rules.tree().growingSeason().plantingProblem(soil, now);
+        final String problem = rules.tree().growingSeason().plantingProblem(soil, now, FruitTree::leafySeason);
         if (problem != null) return problem;
         if (!soil.getChunk().isEntitiesLoaded() || !isFree(soil.getRelative(BlockFace.UP))) return "Leave space above the farmland.";
         if (soil.getRelative(BlockFace.UP).getLightFromSky() < MINIMUM_SKY_LIGHT) return "Tree seeds need daylight.";
@@ -139,7 +139,7 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
     }
 
     public boolean isMature(final Block soil, final PersistentDataContainer tag) {
-        return soil.getType() == profile.log() && FarmingKeys.AGE.getInt(tag, 0) >= rules.tree().maturationDays();
+        return soil.getType() == profile.log() && FarmingKeys.AGE.getInt(tag, 0) >= rules.tree().bearingAgeDays();
     }
 
     private void advanceWood(final Part root, final PersistentDataContainer tag, final int age, final Instant now, final boolean forced) {
@@ -186,9 +186,9 @@ public final class FruitTree implements PlantBehavior, PlantSegments.Grower {
 
         int nextAge = age;
         if (state.healthy()) {
-            final int maturity = rules.tree().maturationDays();
+            final int maturity = rules.tree().bearingAgeDays();
             nextAge = Math.min(age + 1, maturity);
-            final int target = 1 + (nextAge - FIRST_LOG_DAY) * (site.growth().logs() - 1) / (maturity - FIRST_LOG_DAY);
+            final int target = rules.tree().targetLogs(nextAge, site.growth().logs());
             if (state.logs.size() < target && TreeWood.logsRemaining(site, tag) > 0) wood.growWood(site, state, tag);
             if (profile.shape() == Shape.ARBOR && top == soil.getY() + site.growth().height()) {
                 canopy.growVines(site, state);

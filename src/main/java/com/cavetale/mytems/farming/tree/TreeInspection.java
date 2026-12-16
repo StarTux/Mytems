@@ -43,18 +43,23 @@ final class TreeInspection {
         if (root == null || root.kind() != Kind.SOIL) return List.of("The tree marker is unavailable.");
         final int age = FarmingKeys.AGE.getInt(tag, 0);
         final String stage = age < GERMINATION_DAY ? "Seed" : age < FIRST_LOG_DAY ? "Sapling"
-            : age < rules.tree().maturationDays() ? "Young tree" : "Mature tree";
+            : age < rules.tree().structuralGrowthDays() ? "Young tree"
+            : age < rules.tree().bearingAgeDays() ? "Waiting for bearing age" : "Mature tree";
         final List<String> lines = new ArrayList<>();
         lines.add(variety.getDisplayName() + " · " + stage + " · " + age + " growth days");
-        variety.getFruiting().inspect(tag, age >= rules.tree().maturationDays(), lines);
+        if (detailed) {
+            lines.add("Structural growth target: day " + rules.tree().structuralGrowthDays()
+                      + " · Bearing age: day " + rules.tree().bearingAgeDays());
+        }
+        variety.getFruiting().inspect(tag, age >= rules.tree().bearingAgeDays(), lines);
         final SeasonCycle.Window current = Farming.seasons().current(now);
         if (current == null) {
             lines.add("Waiting for the authoritative farming season.");
             return lines;
         }
         final Climate climate = Climate.of(soil);
-        lines.add("Local growing season: " + rules.tree().growingSeason().describe(climate));
-        lines.add("Fruit season: " + rules.fruit().ripening().describe(climate));
+        lines.add("Local growing season: " + rules.tree().growingSeason().describe(climate, FruitTree::leafySeason));
+        lines.add("Fruit season: " + rules.fruit().ripening().describe(climate, FruitTree::leafySeason));
         final boolean inSeason = rules.tree().canGrow(climate, current.season());
         lines.add(climate.getDisplayName() + " · " + current.season().getDisplayName()
                   + (inSeason ? " · Growing season" : " · Dormant"));
@@ -91,7 +96,7 @@ final class TreeInspection {
                 lines.add("The roots need more connected dirt.");
             }
             if (profile.shape() == Shape.ARBOR) lines.add(state.vines.size() + " hanging vine segments");
-            if (age >= rules.tree().maturationDays()) {
+            if (age >= rules.tree().bearingAgeDays()) {
                 final SeasonWindow season = current.season();
                 final int capacity = rules.fruit().capacity(state.sunlitLeaves);
                 final String count = state.fruit + "/" + capacity + (profile.shape() == Shape.BANANA ? " bunches" : " fruit");

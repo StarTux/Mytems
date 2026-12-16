@@ -3,6 +3,7 @@ package com.cavetale.mytems.farming.season;
 import com.cavetale.mytems.farming.Climate;
 import com.cavetale.mytems.farming.Farming;
 import java.time.Instant;
+import java.util.function.Predicate;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 
@@ -20,9 +21,16 @@ public record GrowingSeason(SeasonWindow start, SeasonWindow end, Climate favori
     }
 
     public String describe(final Climate climate) {
+        return describe(climate, window -> true);
+    }
+
+    /** A climate bonus cannot extend into a mandatory dormancy window. */
+    public String describe(final Climate climate, final Predicate<SeasonWindow> available) {
         if (climate != favoriteClimate || end.next() == start) return describe();
-        if (end.next() == start.previous()) return "Year-round";
-        return describe(start.previous(), end.next());
+        final SeasonWindow first = available.test(start.previous()) ? start.previous() : start;
+        final SeasonWindow last = available.test(end.next()) ? end.next() : end;
+        if (first == last && first != start) return "Year-round";
+        return describe(first, last);
     }
 
     private static String describe(final SeasonWindow first, final SeasonWindow last) {
@@ -32,6 +40,10 @@ public record GrowingSeason(SeasonWindow start, SeasonWindow end, Climate favori
     }
 
     public String plantingProblem(final Block soil, final Instant now) {
+        return plantingProblem(soil, now, window -> true);
+    }
+
+    public String plantingProblem(final Block soil, final Instant now, final Predicate<SeasonWindow> available) {
         final World.Environment environment = soil.getWorld().getEnvironment();
         if (environment == World.Environment.NETHER || environment == World.Environment.THE_END) {
             return "This plant grows in the Overworld.";
@@ -39,7 +51,7 @@ public record GrowingSeason(SeasonWindow start, SeasonWindow end, Climate favori
         final SeasonCycle.Window season = Farming.seasons().current(now);
         if (season == null) return "Waiting for the authoritative farming season.";
         final Climate climate = Climate.of(soil);
-        if (allows(climate, season.season())) return null;
-        return "Local growing season: " + describe(climate) + ".";
+        if (available.test(season.season()) && allows(climate, season.season())) return null;
+        return "Local growing season: " + describe(climate, available) + ".";
     }
 }

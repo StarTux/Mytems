@@ -593,3 +593,77 @@ represents a renewed plot. Use the existing missed-season checks and
 growth lock. Show remaining production in admin inspection. Cuts
 retain completed growth days toward the next segment and restart the
 current day. A full column cannot bank idle time.
+
+## Apples
+
+All three apples originally shared the oak profile, 180 days to maturity,
+High Spring–Early Fall growth and Late Summer–Early Fall fruit. Temperate
+climate extends both intervals. Keep the profile and distinguish the
+harvests by cultivar.
+
+| Cultivar | Reference harvest | Base fruit window | Base real days available |
+| --- | --- | --- | --- |
+| Honeycrisp | Mid-September | Early Fall | 2–3 |
+| Red Delicious | September–October | Early Fall–High Fall | 4–6 |
+| Granny Smith | Late October | High Fall | 2–3 |
+
+[Oregon State's harvest table](https://extension.oregonstate.edu/catalog/fs-147-picking-storing-apples-pears)
+compares all three in the same climate. Use September and October as
+Early and High Fall. These are windows for new apples to appear. Leave
+existing apples pickable until their leaves fall.
+
+**Seasons.** Grow from High Spring through High Fall everywhere. Start
+one window earlier in Temperate. The favorite climate also extends
+fruit production, subject to the same cutoff. Late Fall and winter
+override all tree growth and fruit production, including for evergreens
+that keep their foliage. In Temperate, Honeycrisp and Red Delicious
+both produce from Late Summer through High Fall (6–9 real days).
+Granny Smith produces from Early Fall through High Fall (4–6 days).
+All other climates use the base dates.
+
+**Time to bearing.** Treat apple seeds as a stand-in for planting a
+grafted nursery tree. [Virginia Tech](https://www.pubs.ext.vt.edu/content/pubs_ext_vt_edu/en/426/426-841/426-841.html)
+explains why seedlings do not reliably reproduce the cultivar.
+[Illinois Extension](https://extension.illinois.edu/fruit-trees/management)
+lists 2–4 years to bearing for dwarf trees, 3–4 for semi-dwarfs and
+4–6 for standards. Use three years (1,095 healthy growth days) as an
+orchard estimate shared across cultivars. Rootstock is not selectable.
+This amounts to 365 active hours or 15 days 5 hours, up from 60 hours.
+Seven windows supply 1,008–1,512 potential days before accounting for
+the monthly calendar constraint. Eight supply at least 1,152. Late
+planting, stalls, missed fruit windows and the 72-day catch-up limit
+can push first harvest into a later farming year. Do not equate 1,095
+growth days with three calendar months.
+
+**Structure.** Keep first log at day 14 and target full structure by
+day 180. Use a separate bearing threshold. Previously one setting controlled
+both log growth and the age at which trees could bear fruit. With
+22–51 target logs, stretching both to 1,095 would move the second log
+target to 22–52 healthy days after the first (7 h 20 min to 17 h 20 min).
+Cap the structural interpolation at its target while continuing to
+accumulate healthy days toward bearing. Keep the existing lifetime wood
+budget and the hourly timer beginning at bearing age.
+
+**Water and pollination.** [Minnesota Extension](https://extension.umn.edu/garden-and-home/yard-and-garden/gardening-in-minnesota/growing-apples)
+recommends full sun, about an inch of water per week including rain
+during the growing months and a second variety for pollination.
+Heavy cropping can lead to alternate bearing. Keep watering every
+three growth days to first log (about five drinks), then use healthy
+roots and daylit foliage as the abstraction for an established tree.
+Weekly manual watering through bearing would add roughly 155 drinks
+on a dry site. Consider a future bonus for a compatible nearby apple
+with overlapping bloom. Ripening dates alone cannot establish that.
+
+**Yield and life.** Illinois lists a 15–20 year tree life for semi-dwarfs
+and much higher yields on older trees than on young ones. Bushels per
+tree do not translate cleanly to the handful of apples in a Minecraft
+canopy. Retain one apple plus one per eight full-sun leaves, so 40
+such leaves allow six hanging apples. This is a storage limit. At 20
+available sites the chance is 30% per real hour. With constant sites,
+continuous loading and immediate picking, a single window gives about
+14–22 apples in expectation, two windows about 29–43. Actual attempts
+require a healthy tree and are never replayed during catch-up. Three windows give about 43–65. Red
+Delicious has a throughput advantage outside Temperate climates. Measure it on Paper
+before adding annual limits or adjusting the chance. Keep trees alive
+indefinitely for now. If age matters later, retire fruit production
+while preserving the structure players have grown.

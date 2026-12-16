@@ -240,9 +240,14 @@ final class PlantRulePresets {
         new GrowingSeason(LATE_SPRING, LATE_SUMMER, HOT), 5,
         120, 7, 6, ANNUAL, new HarvestYield(1, 2));
 
-    static final FruitTreeRules APPLE = new FruitTreeRules(FruitTreeProfile.OAK,
-        new TreeGrowthRules(new GrowingSeason(HIGH_SPRING, EARLY_FALL, TEMPERATE), 180),
-        new FruitProductionRules(new GrowingSeason(LATE_SUMMER, EARLY_FALL, TEMPERATE), 8));
+    static final TreeGrowthRules APPLE_TREE = new TreeGrowthRules(
+        new GrowingSeason(HIGH_SPRING, HIGH_FALL, TEMPERATE), 180, 1095);
+    static final FruitTreeRules HONEYCRISP_APPLE = new FruitTreeRules(FruitTreeProfile.OAK, APPLE_TREE,
+        new FruitProductionRules(new GrowingSeason(EARLY_FALL, EARLY_FALL, TEMPERATE), 8));
+    static final FruitTreeRules RED_DELICIOUS_APPLE = new FruitTreeRules(FruitTreeProfile.OAK, APPLE_TREE,
+        new FruitProductionRules(new GrowingSeason(EARLY_FALL, HIGH_FALL, TEMPERATE), 8));
+    static final FruitTreeRules GRANNY_SMITH_APPLE = new FruitTreeRules(FruitTreeProfile.OAK, APPLE_TREE,
+        new FruitProductionRules(new GrowingSeason(HIGH_FALL, HIGH_FALL, TEMPERATE), 8));
 
     static final FruitTreeRules AVOCADO = new FruitTreeRules(FruitTreeProfile.AVOCADO,
         new TreeGrowthRules(new GrowingSeason(EARLY_SUMMER, LATE_SUMMER, HOT), 270),

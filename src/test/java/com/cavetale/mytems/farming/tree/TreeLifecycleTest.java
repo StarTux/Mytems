@@ -3,6 +3,7 @@ package com.cavetale.mytems.farming.tree;
 import com.cavetale.mytems.block.BlockRegistry;
 import com.cavetale.mytems.farming.FarmingKeys;
 import com.cavetale.mytems.farming.FarmingTestData;
+import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Kind;
 import com.cavetale.mytems.farming.tree.FruitTreeParts.Part;
 import java.lang.reflect.Proxy;
@@ -16,11 +17,40 @@ import org.bukkit.block.Block;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.junit.Test;
+import static com.cavetale.mytems.farming.Climate.*;
+import static com.cavetale.mytems.farming.season.SeasonWindow.*;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public final class TreeLifecycleTest {
+    @Test
+    public void appleStructureStopsExpandingBeforeBearingAge() {
+        final TreeGrowthRules tree = ((FruitTreeRules) PlantVariety.HONEYCRISP_APPLE.getRules()).tree();
+        assertEquals(0, tree.targetLogs(13, 40));
+        assertEquals(1, tree.targetLogs(14, 40));
+        assertEquals(18, tree.targetLogs(90, 40));
+        assertEquals(39, tree.targetLogs(179, 40));
+        assertEquals(40, tree.targetLogs(180, 40));
+        assertEquals(40, tree.targetLogs(tree.bearingAgeDays(), 40));
+    }
+
+    @Test
+    public void appleSeasonsStopAtLeafDrop() {
+        final FruitTreeRules honeycrisp = (FruitTreeRules) PlantVariety.HONEYCRISP_APPLE.getRules();
+        final FruitTreeRules red = (FruitTreeRules) PlantVariety.RED_DELICIOUS_APPLE.getRules();
+        final FruitTreeRules granny = (FruitTreeRules) PlantVariety.GRANNY_SMITH_APPLE.getRules();
+        assertEquals("Early Fall", honeycrisp.fruit().ripening().describe(COOL, FruitTree::leafySeason));
+        assertEquals("Early Fall – High Fall", red.fruit().ripening().describe(COOL, FruitTree::leafySeason));
+        assertEquals("High Fall", granny.fruit().ripening().describe(COOL, FruitTree::leafySeason));
+        assertEquals("Late Summer – High Fall", honeycrisp.fruit().ripening().describe(TEMPERATE, FruitTree::leafySeason));
+        assertEquals("Late Summer – High Fall", red.fruit().ripening().describe(TEMPERATE, FruitTree::leafySeason));
+        assertEquals("Early Fall – High Fall", granny.fruit().ripening().describe(TEMPERATE, FruitTree::leafySeason));
+        assertTrue(granny.tree().canGrow(TEMPERATE, EARLY_SPRING));
+        assertTrue(granny.tree().canGrow(TEMPERATE, HIGH_FALL));
+        assertFalse(granny.tree().canGrow(TEMPERATE, LATE_FALL));
+    }
+
     @Test
     public void saplingsRequireAnUninterruptedWateredDay() {
         final PersistentDataContainer tag = FarmingTestData.tag();
