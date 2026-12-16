@@ -84,10 +84,7 @@ final class CropInspection {
         }
         if (seasonal.needsWater()) {
             final int water = progress.wateringDays(phase);
-            final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
-                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(PlantWater.drinkInterval(water)));
-            final boolean watered = PlantWater.hasWater(soil.getBlockData(), tag);
-            final String waterStatus = water == 0 ? "No water required" : hydrated ? "Hydrated" : watered ? "Water available" : "Needs water";
+            final String waterStatus = PlantWater.describe(soil.getBlockData(), tag, water, now);
             if (rules instanceof MushroomRules) {
                 lines.add(waterStatus);
             } else {

@@ -16,7 +16,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.type.Farmland;
 import org.bukkit.persistence.PersistentDataContainer;
 import static com.cavetale.mytems.farming.crop.CropTick.MINIMUM_SKY_LIGHT;
 import static com.cavetale.mytems.farming.tree.FruitTree.GERMINATION_DAY;
@@ -74,10 +73,7 @@ final class TreeInspection {
                   + " · " + activity);
         if (age < FIRST_LOG_DAY) {
             final Block above = soil.getRelative(BlockFace.UP);
-            final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
-                && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(PlantWater.drinkInterval(WATERING_DAYS)));
-            final boolean watered = soil.getBlockData() instanceof Farmland farmland && farmland.getMoisture() == farmland.getMaximumMoisture();
-            lines.add((hydrated ? "Hydrated" : watered ? "Water available" : "Needs water") + " · Skylight "
+            lines.add(PlantWater.describe(soil.getBlockData(), tag, WATERING_DAYS, now) + " · Skylight "
                       + above.getLightFromSky() + " (needs " + MINIMUM_SKY_LIGHT + ")");
             if (!above.isEmpty()) lines.add("Clear the block above the farmland.");
             if (age == FIRST_LOG_DAY - 1) {

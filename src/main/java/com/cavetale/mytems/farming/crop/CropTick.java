@@ -88,14 +88,16 @@ public final class CropTick {
         if (!next.active()) return stopClock(tag) || grew;
         final int nextWater = progress.wateringDays(next);
         final Instant through = grew ? FarmingKeys.GROWTH_START.getInstant(tag) : now;
-        final boolean drank = nextWater > 0
-            && PlantWater.drink(block, block.getBlockData(), tag, through, now, nextWater, raining);
-        if (!suitable || !hasSupplies(tag, next, nextWater)) return stopClock(tag) || grew || drank;
-        if (!FarmingKeys.GROWTH_START.has(tag) || (!grew && (ready || drank))) {
+        final PlantWater.DrinkResult drink = nextWater > 0
+            ? PlantWater.drink(block, block.getBlockData(), tag, through, now, nextWater, raining)
+            : PlantWater.DrinkResult.UNCHANGED;
+        final boolean watered = drink != PlantWater.DrinkResult.UNCHANGED;
+        if (!suitable || !hasSupplies(tag, next, nextWater)) return stopClock(tag) || grew || watered;
+        if (!FarmingKeys.GROWTH_START.has(tag) || (!grew && (ready || drink == PlantWater.DrinkResult.DRANK))) {
             FarmingKeys.GROWTH_START.setInstant(tag, now);
             return true;
         }
-        return grew || drank;
+        return grew || watered;
     }
 
     private boolean stopClock(final PersistentDataContainer tag) {

@@ -52,10 +52,14 @@ final class TreeSapling {
         final boolean completed = suitable && continuousSeason && completedDay(tag, now);
         final Instant through = completed && !forced ? GrowthClock.advance(tag, now) : now;
         final PersistentDataContainer updated = placement.editTag(writable -> {
-                final boolean drank = inSeason && PlantWater.drink(soil, farmland, writable, through, now, WATERING_DAYS,
-                                                                     PlantWater.isRaining(soil, null));
+                final PlantWater.DrinkResult drink = inSeason
+                    ? PlantWater.drink(soil, farmland, writable, through, now, WATERING_DAYS, PlantWater.isRaining(soil, null))
+                    : PlantWater.DrinkResult.UNCHANGED;
+                final boolean drank = drink == PlantWater.DrinkResult.DRANK;
                 final boolean growing = suitable && FarmingKeys.HYDRATED.getBoolean(writable);
-                if (growing == FarmingKeys.GROWTH_START.has(writable) && (!growing || (continuousSeason && !drank))) return drank;
+                if (growing == FarmingKeys.GROWTH_START.has(writable) && (!growing || (continuousSeason && !drank))) {
+                    return drink != PlantWater.DrinkResult.UNCHANGED;
+                }
                 if (growing) FarmingKeys.GROWTH_START.setInstant(writable, now);
                 else FarmingKeys.GROWTH_START.remove(writable);
                 return true;

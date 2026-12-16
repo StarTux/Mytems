@@ -17,6 +17,17 @@ import org.bukkit.entity.Marker;
 import org.bukkit.persistence.PersistentDataContainer;
 
 public final class PlantWater {
+    /** CHANGED needs saving but leaves the growth day alone. Only DRANK can restart it. */
+    public enum DrinkResult {
+        UNCHANGED,
+        CHANGED,
+        DRANK;
+
+        static DrinkResult of(final boolean changed) {
+            return changed ? CHANGED : UNCHANGED;
+        }
+    }
+
     private PlantWater() { }
 
     /** The watering can handles native farmland separately. */
@@ -40,6 +51,15 @@ public final class PlantWater {
         return data instanceof Farmland farmland
             ? farmland.getMoisture() == farmland.getMaximumMoisture()
             : FarmingKeys.WATERED.getBoolean(tag);
+    }
+
+    public static String describe(final BlockData data, final PersistentDataContainer tag, final int wateringDays, final Instant now) {
+        if (wateringDays == 0) return "No water required";
+        final boolean stored = hasWater(data, tag);
+        final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag)
+            && now.isBefore(FarmingKeys.LAST_DRINK.getInstant(tag).plus(drinkInterval(wateringDays)));
+        if (hydrated) return stored ? "Hydrated · Water in reserve" : "Hydrated · Soil dry";
+        return stored ? "Water available" : "Needs water";
     }
 
     private static void setWater(final Block block, final BlockData data, final PersistentDataContainer tag, final boolean wet) {
@@ -75,8 +95,8 @@ public final class PlantWater {
     }
 
     /** During catch-up only one drink already stored in the soil can extend the backlog. */
-    public static boolean drink(final Block block, final BlockData data, final PersistentDataContainer tag,
-                                final Instant through, final Instant now, final int wateringDays, final boolean raining) {
+    public static DrinkResult drink(final Block block, final BlockData data, final PersistentDataContainer tag,
+                                    final Instant through, final Instant now, final int wateringDays, final boolean raining) {
         final boolean catchingUp = !through.plus(GrowthClock.DAY).isAfter(now);
         final boolean rainedOn = raining && !catchingUp;
         final boolean depleted = FarmingKeys.NO_WATER_RESERVE.getBoolean(tag);
@@ -88,21 +108,21 @@ public final class PlantWater {
             // Water added after we observed dry soil can only fund future growth.
             if (catchingUp && !depleted && !hasWater(data, tag)) {
                 FarmingKeys.NO_WATER_RESERVE.setBoolean(tag, true);
-                return true;
+                return DrinkResult.CHANGED;
             }
-            return refill || (!catchingUp && depleted);
+            return DrinkResult.of(refill || (!catchingUp && depleted));
         }
         final boolean hydrated = FarmingKeys.HYDRATED.getBoolean(tag);
         if (!hasWater(data, tag) || (catchingUp && depleted)) {
             if (depleted) FarmingKeys.NO_WATER_RESERVE.remove(tag);
-            if (!hydrated) return depleted;
+            if (!hydrated) return DrinkResult.of(depleted);
             FarmingKeys.HYDRATED.setBoolean(tag, false);
-            return true;
+            return DrinkResult.CHANGED;
         }
         FarmingKeys.HYDRATED.setBoolean(tag, true);
         if (catchingUp) FarmingKeys.NO_WATER_RESERVE.setBoolean(tag, true);
         FarmingKeys.LAST_DRINK.setInstant(tag, through);
         if (!rainedOn) setWater(block, data, tag, false);
-        return true;
+        return DrinkResult.DRANK;
     }
 }

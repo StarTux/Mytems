@@ -1,6 +1,7 @@
 package com.cavetale.mytems.farming;
 
 import com.cavetale.mytems.farming.crop.PlantWater;
+import com.cavetale.mytems.farming.crop.PlantWater.DrinkResult;
 import java.lang.reflect.Proxy;
 import java.time.Duration;
 import java.time.Instant;
@@ -59,21 +60,74 @@ public final class GrowthClockTest {
     @Test
     public void sandHoldsOneDrinkAndRainCannotFundPastDays() {
         final PersistentDataContainer tag = FarmingTestData.tag();
-        final BlockData sand = (BlockData) Proxy.newProxyInstance(getClass().getClassLoader(), new Class<?>[] {BlockData.class},
-            (proxy, method, args) -> { throw new AssertionError(method); });
+        final BlockData sand = sand();
         final Instant due = START.plus(GrowthClock.DAY.multipliedBy(14));
         final Instant now = due.plus(GrowthClock.DAY.multipliedBy(14));
         WATERED.setBoolean(tag, true);
-        assertTrue(PlantWater.drink(null, sand, tag, START, START, 14, false));
+        assertEquals(DrinkResult.DRANK, PlantWater.drink(null, sand, tag, START, START, 14, false));
         assertTrue(HYDRATED.getBoolean(tag));
         assertFalse(PlantWater.hasWater(sand, tag));
-        assertTrue(PlantWater.drink(null, sand, tag, START, START, 14, true));
+        assertEquals(DrinkResult.CHANGED, PlantWater.drink(null, sand, tag, START, START, 14, true));
         assertTrue(PlantWater.hasWater(sand, tag));
-        assertTrue(PlantWater.drink(null, sand, tag, due, now, 14, true));
+        assertEquals(DrinkResult.DRANK, PlantWater.drink(null, sand, tag, due, now, 14, true));
         assertFalse(PlantWater.hasWater(sand, tag));
         assertEquals(due, LAST_DRINK.getInstant(tag));
-        assertTrue(PlantWater.drink(null, sand, tag, now, now, 14, false));
+        assertEquals(DrinkResult.CHANGED, PlantWater.drink(null, sand, tag, now, now, 14, false));
         assertFalse(HYDRATED.getBoolean(tag));
+    }
+
+    /** Rain used to restart the growth day, costing one day per refill. */
+    @Test
+    public void rainRefillPreservesGrowthDays() {
+        for (final int wateringDays : new int[] {1, 2, 3, 4, 5, 7, 14}) {
+            assertEquals(wateringDays, daysGrown(wateringDays, false));
+            assertEquals(2 * wateringDays, daysGrown(wateringDays, true));
+        }
+    }
+
+    /** Follow the clock rules of CropTick once a minute. Rain falls for one visit, ten minutes after planting. */
+    private static int daysGrown(final int wateringDays, final boolean rain) {
+        final PersistentDataContainer tag = FarmingTestData.tag();
+        final BlockData sand = sand();
+        WATERED.setBoolean(tag, true);
+        int days = 0;
+        for (int minute = 0; minute <= 60 * wateringDays; minute += 1) {
+            final Instant now = START.plus(Duration.ofMinutes(minute));
+            final boolean ready = GrowthClock.due(tag, now) && HYDRATED.getBoolean(tag);
+            final boolean grew = ready && PlantWater.coversDay(tag, wateringDays);
+            if (grew) {
+                days += 1;
+                GROWTH_START.setInstant(tag, GrowthClock.advance(tag, now));
+            }
+            final Instant through = grew ? GROWTH_START.getInstant(tag) : now;
+            final DrinkResult drink = PlantWater.drink(null, sand, tag, through, now, wateringDays, rain && minute == 10);
+            if (!HYDRATED.getBoolean(tag)) {
+                GROWTH_START.remove(tag);
+            } else if (!GROWTH_START.has(tag) || (!grew && (ready || drink == DrinkResult.DRANK))) {
+                GROWTH_START.setInstant(tag, now);
+            }
+        }
+        return days;
+    }
+
+    @Test
+    public void inspectionShowsTheReserve() {
+        final PersistentDataContainer tag = FarmingTestData.tag();
+        final BlockData sand = sand();
+        assertEquals("No water required", PlantWater.describe(sand, tag, 0, START));
+        assertEquals("Needs water", PlantWater.describe(sand, tag, 3, START));
+        WATERED.setBoolean(tag, true);
+        assertEquals("Water available", PlantWater.describe(sand, tag, 3, START));
+        PlantWater.drink(null, sand, tag, START, START, 3, false);
+        assertEquals("Hydrated · Soil dry", PlantWater.describe(sand, tag, 3, START));
+        WATERED.setBoolean(tag, true);
+        assertEquals("Hydrated · Water in reserve", PlantWater.describe(sand, tag, 3, START));
+        assertEquals("Water available", PlantWater.describe(sand, tag, 3, START.plus(PlantWater.drinkInterval(3))));
+    }
+
+    private static BlockData sand() {
+        return (BlockData) Proxy.newProxyInstance(GrowthClockTest.class.getClassLoader(), new Class<?>[] {BlockData.class},
+            (proxy, method, args) -> { throw new AssertionError(method); });
     }
 
     private void checkWater(final int wateringDays, final boolean reserve) {
@@ -110,7 +164,7 @@ public final class GrowthClockTest {
         }
         assertFalse(HYDRATED.getBoolean(tag));
         assertFalse(PlantWater.coversDay(tag, wateringDays));
-        assertTrue(PlantWater.drink(soil, field, tag, now, now, wateringDays, true));
+        assertEquals(DrinkResult.DRANK, PlantWater.drink(soil, field, tag, now, now, wateringDays, true));
         assertEquals(now, LAST_DRINK.getInstant(tag));
     }
 }
