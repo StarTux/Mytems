@@ -2,7 +2,6 @@ package com.cavetale.mytems.farming.inspection;
 
 import com.cavetale.mytems.farming.PlantVariety;
 import com.cavetale.mytems.farming.fruiting.FruitingRequirement;
-import com.cavetale.mytems.farming.season.SeasonWindow;
 import java.time.Duration;
 import java.util.List;
 import net.kyori.adventure.text.Component;
