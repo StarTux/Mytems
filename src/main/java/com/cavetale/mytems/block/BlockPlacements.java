@@ -131,9 +131,12 @@ public final class BlockPlacements implements Listener {
             throw new IllegalArgumentException("Block and parent are in different worlds");
         }
         final PlacedBlock existing = findAt(block);
-        if (existing != null && existing.type() == type && (block.equals(parent)
-                                                           ? block.equals(existing.root())
-                                                           : parent.equals(existing.parent()))) return;
+        if (existing != null && existing.type() == type) {
+            final boolean linked = block.equals(parent)
+                ? block.equals(existing.root())
+                : parent.equals(existing.parent());
+            if (linked) return;
+        }
         final String existingId = BlockMarker.getId(block);
         if (existingId != null) {
             throw new IllegalStateException("Block already marked: " + block + " (" + existingId + ")");

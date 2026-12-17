@@ -88,7 +88,9 @@ final class BlockTicker {
                     final Entry entry = roots.get(block);
                     if (entry.behavior != behavior || !entry.chunk.isLoaded()) continue;
                     if (block.getLocation().add(0.5, 0.5, 0.5).distanceSquared(center) <= radius * radius
-                        && isCurrent.test(entry.placement)) result.add(block);
+                        && isCurrent.test(entry.placement)) {
+                        result.add(block);
+                    }
                 }
             }
         }
