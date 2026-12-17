@@ -55,6 +55,7 @@ import com.cavetale.mytems.item.finder.Finder;
 import com.cavetale.mytems.item.font.GlyphItem;
 import com.cavetale.mytems.item.food.CreeperBooger;
 import com.cavetale.mytems.item.furniture.Furniture;
+import com.cavetale.mytems.item.garden.PlantSpray;
 import com.cavetale.mytems.item.garden.Scissors;
 import com.cavetale.mytems.item.garden.Scythe;
 import com.cavetale.mytems.item.gem.Gem;
@@ -259,6 +260,9 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     SLIME_FINDER(SlimeFinder.class, SLIME_BALL, 594, (char) 0xF028, UTILITY),
     BLIND_EYE(BlindEye.class, CARROT, 596, (char) 0xF029, UTILITY),
     SCISSORS(Scissors.class, SHEARS, 652, (char) 0xF02A, GARDENING),
+    PESTICIDE(PlantSpray.class, PAPER, 0xf3e6, GARDENING),
+    FUNGICIDE(PlantSpray.class, PAPER, 0xf3e7, GARDENING),
+    WITHERED_CLIPPINGS(PlainItem.class, STICK, 0xf3e8, GARDENING),
     MAGNIFYING_GLASS(Magnifier.class, AMETHYST_SHARD, 653, (char) 0xF02B, UTILITY),
     WHITE_BUNNY_EARS(WardrobeItem.class, IRON_BOOTS, 3919001, (char) 0, WARDROBE_HAT),
     RED_LIGHTSABER(WardrobeItem.class, END_ROD, 3919002, (char) 0, WARDROBE_HANDHELD),
