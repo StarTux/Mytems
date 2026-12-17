@@ -6,12 +6,15 @@ import com.cavetale.core.event.entity.PlayerEntityAbilityQuery;
 import com.cavetale.core.font.VanillaPaintings;
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.MytemsPlugin;
+import io.papermc.paper.event.entity.EntityBreakByEntityEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Art;
+import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -19,9 +22,13 @@ import org.bukkit.SoundCategory;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Rail;
+import org.bukkit.entity.Cushion;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Painting;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -37,7 +44,7 @@ import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
 
 @Getter
-public final class MonkeyWrench implements Mytem {
+public final class MonkeyWrench implements Mytem, Listener {
     private final Mytems key;
     private final Component displayName = text("Monkey Wrench", AQUA);
     private final ItemStack prototype;
@@ -51,7 +58,9 @@ public final class MonkeyWrench implements Mytem {
                                       text("picking them up.", GRAY),
                                       empty(),
                                       textOfChildren(Mytems.MOUSE_LEFT, text(" Switch mode", GRAY)),
-                                      textOfChildren(Mytems.MOUSE_RIGHT, text(" Change block", GRAY))));
+                                      textOfChildren(Mytems.MOUSE_RIGHT, text(" Change block", GRAY)),
+                                      textOfChildren(Mytems.MOUSE_LEFT, text(" Raise cushion", GRAY)),
+                                      textOfChildren(Mytems.MOUSE_RIGHT, text(" Lower cushion", GRAY))));
                 meta.setUnbreakable(true);
                 meta.addItemFlags(ItemFlag.values());
                 clearAttributes(meta);
@@ -60,7 +69,9 @@ public final class MonkeyWrench implements Mytem {
     }
 
     @Override
-    public void enable() { }
+    public void enable() {
+        Bukkit.getPluginManager().registerEvents(this, MytemsPlugin.getInstance());
+    }
 
     @Override
     public ItemStack createItemStack() {
@@ -162,7 +173,13 @@ public final class MonkeyWrench implements Mytem {
     @Override
     public void onPlayerInteractEntity(PlayerInteractEntityEvent event, Player player, ItemStack item) {
         if (player.isSneaking()) return;
-        if (event.getRightClicked() instanceof ItemFrame itemFrame) {
+        if (event.getRightClicked() instanceof Cushion cushion) {
+            event.setCancelled(true);
+            // Swallow the PlayerInteractEvent which may follow in
+            // the same tick.
+            sessionOf(player).getFavorites().getOrSet(WrenchSession.class, WrenchSession::new).ticks = player.getTicksLived();
+            shiftCushion(player, cushion, -1);
+        } else if (event.getRightClicked() instanceof ItemFrame itemFrame) {
             if (!PlayerEntityAbilityQuery.Action.INVENTORY.query(player, itemFrame)) return;
             event.setCancelled(true);
             boolean visible = !itemFrame.isVisible();
@@ -192,6 +209,38 @@ public final class MonkeyWrench implements Mytem {
             }
             soundFail(player);
         }
+    }
+
+    /**
+     * Punching a cushion breaks it before PrePlayerAttackEntityEvent
+     * is called: Player#attack asks BlockAttachedEntity#skipAttackInteraction,
+     * which hurts the cushion.  We intercept the break instead.
+     */
+    @EventHandler(ignoreCancelled = false, priority = EventPriority.LOW)
+    private void onEntityBreakByEntity(EntityBreakByEntityEvent event) {
+        if (!(event.getEntity() instanceof Cushion cushion)) return;
+        if (!(event.getRemover() instanceof Player player)) return;
+        if (!key.isItem(player.getInventory().getItemInMainHand())) return;
+        event.setCancelled(true);
+        shiftCushion(player, cushion, 1);
+    }
+
+    private void shiftCushion(Player player, Cushion cushion, int pixels) {
+        if (!PlayerEntityAbilityQuery.Action.MOVE.query(player, cushion)) {
+            soundFail(player);
+            player.sendActionBar(empty());
+            return;
+        }
+        final int height = CushionWrench.shift(cushion, pixels);
+        if (height < 0) {
+            player.sendActionBar(text("FAIL", DARK_RED));
+            soundFail(player);
+            return;
+        }
+        player.sendActionBar(textOfChildren(pixels > 0 ? Mytems.ARROW_UP : Mytems.ARROW_DOWN,
+                                            text(" Cushion ", BLUE),
+                                            text(height + "/16", WHITE)));
+        soundUse(player);
     }
 
     @Override
