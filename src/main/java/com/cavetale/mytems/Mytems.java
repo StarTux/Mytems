@@ -263,6 +263,8 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     PESTICIDE(PlantSpray.class, PAPER, 0xf3e6, GARDENING),
     FUNGICIDE(PlantSpray.class, PAPER, 0xf3e7, GARDENING),
     WITHERED_CLIPPINGS(PlainItem.class, STICK, 0xf3e8, GARDENING),
+    CROW_FEATHER(PlainItem.class, FEATHER, 0xf3e9, GARDENING),
+    BUG(PlainItem.class, FEATHER, 0xf3ea, GARDENING),
     MAGNIFYING_GLASS(Magnifier.class, AMETHYST_SHARD, 653, (char) 0xF02B, UTILITY),
     WHITE_BUNNY_EARS(WardrobeItem.class, IRON_BOOTS, 3919001, (char) 0, WARDROBE_HAT),
     RED_LIGHTSABER(WardrobeItem.class, END_ROD, 3919002, (char) 0, WARDROBE_HANDHELD),
