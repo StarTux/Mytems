@@ -36,6 +36,8 @@ import com.cavetale.mytems.item.binoculars.Binoculars;
 import com.cavetale.mytems.item.captain.Blunderbuss;
 import com.cavetale.mytems.item.captain.CaptainsCutlass;
 import com.cavetale.mytems.item.coin.Coin;
+import com.cavetale.mytems.item.coin.EmeraldCoin;
+import com.cavetale.mytems.item.coin.Ruby;
 import com.cavetale.mytems.item.craft.NetheriteParityTable;
 import com.cavetale.mytems.item.deflector.DeflectorShield;
 import com.cavetale.mytems.item.dividers.Dividers;
@@ -474,7 +476,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     CLICKS_AND_STICKS(MusicalInstrument.class, STICK, 66, (char) 0xE282, MUSIC),
     ANGELIC_HARP(MusicalInstrument.class, STICK, 67, (char) 0xE283, MUSIC),
     KOBOLD_HEAD(WardrobeItem.class, GREEN_CONCRETE, 1, (char) 0, WARDROBE_HAT),
-    RUBY(DummyMytem.class, EMERALD, 6, (char) 0xE23E, CURRENCY),
+    RUBY(Ruby.class, EMERALD, 6, (char) 0xE23E, CURRENCY),
     RUBY_KITTY(DummyMytem.class, EMERALD, 651, (char) 0xF02F, CURRENCY),
     OK(ForbiddenMytem.class, BLUE_CONCRETE, 7, (char) 0xE23F, UI),
     NO(ForbiddenMytem.class, RED_CONCRETE, 8, (char) 0xE240, UI),
@@ -703,6 +705,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     DIAMOND_COIN(Coin.class, DIAMOND, 275, (char) 0xF0E2, chrarr(0xF0E0, 0xF0E1, 0xF0E2, 0xF0E3, 0xF0E4, 0xF0E5, 0xF0E6, 0xF0E7), COIN, Animation.SPINNING_COIN),
     RUBY_COIN(Coin.class, EMERALD, 316, (char) 0xF0EA, chrarr(0xF0E8, 0xF0E9, 0xF0EA, 0xF0EB, 0xF0EC, 0xF0ED, 0xF0EE, 0xF0EF), COIN, Animation.SPINNING_COIN),
     GOLDEN_HOOP(Coin.class, GOLD_INGOT, 641, (char) 0xF0F0, chrarr(0xF0F0, 0xF0F1, 0xF0F2, 0xF0F3, 0xF0F4, 0xF0F5, 0xF0F6, 0xF0F7), COIN, Animation.SPINNING_COIN),
+    EMERALD_COIN(EmeraldCoin.class, EMERALD, 0xf3ed, (char) 0xf3ed, chrarr(0xf3eb, 0xf3ec, 0xf3ed, 0xf3ee, 0xf3ef, 0xf3f0, 0xf3f1, 0xf3f2), COIN, Animation.SPINNING_COIN),
     COPPER_COIN_SHINE(ForbiddenMytem.class, COPPER_INGOT, 598, (char) 0, COIN_SHINE, Animation.SPINNING_COIN),
     SILVER_COIN_SHINE(ForbiddenMytem.class, IRON_INGOT, 599, (char) 0, COIN_SHINE, Animation.SPINNING_COIN),
     GOLDEN_COIN_SHINE(ForbiddenMytem.class, GOLD_INGOT, 600, (char) 0, COIN_SHINE, Animation.SPINNING_COIN),
@@ -1678,6 +1681,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
         if (customModelData != null) {
             meta.setItemModel(getNamespacedKey());
         }
+        if (raisedMaxStackSize() > 0) meta.setMaxStackSize(raisedMaxStackSize());
     }
 
     public void markItemStack(ItemStack itemStack) {
@@ -1685,6 +1689,14 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
         if (customModelData != null) {
             itemStack.setData(DataComponentTypes.ITEM_MODEL, getNamespacedKey());
         }
+        if (raisedMaxStackSize() > 0) itemStack.setData(DataComponentTypes.MAX_STACK_SIZE, raisedMaxStackSize());
+    }
+
+    /** Mytem#getMaxStackSize if it exceeds the material's, else 0. Lowering could break existing stacks. */
+    private int raisedMaxStackSize() {
+        final Mytem mytem = MytemsPlugin.getInstance() != null ? getMytem() : null;
+        final int size = mytem != null ? mytem.getMaxStackSize() : 0;
+        return size > material.getMaxStackSize() ? size : 0;
     }
 
     public ItemStack createItemStack() {
@@ -1940,6 +1952,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
         case DIAMOND_COIN:
         case RUBY_COIN:
         case GOLDEN_HOOP:
+        case EMERALD_COIN:
         case RAINBOW_BUTTERFLY:
         case ARGENTINA:
         case SNOWFLAKE:

@@ -72,6 +72,11 @@ public final class Coin implements Mytem {
     }
 
     @Override
+    public int getMaxStackSize() {
+        return 99;
+    }
+
+    @Override
     public void onPlayerAttemptPickupItem(PlayerAttemptPickupItemEvent event) {
         if (event.isCancelled()) return;
         Player player = event.getPlayer();
