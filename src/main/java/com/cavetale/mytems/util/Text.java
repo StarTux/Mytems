@@ -16,7 +16,7 @@ import static net.kyori.adventure.text.Component.text;
  * Convenience functions to format text. Primarily for item tooltips.
  */
 public final class Text {
-    public static final int ITEM_LORE_WIDTH = 26;
+    public static final int ITEM_LORE_WIDTH = 32;
     private static final DecimalFormat DOUBLE_FORMAT = new DecimalFormat("0.####");
 
     private Text() { }
