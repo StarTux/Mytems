@@ -2,11 +2,13 @@ package com.cavetale.mytems.item.garden;
 
 import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.util.Json;
 import com.cavetale.mytems.util.Text;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
+import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.inventory.ItemStack;
 import static com.cavetale.core.font.Unicode.tiny;
 import static com.cavetale.mytems.util.Items.tooltip;
@@ -53,5 +55,24 @@ public final class PlantSpray implements Mytem {
     @Override
     public int getMaxStackSize() {
         return 1;
+    }
+
+    /** Farming wears the spray down when it cures a plant. */
+    @Override
+    public void onPlayerItemDamage(final PlayerItemDamageEvent event) { }
+
+    @Override
+    public PlantSprayTag serializeTag(final ItemStack itemStack) {
+        final PlantSprayTag tag = new PlantSprayTag();
+        tag.load(key, itemStack);
+        return tag.isEmpty() ? null : tag;
+    }
+
+    @Override
+    public ItemStack deserializeTag(final String serialized) {
+        final ItemStack itemStack = createItemStack();
+        final PlantSprayTag tag = Json.deserialize(serialized, PlantSprayTag.class);
+        if (tag != null && !tag.isEmpty()) tag.store(key, itemStack);
+        return itemStack;
     }
 }
