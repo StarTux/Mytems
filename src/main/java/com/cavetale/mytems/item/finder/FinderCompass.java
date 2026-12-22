@@ -7,15 +7,17 @@ import com.cavetale.core.struct.Vec3i;
 import com.cavetale.core.structure.Structure;
 import com.cavetale.core.structure.Structures;
 import com.cavetale.mytems.Mytems;
+import com.cavetale.mytems.session.Favorite;
 import com.cavetale.mytems.session.Session;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
-import lombok.Value;
+import lombok.RequiredArgsConstructor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
@@ -24,7 +26,9 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.CompassMeta;
+import org.bukkit.scheduler.BukkitTask;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
+import static net.kyori.adventure.text.Component.empty;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.textOfChildren;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
@@ -37,10 +41,11 @@ import static net.kyori.adventure.text.format.TextDecoration.ITALIC;
  * The bar is divided into slots which are exactly one icon wide, so
  * its total width never changes and the center slot always lines up
  * with the crosshair. Brackets around the center slot serve as the
- * sight, and labels mark both ends:
+ * sight. They are gray unless the captured structure is between
+ * them. Labels mark both ends:
  * -90|   O     [O]  O     |+90
  */
-@Value
+@RequiredArgsConstructor
 public final class FinderCompass {
     /** Degrees to either side, for a total view cone of 180 degrees. */
     private static final double MAX_ANGLE = 90.0;
@@ -48,40 +53,162 @@ public final class FinderCompass {
     private static final double TARGET_ANGLE = 9.0;
     /** Slots to either side of the center slot. */
     private static final int SIDE_SLOTS = 12;
+    /** How long the bar keeps updating after the last click, turn or move. */
+    private static final int IDLE_TICKS = 100;
+    /**
+     * An unchanged bar is sent again after this many ticks because
+     * the client fades it out.
+     */
+    private static final int RESEND_TICKS = 20;
     /**
      * Holding the right mouse button repeats the click every 4 ticks.
-     * Clicks in quicker succession than this do not repeat the sound.
+     * Repeats within this many ticks do not count as another click.
      */
-    private static final long HOLD_MILLIS = 500L;
+    private static final int HOLD_TICKS = 6;
     /** Unknown structures which were already logged. */
     private static final Set<NamespacedKey> UNKNOWN_KEYS = new HashSet<>();
 
     private final Player player;
     private final ItemStack item;
     private final FinderTag tag;
+    /** The structure captured by the click, or null if it missed. */
+    private Structure captured;
 
-    private enum Outcome {
-        /** The item points at the structure in the center. */
-        CAPTURED,
-        /** There are structures in view, but none in the center. */
-        MISSED,
-        /** There are no structures in view. */
-        NOTHING;
-    }
+    /**
+     * The live display which was started by a click.
+     */
+    private static final class Display implements Favorite {
+        private FinderCompass compass;
+        private BukkitTask task;
+        private int heldSlot;
+        private Location lastLocation;
+        private int endTick;
+        private int lastSend;
+        private Component lastBar;
+        private int lastClick = -HOLD_TICKS - 1;
 
-    private static final class Favorite {
-        private long lastUse;
-        private Outcome lastOutcome;
+        @Override
+        public void onSessionDisable(Session session) {
+            stop();
+        }
+
+        private void stop() {
+            if (task != null) {
+                task.cancel();
+                task = null;
+            }
+            compass = null;
+            lastBar = null;
+        }
     }
 
     /**
-     * Show the compass once. Point the item at the structure in the
-     * center, or at nothing if there is none.
+     * Handle a right click with the item. Ignore the repeated clicks
+     * caused by holding the button, so that only deliberate clicks
+     * change the target.
      */
-    public void use() {
+    public void click() {
+        final Display display = getDisplay(player);
+        final int now = Bukkit.getCurrentTick();
+        final boolean held = now - display.lastClick <= HOLD_TICKS;
+        display.lastClick = now;
+        if (held) return;
+        use();
+    }
+
+    /**
+     * Point the item at the structure in the center, or at nothing if
+     * there is none. Then keep displaying the compass until the
+     * player stops turning and moving for a while.
+     */
+    private void use() {
+        final Found[] slots = scan();
+        final Found target = slots[SIDE_SLOTS];
+        final Location location = player.getLocation();
+        if (target != null) {
+            pointAt(target);
+            captured = target.structure();
+            player.playSound(location, Sound.ITEM_LODESTONE_COMPASS_LOCK, SoundCategory.MASTER, 1f, 2f);
+        } else {
+            pointAtNothing();
+            captured = null;
+            if (!isEmpty(slots)) {
+                player.playSound(location, Sound.ITEM_SPYGLASS_USE, SoundCategory.MASTER, 1f, 1.25f);
+            } else {
+                player.playSound(location, Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.MASTER, 1f, 0.5f);
+            }
+        }
+        final Display display = getDisplay(player);
+        final int now = Bukkit.getCurrentTick();
+        display.compass = this;
+        display.heldSlot = player.getInventory().getHeldItemSlot();
+        display.lastLocation = location;
+        display.endTick = now + IDLE_TICKS;
+        display.lastSend = now;
+        display.lastBar = createDisplay(slots);
+        player.sendActionBar(display.lastBar);
+        if (display.task == null) {
+            display.task = Bukkit.getScheduler().runTaskTimer(plugin(), () -> tick(player, display), 1L, 1L);
+        }
+    }
+
+    /**
+     * Update the live display. This never changes the target.
+     *
+     * The display is cleared when the Finder leaves the main hand,
+     * and fades out when the player is idle.
+     */
+    private static void tick(Player player, Display display) {
+        if (!display.compass.isHeld(display.heldSlot)) {
+            display.stop();
+            player.sendActionBar(empty());
+            return;
+        }
+        final int now = Bukkit.getCurrentTick();
+        final Location location = player.getLocation();
+        if (didMove(display.lastLocation, location)) {
+            display.lastLocation = location;
+            display.endTick = now + IDLE_TICKS;
+        }
+        if (now >= display.endTick) {
+            display.stop();
+            return;
+        }
+        final Component bar = display.compass.createDisplay(display.compass.scan());
+        if (now - display.lastSend < RESEND_TICKS && bar.equals(display.lastBar)) {
+            return;
+        }
+        display.lastSend = now;
+        display.lastBar = bar;
+        player.sendActionBar(bar);
+    }
+
+    private boolean isHeld(int heldSlot) {
+        return player.getInventory().getHeldItemSlot() == heldSlot
+            && Mytems.forItem(player.getInventory().getItemInMainHand()) == tag.getUpgradableItemTier().getMytems();
+    }
+
+    /**
+     * Check if the player turned or moved horizontally. Anything else
+     * does not affect the compass.
+     */
+    private static boolean didMove(Location from, Location to) {
+        return from.getYaw() != to.getYaw()
+            || from.getX() != to.getX()
+            || from.getZ() != to.getZ();
+    }
+
+    private static Display getDisplay(Player player) {
+        return Session.of(player).getFavorites().getOrSet(Display.class, Display::new);
+    }
+
+    /**
+     * Arrange all structures in view in their slots. The center slot
+     * contains the structure which a click will target, if any.
+     */
+    private Found[] scan() {
         final Found[] slots = new Found[SIDE_SLOTS * 2 + 1];
-        final List<Found> foundList = find();
-        for (Found found : foundList) {
+        for (Found found : find()) {
             final int slot = SIDE_SLOTS + (int) Math.round(found.angle() * SIDE_SLOTS / MAX_ANGLE);
             if (slots[slot] == null || found.distance() < slots[slot].distance()) {
                 slots[slot] = found;
@@ -93,51 +220,25 @@ public final class FinderCompass {
             final Found target = slots[targetSlot];
             slots[targetSlot] = null;
             slots[SIDE_SLOTS] = target;
-            final boolean isNew = pointAt(target);
-            player.sendActionBar(createBar(slots));
-            playSound(Outcome.CAPTURED, isNew);
-            return;
         }
-        pointAtNothing();
-        if (!foundList.isEmpty()) {
-            player.sendActionBar(createBar(slots));
-            playSound(Outcome.MISSED, false);
-        } else {
-            player.sendActionBar(
-                textOfChildren(
-                    VanillaItems.BARRIER,
-                    text(" No structures ahead within " + tag.getRange() + " blocks", RED)
-                )
-            );
-            playSound(Outcome.NOTHING, false);
-        }
+        return slots;
     }
 
-    /**
-     * Play the sound for an outcome. While the button is held, only
-     * play it when something changes.
-     */
-    private void playSound(Outcome outcome, boolean force) {
-        final Favorite favorite = Session.of(player).getFavorites().getOrSet(Favorite.class, Favorite::new);
-        final long now = System.currentTimeMillis();
-        final boolean held = now - favorite.lastUse <= HOLD_MILLIS;
-        final boolean changed = outcome != favorite.lastOutcome;
-        favorite.lastUse = now;
-        favorite.lastOutcome = outcome;
-        if (held && !changed && !force) return;
-        final Location location = player.getLocation();
-        switch (outcome) {
-        case CAPTURED:
-            player.playSound(location, Sound.ITEM_LODESTONE_COMPASS_LOCK, SoundCategory.MASTER, 1f, 2f);
-            break;
-        case MISSED:
-            player.playSound(location, Sound.ITEM_SPYGLASS_USE, SoundCategory.MASTER, 1f, 1.25f);
-            break;
-        case NOTHING:
-            player.playSound(location, Sound.BLOCK_NOTE_BLOCK_BASS, SoundCategory.MASTER, 1f, 0.5f);
-            break;
-        default: break;
+    private static boolean isEmpty(Found[] slots) {
+        for (Found found : slots) {
+            if (found != null) return false;
         }
+        return true;
+    }
+
+    private Component createDisplay(Found[] slots) {
+        if (isEmpty(slots)) {
+            return textOfChildren(
+                VanillaItems.BARRIER,
+                text(" No structures ahead within " + tag.getRange() + " blocks", RED)
+            );
+        }
+        return createBar(slots);
     }
 
     /**
@@ -228,7 +329,9 @@ public final class FinderCompass {
      * must be equally wide to keep it centered.
      */
     private Component createBar(Found[] slots) {
-        final TextColor color = tag.getUpgradableItemTier().getColor();
+        final TextColor color = isCaptured(slots[SIDE_SLOTS])
+            ? tag.getUpgradableItemTier().getColor()
+            : GRAY;
         return textOfChildren(
             text("-90", WHITE),
             text("|", GRAY),
@@ -240,6 +343,17 @@ public final class FinderCompass {
             text("|", GRAY),
             text("+90", WHITE)
         );
+    }
+
+    /**
+     * Compare by id because the structure cache may reload the
+     * structure as another object.
+     */
+    private boolean isCaptured(Found found) {
+        return found != null
+            && captured != null
+            && found.structure().getInternalId() == captured.getInternalId()
+            && found.structure().getWorldName().equals(captured.getWorldName());
     }
 
     /**
@@ -280,25 +394,17 @@ public final class FinderCompass {
 
     /**
      * Point the item at a structure.
-     *
-     * @return true if the target is new, false if the item was already
-     *   pointing at it.
      */
-    private boolean pointAt(Found found) {
+    private void pointAt(Found found) {
         final FinderTier tier = tag.getUpgradableItemTier();
-        final Mytems mytems = tier.getMytems();
         final Location location = player.getLocation();
         final Location lodestone = found.vector().toCenterLocation(location.getWorld());
         lodestone.setY(location.getY());
-        final boolean isNew = !isPointingAt(lodestone);
         item.editMeta(CompassMeta.class, meta -> {
-                if (isNew) {
-                    meta.setLodestone(lodestone);
-                    meta.setLodestoneTracked(false);
-                }
-                meta.displayName(textOfChildren(mytems, text(found.type().getDisplayName(), tier.getColor())).decoration(ITALIC, false));
+                meta.setLodestone(lodestone);
+                meta.setLodestoneTracked(false);
+                meta.displayName(textOfChildren(tier.getMytems(), text(found.type().getDisplayName(), tier.getColor())).decoration(ITALIC, false));
             });
-        return isNew;
     }
 
     /**
@@ -313,20 +419,5 @@ public final class FinderCompass {
                 meta.clearLodestone();
                 meta.displayName(null);
             });
-    }
-
-    /**
-     * Compare the current target, disregarding the Y level because it
-     * is copied from the player.
-     */
-    private boolean isPointingAt(Location lodestone) {
-        if (!(item.getItemMeta() instanceof CompassMeta meta) || !meta.hasLodestone()) {
-            return false;
-        }
-        final Location old = meta.getLodestone();
-        return old != null
-            && lodestone.getWorld().equals(old.getWorld())
-            && lodestone.getBlockX() == old.getBlockX()
-            && lodestone.getBlockZ() == old.getBlockZ();
     }
 }

@@ -75,7 +75,7 @@ public final class Finder implements Mytem {
         if (player.getGameMode() == GameMode.SPECTATOR) return;
         if (event.hasBlock() && !player.isSneaking() && event.getClickedBlock().getType().isInteractable()) return;
         event.setUseItemInHand(Event.Result.DENY);
-        new FinderCompass(player, item, serializeTag(item)).use();
+        new FinderCompass(player, item, serializeTag(item)).click();
     }
 
     /**

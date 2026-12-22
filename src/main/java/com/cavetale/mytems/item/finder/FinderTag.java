@@ -6,7 +6,6 @@ import com.cavetale.mytems.item.upgradable.UpgradableItemTag;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
-import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import static com.cavetale.core.font.Unicode.tiny;
 import static net.kyori.adventure.text.Component.empty;
@@ -71,22 +70,21 @@ public abstract class FinderTag extends UpgradableItemTag {
 
     @Override
     public final void onMenuCreated(UpgradableItemMenu menu) {
-        menu.getGui().setItem(0, Mytems.MAGNIFYING_GLASS.createIcon(List.of(text("Find Structures", GRAY))), click -> {
-                if (!click.isLeftClick()) return;
-                final Player player = menu.getPlayer();
-                player.closeInventory();
-                player.sendMessage(
-                    textOfChildren(
-                        getUpgradableItemTier().getMytems(),
-                        text(" Hold this item in your hand and ", GRAY),
-                        Mytems.MOUSE_RIGHT,
-                        text(" right click to see the structures ahead of you above your hotbar.", GRAY),
-                        text(" Turn until an icon is between the brackets and click again.", GRAY),
-                        text(" The Finder will point at that structure.", GRAY)
-                    )
-                );
-                new FinderCompass(player, menu.getItemStack(), this).use();
-            });
+        final ItemStack findItem = Mytems.MAGNIFYING_GLASS.createIcon(
+            List.of(
+                text("Find Structures", getUpgradableItemTier().getColor()),
+                text("Hold this Finder in your", GRAY),
+                textOfChildren(text("hand and ", GRAY), Mytems.MOUSE_RIGHT, text(" right click to", GRAY)),
+                text("see the structures ahead", GRAY),
+                text("of you above your hotbar.", GRAY),
+                empty(),
+                text("Turn until an icon is", GRAY),
+                text("between the brackets and", GRAY),
+                text("click again. The Finder will", GRAY),
+                text("point at that structure.", GRAY)
+            )
+        );
+        menu.getGui().setItem(0, findItem);
         final ItemStack infoItem = Mytems.INFO_BUTTON.createIcon(getFindableStructuresInfo());
         menu.getGui().setItem(8, infoItem);
     }
