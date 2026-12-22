@@ -269,6 +269,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     BARK_SPRAY(PlantSpray.class, PAPER, 0xf3f5, GARDENING),
     POLLINATOR_BRUSH(PlantSpray.class, PAPER, 0xf3f6, GARDENING),
     FARMERS_ALMANAC(PlainItem.class, BOOK, 0xf3f7, GARDENING),
+    SHIPPING_BIN(PlainItem.class, PAPER, 0xf3f8, GARDENING),
     WITHERED_CLIPPINGS(PlainItem.class, STICK, 0xf3e8, GARDENING),
     CROW_FEATHER(PlainItem.class, FEATHER, 0xf3e9, GARDENING),
     BUG(PlainItem.class, FEATHER, 0xf3ea, GARDENING),
