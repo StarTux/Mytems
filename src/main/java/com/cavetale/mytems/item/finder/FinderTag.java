@@ -4,6 +4,7 @@ import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.item.upgradable.UpgradableItemMenu;
 import com.cavetale.mytems.item.upgradable.UpgradableItemTag;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import org.bukkit.inventory.ItemStack;
@@ -116,21 +117,28 @@ public abstract class FinderTag extends UpgradableItemTag {
         return ((FinderStat.RangeLevel) FinderStat.RANGE.getLevel(level)).getRange();
     }
 
+    /**
+     * Create the legend of all structures which this tier can locate,
+     * including the ones which are not unlocked yet.
+     */
     public final List<Component> getFindableStructuresInfo() {
-        List<Component> result = new ArrayList<>();
+        final List<Component> result = new ArrayList<>();
         final List<FoundType> findable = getFindableStructures();
         final FinderTier thisTier = getUpgradableItemTier();
         result.add(text(thisTier.getDisplayName() + " can locate:", thisTier.getColor()));
-        for (FoundType foundType : FoundType.values()) {
-            if (foundType.isDisabled()) {
-                continue;
-            }
-            final FinderTier tier = foundType.getRequiredTier();
-            if (findable.contains(foundType)) {
-                result.add(textOfChildren(tier.getMytems(), space(), text(foundType.getDisplayName(), tier.getColor())));
-            } else {
-                result.add(textOfChildren(tier.getMytems(), space(), text(foundType.getDisplayName(), tier.getColor(), STRIKETHROUGH)));
-            }
+        final List<FoundType> foundTypes = new ArrayList<>(List.of(FoundType.values()));
+        foundTypes.removeIf(it -> it.isDisabled() || it.getRequiredTier().getTier() > thisTier.getTier());
+        foundTypes.sort(Comparator.comparing(FoundType::getDisplayName));
+        for (FoundType foundType : foundTypes) {
+            result.add(
+                textOfChildren(
+                    foundType.getChatIcon(),
+                    space(),
+                    (findable.contains(foundType)
+                     ? text(foundType.getDisplayName(), WHITE)
+                     : text(foundType.getDisplayName(), DARK_GRAY, STRIKETHROUGH))
+                )
+            );
         }
         return result;
     }
