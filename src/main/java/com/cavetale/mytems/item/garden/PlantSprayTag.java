@@ -30,7 +30,7 @@ public final class PlantSprayTag extends MytemTag {
     @Override
     public void store(final Mytems mytems, final ItemStack itemStack) {
         super.store(mytems, itemStack);
-        if (uses != null && uses > 0) itemStack.setData(DataComponentTypes.DAMAGE, Math.min(uses, PlantSpray.USES - 1));
+        if (uses != null && uses > 0) itemStack.setData(DataComponentTypes.DAMAGE, Math.min(uses, PlantSpray.uses(mytems) - 1));
     }
 
     @Override

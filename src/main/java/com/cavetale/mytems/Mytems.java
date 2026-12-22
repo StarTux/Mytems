@@ -264,6 +264,11 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     SCISSORS(Scissors.class, SHEARS, 652, (char) 0xF02A, GARDENING),
     PESTICIDE(PlantSpray.class, PAPER, 0xf3e6, GARDENING),
     FUNGICIDE(PlantSpray.class, PAPER, 0xf3e7, GARDENING),
+    ROOT_TONIC(PlantSpray.class, PAPER, 0xf3f3, GARDENING),
+    BLIGHT_TREATMENT(PlantSpray.class, PAPER, 0xf3f4, GARDENING),
+    BARK_SPRAY(PlantSpray.class, PAPER, 0xf3f5, GARDENING),
+    POLLINATOR_BRUSH(PlantSpray.class, PAPER, 0xf3f6, GARDENING),
+    FARMERS_ALMANAC(PlainItem.class, BOOK, 0xf3f7, GARDENING),
     WITHERED_CLIPPINGS(PlainItem.class, STICK, 0xf3e8, GARDENING),
     CROW_FEATHER(PlainItem.class, FEATHER, 0xf3e9, GARDENING),
     BUG(PlainItem.class, FEATHER, 0xf3ea, GARDENING),
@@ -1947,12 +1952,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
         case FINLAND:
         case GOLDEN_COIN:
         case JAPAN:
-        case COPPER_COIN:
-        case SILVER_COIN:
-        case DIAMOND_COIN:
-        case RUBY_COIN:
-        case GOLDEN_HOOP:
-        case EMERALD_COIN:
+        case COPPER_COIN, SILVER_COIN, DIAMOND_COIN, RUBY_COIN, GOLDEN_HOOP, EMERALD_COIN:
         case RAINBOW_BUTTERFLY:
         case ARGENTINA:
         case SNOWFLAKE:
@@ -1960,13 +1960,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
         case MAGIC_MAP:
         case DICE_ROLL:
         case LIGHTNING:
-        case TETRIS_L:
-        case TETRIS_Z:
-        case TETRIS_T:
-        case TETRIS_I:
-        case TETRIS_J:
-        case TETRIS_S:
-        case TETRIS_O:
+        case TETRIS_L, TETRIS_Z, TETRIS_T, TETRIS_I, TETRIS_J, TETRIS_S, TETRIS_O:
         case PINK_BUTTERFLY:
         case BLUE_BUTTERFLY:
         case CYAN_BUTTERFLY:
