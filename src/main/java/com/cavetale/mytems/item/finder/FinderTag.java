@@ -3,13 +3,9 @@ package com.cavetale.mytems.item.finder;
 import com.cavetale.mytems.Mytems;
 import com.cavetale.mytems.item.upgradable.UpgradableItemMenu;
 import com.cavetale.mytems.item.upgradable.UpgradableItemTag;
-import com.cavetale.mytems.session.Session;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import net.kyori.adventure.text.Component;
-import org.bukkit.Sound;
-import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import static com.cavetale.core.font.Unicode.tiny;
@@ -62,6 +58,10 @@ public abstract class FinderTag extends UpgradableItemTag {
         return List.of(text("Search structures", GRAY),
                        text("with this Finder.", GRAY),
                        empty(),
+                       textOfChildren(Mytems.MOUSE_RIGHT, text(" Show structures", GRAY)),
+                       text("ahead of you. Center one", GRAY),
+                       text("to point the Finder at it.", GRAY),
+                       empty(),
                        textOfChildren(text("Once located, ", GRAY), Mytems.MOUSE_LEFT),
                        text("the structure to", GRAY),
                        text("earn " + tiny("xp") + " and " + tiny("lv") + " up.", GRAY),
@@ -71,19 +71,21 @@ public abstract class FinderTag extends UpgradableItemTag {
 
     @Override
     public final void onMenuCreated(UpgradableItemMenu menu) {
-        menu.getGui().setItem(0, Mytems.MAGNIFYING_GLASS.createIcon(List.of(text("New Search...", GRAY))), click -> {
+        menu.getGui().setItem(0, Mytems.MAGNIFYING_GLASS.createIcon(List.of(text("Find Structures", GRAY))), click -> {
                 if (!click.isLeftClick()) return;
                 final Player player = menu.getPlayer();
-                final Session session = Session.of(player);
-                final long cooldown = session.getCooldown(Mytems.STRUCTURE_FINDER).toSeconds();
-                if (cooldown > 0) {
-                    player.sendActionBar(text("Cooldown " + cooldown + "s", RED));
-                    player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, SoundCategory.MASTER, 1f, 1f);
-                    return;
-                }
-                session.cooldown(Mytems.STRUCTURE_FINDER).duration(Duration.ofSeconds(5)).icon(getUpgradableItemTier().getMytems());
-                new FoundMenu(player, menu.getItemStack(), this).open();
-                player.playSound(player.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1f);
+                player.closeInventory();
+                player.sendMessage(
+                    textOfChildren(
+                        getUpgradableItemTier().getMytems(),
+                        text(" Hold this item in your hand and ", GRAY),
+                        Mytems.MOUSE_RIGHT,
+                        text(" right click to see the structures ahead of you above your hotbar.", GRAY),
+                        text(" Turn until an icon is between the brackets and click again.", GRAY),
+                        text(" The Finder will point at that structure.", GRAY)
+                    )
+                );
+                new FinderCompass(player, menu.getItemStack(), this).use();
             });
         final ItemStack infoItem = Mytems.INFO_BUTTON.createIcon(getFindableStructuresInfo());
         menu.getGui().setItem(8, infoItem);

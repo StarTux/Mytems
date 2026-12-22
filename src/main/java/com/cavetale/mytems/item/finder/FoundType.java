@@ -1,5 +1,6 @@
 package com.cavetale.mytems.item.finder;
 
+import com.cavetale.core.font.VanillaItems;
 import com.cavetale.core.item.ItemKinds;
 import com.cavetale.mytems.Mytems;
 import java.util.List;
@@ -89,6 +90,8 @@ public enum FoundType {
     }
 
     public Component getChatIcon() {
+        // There is no chat icon for chests.
+        if (this == BURIED_TREASURE) return VanillaItems.HEART_OF_THE_SEA.component;
         return ItemKinds.icon(getIcon());
     }
 }

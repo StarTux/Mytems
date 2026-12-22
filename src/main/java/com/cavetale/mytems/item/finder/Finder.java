@@ -6,9 +6,13 @@ import com.cavetale.mytems.Mytem;
 import com.cavetale.mytems.Mytems;
 import lombok.Getter;
 import net.kyori.adventure.text.Component;
+import org.bukkit.GameMode;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import static com.cavetale.mytems.MytemsPlugin.plugin;
 import static java.util.Objects.requireNonNull;
@@ -59,6 +63,19 @@ public final class Finder implements Mytem {
             tag.store(key, itemStack);
         }
         return itemStack;
+    }
+
+    /**
+     * Show the compass, unless the player means to use the clicked
+     * block, such as a chest or door.
+     */
+    @Override
+    public void onPlayerRightClick(PlayerInteractEvent event, Player player, ItemStack item) {
+        if (event.getHand() != EquipmentSlot.HAND) return;
+        if (player.getGameMode() == GameMode.SPECTATOR) return;
+        if (event.hasBlock() && !player.isSneaking() && event.getClickedBlock().getType().isInteractable()) return;
+        event.setUseItemInHand(Event.Result.DENY);
+        new FinderCompass(player, item, serializeTag(item)).use();
     }
 
     /**
