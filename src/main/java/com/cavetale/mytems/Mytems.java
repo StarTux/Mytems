@@ -66,6 +66,7 @@ import com.cavetale.mytems.item.halloween.*;
 import com.cavetale.mytems.item.hastypickaxe.HastyPickaxe;
 import com.cavetale.mytems.item.hookshot.Hookshot;
 import com.cavetale.mytems.item.hourglass.Hourglass;
+import com.cavetale.mytems.item.linkportal.LinkPortalItem;
 import com.cavetale.mytems.item.luminator.Luminator;
 import com.cavetale.mytems.item.magnifier.Magnifier;
 import com.cavetale.mytems.item.medieval.WitchBroom;
@@ -273,6 +274,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     WITHERED_CLIPPINGS(PlainItem.class, STICK, 0xf3e8, GARDENING),
     CROW_FEATHER(PlainItem.class, FEATHER, 0xf3e9, GARDENING),
     BUG(PlainItem.class, FEATHER, 0xf3ea, GARDENING),
+    LINK_PORTAL(LinkPortalItem.class, PAPER, 0xf3f9, UTILITY),
     MAGNIFYING_GLASS(Magnifier.class, AMETHYST_SHARD, 653, (char) 0xF02B, UTILITY),
     WHITE_BUNNY_EARS(WardrobeItem.class, IRON_BOOTS, 3919001, (char) 0, WARDROBE_HAT),
     RED_LIGHTSABER(WardrobeItem.class, END_ROD, 3919002, (char) 0, WARDROBE_HANDHELD),
