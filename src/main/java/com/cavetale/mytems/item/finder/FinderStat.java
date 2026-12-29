@@ -88,9 +88,6 @@ public enum FinderStat implements UpgradableStat {
         public List<Component> getDescription() {
             final List<Component> result = new ArrayList<>();
             for (FoundType type : FoundType.values()) {
-                if (type.isDisabled()) {
-                    continue;
-                }
                 if (type.getRequiredStat() != stat) {
                     continue;
                 }

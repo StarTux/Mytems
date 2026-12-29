@@ -79,10 +79,6 @@ public enum FoundType {
         return iconSupplier.get();
     }
 
-    public boolean isDisabled() {
-        return this == FOSSILS;
-    }
-
     public FinderTier getRequiredTier() {
         return requiredStat != null
             ? (FinderTier) requiredStat.getFirstLevel().getRequiredTier()

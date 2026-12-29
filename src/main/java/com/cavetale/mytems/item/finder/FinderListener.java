@@ -32,7 +32,7 @@ public final class FinderListener implements Listener {
     private void onPlayerDiscoverStructure(PlayerDiscoverStructureEvent event) {
         final Structure structure = event.getStructure();
         final FoundType foundType = FoundType.of(structure.getKey());
-        if (foundType == null || foundType.isDisabled()) {
+        if (foundType == null) {
             return;
         }
         final Player player = event.getPlayer();

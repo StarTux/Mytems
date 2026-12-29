@@ -98,9 +98,6 @@ public abstract class FinderTag extends UpgradableItemTag {
     public final List<FoundType> getFindableStructures() {
         final List<FoundType> result = new ArrayList<>();
         for (FoundType foundType : FoundType.values()) {
-            if (foundType.isDisabled()) {
-                continue;
-            }
             final FinderStat requiredStat = foundType.getRequiredStat();
             if (requiredStat == null || getEffectiveUpgradeLevel(requiredStat) > 0) {
                 result.add(foundType);
@@ -127,7 +124,7 @@ public abstract class FinderTag extends UpgradableItemTag {
         final FinderTier thisTier = getUpgradableItemTier();
         result.add(text(thisTier.getDisplayName() + " can locate:", thisTier.getColor()));
         final List<FoundType> foundTypes = new ArrayList<>(List.of(FoundType.values()));
-        foundTypes.removeIf(it -> it.isDisabled() || it.getRequiredTier().getTier() > thisTier.getTier());
+        foundTypes.removeIf(it -> it.getRequiredTier().getTier() > thisTier.getTier());
         foundTypes.sort(Comparator.comparing(FoundType::getDisplayName));
         for (FoundType foundType : foundTypes) {
             result.add(
