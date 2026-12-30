@@ -37,7 +37,7 @@ public final class FizzyBrew implements Mytem {
         prototype.setData(DataComponentTypes.CONSUMABLE, consumable()
                           .consumeSeconds(5)
                           .animation(ItemUseAnimation.DRINK)
-                          .sound(Sound.ENTITY_GENERIC_DRINK.getKey())
+                          .sound(Sound.ENTITY_GENERIC_DRINK)
                           .hasConsumeParticles(true));
         prototype.setData(DataComponentTypes.MAX_STACK_SIZE, 1);
     }

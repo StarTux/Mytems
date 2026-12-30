@@ -48,7 +48,7 @@ public final class ChocolateMilk implements Mytem {
             DataComponentTypes.CONSUMABLE, consumable()
             .consumeSeconds(10)
             .animation(ItemUseAnimation.DRINK)
-            .sound(Sound.ENTITY_GENERIC_DRINK.getKey())
+            .sound(Sound.ENTITY_GENERIC_DRINK)
             .hasConsumeParticles(false)
         );
         prototype.setData(DataComponentTypes.MAX_STACK_SIZE, 1);

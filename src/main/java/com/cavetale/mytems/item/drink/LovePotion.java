@@ -44,7 +44,7 @@ public final class LovePotion implements Mytem {
         prototype.setData(DataComponentTypes.CONSUMABLE, consumable()
                           .consumeSeconds(2)
                           .animation(ItemUseAnimation.DRINK)
-                          .sound(Sound.ENTITY_GENERIC_DRINK.getKey())
+                          .sound(Sound.ENTITY_GENERIC_DRINK)
                           .hasConsumeParticles(false));
         prototype.setData(DataComponentTypes.MAX_STACK_SIZE, 1);
     }
