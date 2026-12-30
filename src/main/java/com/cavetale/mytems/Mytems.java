@@ -386,6 +386,7 @@ public enum Mytems implements ComponentLike, Keyed, ItemKind {
     POCKET_EVOKER(PocketMob.class, EVOKER_SPAWN_EGG, 908301, (char) 0, POCKET_MOB),
     POCKET_FOX(PocketMob.class, FOX_SPAWN_EGG, 908301, (char) 0, POCKET_MOB),
     POCKET_FROG(PocketMob.class, FROG_SPAWN_EGG, 908301, (char) 0, POCKET_MOB),
+    POCKET_FROSTBITE(PocketMob.class, FROSTBITE_SPAWN_EGG, 908301, (char) 0, POCKET_MOB),
     POCKET_GHAST(PocketMob.class, GHAST_SPAWN_EGG, 908301, (char) 0, POCKET_MOB),
     // Irregular
     POCKET_GIANT(PocketMob.class, ZOMBIE_SPAWN_EGG, 908301, (char) 0, POCKET_MOB),
