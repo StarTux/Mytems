@@ -10,6 +10,8 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import org.junit.Test;
 
 public final class MytemsTest {
@@ -17,22 +19,9 @@ public final class MytemsTest {
 
     @Test
     public void test() {
-        final Set<Integer> customModelDataSet = new HashSet<>();
-        int min = Integer.MAX_VALUE;
         for (Mytems mytems : Mytems.values()) {
             if (mytems.material == null) {
                 throw new IllegalStateException(mytems + ": material is null!");
-            }
-            if (mytems.customModelData != null) {
-                if (mytems.category != MytemsCategory.POCKET_MOB) {
-                    // if (customModelDataSet.contains(mytems.customModelData)) {
-                    //     throw new IllegalStateException(mytems + ": duplicate custom model data: " + mytems.customModelData);
-                    // }
-                    customModelDataSet.add(mytems.customModelData);
-                }
-                if (min > mytems.customModelData) min = mytems.customModelData;
-            } else {
-                System.out.println("No custom model data: " + mytems);
             }
             if (mytems.character != (char) 0) {
                 if (characterSet.contains(mytems.character)) {
@@ -48,23 +37,8 @@ public final class MytemsTest {
                     throw new IllegalStateException(mytems + ": duplicate character: " + num + " 0x" + Integer.toHexString(num));
                 }
                 characterSet.add(it);
-                customModelDataSet.add((int) it);
             }
         }
-        int max;
-        List<Integer> gaps = new ArrayList<>();
-        for (max = min;; max += 1) {
-            if (!customModelDataSet.contains(max)) {
-                if (!customModelDataSet.contains(max + 1)) {
-                    max -= 1;
-                    break;
-                }
-                gaps.add(max);
-            }
-        }
-        System.out.println("// CustomModelData Range: " + min + "..." + max);
-        System.out.println("// CustomModelData Gaps: " + gaps);
-        System.out.println("// CustomModelData Next: " + (max + 1));
         testCore(DefaultFont.class);
         testCore(VanillaEffects.class);
         testCore(VanillaPaintings.class);
@@ -116,49 +90,28 @@ public final class MytemsTest {
     }
 
     /**
-     * Rewrite the Mytems enum to make automated changes.
+     * Icons must be a glyph if they are part of a title or not square.
      */
-    public void rewriteAllMytems() {
-        char top = (char) 0xF000;
+    @Test
+    public void testIcons() {
         for (Mytems mytems : Mytems.values()) {
-            Class<?> enclosing = mytems.mytemClass.getEnclosingClass();
-            String className = enclosing != null
-                ? enclosing.getSimpleName() + "." + mytems.mytemClass.getSimpleName()
-                : mytems.mytemClass.getSimpleName();
-            String customModelData = mytems.customModelData == null
-                ? "null"
-                : strint(mytems.customModelData);
-            String chrarr = "";
-            char character = mytems.character;
-            char[] characters = mytems.characters;
-            for (int i = 0; i < characters.length; i += 1) {
-                char c = characters[i];
-                if (c > (char) 0 && c < (char) 0xE000) {
-                    char next = ++top;
-                    characters[i] = next;
-                    if (c == character) character = next;
-                }
+            final boolean glyph = mytems.character != (char) 0;
+            if (!glyph && (mytems.isEssential() || mytems.pixelWidth != 16)) {
+                throw new IllegalStateException(mytems + ": character required");
             }
-            for (int i = 0; i < characters.length; i += 1) {
-                if (i > 0) chrarr += ", ";
-                chrarr += strint((int) characters[i]);
+            if (glyph && !mytems.isEssential() && mytems.pixelWidth == 16) {
+                throw new IllegalStateException(mytems + ": not essential, so it should be a sprite");
             }
-            System.out.println("    " + mytems.name() + "("
-                               + className + ".class, "
-                               + mytems.material + ", "
-                               + customModelData
-                               + (mytems.customModelData == null || mytems.customModelData != (int) character || characters.length > 1
-                                  ? ", (char) " + strint((int) character)
-                                  : "")
-                               + (characters.length > 1
-                                  ? ", chrarr(" + chrarr + ")"
-                                  : "")
-                               + ", " + mytems.category
-                               + (mytems.animation != null
-                                  ? ", Animation." + mytems.animation.name
-                                  : ", null")
-                               + ", " + mytems.pixelWidth
-                               + "),");
+            if (!mytems.hasModel && !mytems.component.equals(Component.empty())) {
+                throw new IllegalStateException(mytems + ": icon without a model");
+            }
+            if (glyph && !(mytems.component instanceof TextComponent)) {
+                throw new IllegalStateException(mytems + ": expected a glyph");
+            }
+            mytems.preprocessAnimationFrames();
+            if (mytems.isAnimated() && !glyph) {
+                throw new IllegalStateException(mytems + ": sprite with server side animation");
+            }
         }
     }
 }

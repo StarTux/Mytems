@@ -23,11 +23,9 @@ public final class EquipmentTest {
                 final String name = type.name();
                 final Mytems mytems = type.mytems;
                 final Material material = mytems.material;
-                final int textureId = mytems.customModelData;
                 final MytemsCategory category = mytems.category;
                 String mytemsLine = "    " + type.name() + "(EquipmentItem::new"
                     + ", " + material.name()
-                    + ", " + textureId
                     + ", " + category.name() + "),";
                 outMytems.println(mytemsLine);
                 final EquipmentVariant variant = type.variant;

@@ -388,7 +388,7 @@ public final class MytemsCommand extends AbstractCommand<MytemsPlugin> {
     protected boolean animation(CommandSender sender, String[] args) {
         if (args.length != 1) return false;
         Mytems mytems = CommandArgCompleter.requireEnum(Mytems.class, args[0]);
-        if (mytems.character == (char) 0) throw new CommandWarn(mytems + " does not have a chat character!");
+        if (mytems.character == (char) 0) throw new CommandWarn(mytems + " does not have a glyph. Sprites are animated by the client.");
         sender.sendMessage(text(mytems + " has " + mytems.getAnimationFrameCount() + " animation frames:", AQUA));
         sender.sendMessage(join(separator(space()), mytems.getAnimationFrames()));
         return true;
